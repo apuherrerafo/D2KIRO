@@ -1,6 +1,7 @@
-import { afterAll, beforeEach, beforeAll, expect, test } from "bun:test";
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { afterAll, beforeEach, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { HOOKS_DIR, type RepoFamily, editPayload, makeRepoFamily, removeRepoFamily, runHook, ticket } from "./hook-test-utils";
 
 // TSK-266 — "no veo ninguna ficha" no es "no hay restricciones". Sin una carpeta de fichas que se pueda recorrer
@@ -143,4 +144,226 @@ test("tablero: las claves entrecomilladas o con espacio antes de ':' se muestran
   const [t] = JSON.parse(contract("list").out);
   expect(t).toMatchObject({ state: "doing", wipTool: "codex", problem: "" });
   expect(t.fields).toMatchObject({ id: "TSK-4", title: "Tarea", moscow: "must", assigned_tool: "codex" });
+});
+
+// TSK-270 — el tablero no deja espacios al final de línea (las interpolaciones vacías de las plantillas los dejaban).
+async function hub(): Promise<string> {
+  const run = Bun.spawnSync(["bun", join(HOOKS_DIR, "..", "hub.ts")], { cwd: fam.main });
+  expect(run.exitCode).toBe(0);
+  return Bun.file(join(fam.main, "docs", "agents", "hub.html")).text();
+}
+const TRAILING = /[ \t]+(?=\r?\n|$)/;
+const sinHora = (html: string) => html.replace(/(<title>HUB del ecosistema — )[^<]*/, "$1");
+const ficha = (name: string, lines: string[]) => writeFileSync(join(tasks, name), `---\n${lines.join("\n")}\n---\n`);
+
+test("tablero sin avisos ni tarjetas: columnas vacías y ningún espacio al final de línea", async () => {
+  mkdirSync(tasks);
+  const html = await hub();
+  expect(html).not.toMatch(TRAILING);
+  expect(html).not.toContain('class="wip-alert"');
+  expect(html).not.toContain('class="ficha-alert"');
+  expect(html.match(/<div class="empty">—<\/div>/g)).toHaveLength(6);
+});
+
+test("tablero con avisos y tarjetas: conserva el contenido y no deja espacios al final de línea", async () => {
+  mkdirSync(tasks);
+  ficha("TSK-10.md", ["id: TSK-10", 'title: "dos  espacios   internos"', "state: doing", "moscow: must", "assigned_tool: codex"]);
+  ficha("TSK-11.md", ["id: TSK-11", "title: otra", "state: doing", "attempts: 3", "assigned_tool: codex"]);
+  ficha("TSK-12.md", ["id: TSK-12", "state: inventado"]);
+  const agents = join(fam.main, "docs", "agents");
+  writeFileSync(join(agents, "journal.md"), "- [2026-01-01T00:00] tool:x ticket:T result:ok — nota con cola   \r\n");
+  writeFileSync(join(agents, "evolve-report.md"), "sugerencia   \n\notra\t\n");
+  const html = await hub();
+  expect(html).not.toMatch(TRAILING);
+  expect(html).toContain("WIP=2 en codex");
+  expect(html).toContain("Ficha inválida TSK-12.md");
+  expect(html).toContain('<div class="card-title">dos  espacios   internos</div>');
+  expect(html).toContain("intentos: 3");
+  expect(html).toContain("🟡 necesita tu decisión");
+  expect(html).toContain("nota con cola");
+  expect(html).toContain("<div>sugerencia");
+});
+
+test("tablero: dos generaciones con las mismas fuentes son idénticas salvo la hora del título", async () => {
+  mkdirSync(tasks);
+  ficha("TSK-13.md", ["id: TSK-13", "title: estable", "state: ready"]);
+  expect(sinHora(await hub())).toBe(sinHora(await hub()));
+});
+
+// TSK-270 — el gate de simplicidad no confunde "git falló" con "no hay nada que revisar".
+const GATE = join(HOOKS_DIR, "..", "verify-simplicity.sh");
+// El literal se arma al ejecutar para que este archivo no dispare el propio gate.
+const SECRETO = `const api_key = ${JSON.stringify("abcd1234efgh5678")};\n`;
+const gateEnv = (extra: Record<string, string> = {}): Record<string, string> => ({
+  ...(Object.fromEntries(Object.entries(process.env).filter(
+    ([k, v]) => v !== undefined && !k.startsWith("GIT_") && !["BASH_ENV", "VERIFY_DIFF_BASE", "GITHUB_ACTIONS", "GITHUB_BASE_REF"].includes(k),
+  )) as Record<string, string>),
+  ...extra,
+});
+
+describe("verify-simplicity: contexto git y fallos de git", () => {
+  const dirs: string[] = [];
+  afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const temp = (prefix: string): string => {
+    const d = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)));
+    dirs.push(d);
+    return d;
+  };
+  const git = (cwd: string, ...args: string[]) => {
+    const r = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd, env: gateEnv() });
+    if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.toString()}`);
+    return r.stdout.toString().trim();
+  };
+  const put = (root: string, path: string, content: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+  const manifest = `${JSON.stringify({ packageManager: `bun@${Bun.version}` })}\n`;
+  function repo(): string {
+    const dir = temp("d2k-gate-");
+    git(dir, "init", "-q", "-b", "main");
+    put(dir, "package.json", manifest);
+    put(dir, "docs/agents/journal.md", "- primera\n- segunda\n");
+    put(dir, "docs/agents/tasks/.gitkeep", "");
+    put(dir, "apps/engine/src/a.ts", "export {};\n");
+    put(dir, "apps/web/lib/b.ts", "export {};\n");
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "base");
+    return dir;
+  }
+  function gate(cwd: string, extra: Record<string, string> = {}): { code: number; out: string } {
+    const r = Bun.spawnSync(["bash", GATE], { cwd, env: gateEnv(extra) });
+    return { code: r.exitCode ?? -1, out: r.stdout.toString() + r.stderr.toString() };
+  }
+  const rechaza = (r: { code: number; out: string }, motivo: string) => {
+    expect(r.out).toContain(motivo);
+    expect(r.out).not.toContain("Verificación de simplicidad superada");
+    expect(r.code).not.toBe(0);
+  };
+
+  test("repositorio válido y limpio: pasa", () => {
+    expect(gate(repo()).code).toBe(0);
+  });
+
+  test("repositorio sin ningún commit (bootstrap): pasa", () => {
+    const dir = temp("d2k-boot-");
+    git(dir, "init", "-q", "-b", "main");
+    put(dir, "package.json", manifest);
+    put(dir, "docs/agents/tasks/.gitkeep", "");
+    git(dir, "add", "-A");
+    expect(gate(dir).code).toBe(0);
+  });
+
+  test("worktree enlazado: pasa y sigue detectando un secreto sin seguimiento", () => {
+    const main = repo();
+    const linked = join(temp("d2k-link-"), "wt");
+    git(main, "worktree", "add", "-q", "-b", "otra", linked);
+    expect(gate(linked).code).toBe(0);
+    put(linked, "suelto.ts", SECRETO);
+    rechaza(gate(linked), "secretos");
+  });
+
+  test("entorno de hook legítimo (GIT_DIR y GIT_INDEX_FILE del propio worktree): pasa", () => {
+    const main = repo();
+    const linked = join(temp("d2k-hook-"), "wt");
+    git(main, "worktree", "add", "-q", "-b", "otra", linked);
+    for (const dir of [main, linked]) {
+      const gitDir = git(dir, "rev-parse", "--absolute-git-dir");
+      expect(gate(dir, { GIT_DIR: gitDir }).code).toBe(0);
+      expect(gate(dir, { GIT_DIR: gitDir, GIT_INDEX_FILE: join(gitDir, "index") }).code).toBe(0);
+    }
+  });
+
+  test("directorio fuera de git: falla con motivo", () => {
+    const dir = temp("d2k-nogit-");
+    put(dir, "package.json", manifest);
+    put(dir, "docs/agents/tasks/.gitkeep", "");
+    rechaza(gate(dir, { GIT_CEILING_DIRECTORIES: dirname(dir) }), "no se puede verificar el repositorio");
+  });
+
+  test("GIT_DIR inválido: falla con motivo", () => {
+    const dir = repo();
+    rechaza(gate(dir, { GIT_DIR: join(dir, "no-existe") }), "no se puede verificar el repositorio");
+  });
+
+  test("GIT_DIR de otro repositorio: no revisa el repo equivocado", () => {
+    const dir = repo();
+    const otro = repo();
+    put(dir, "suelto.ts", SECRETO);
+    rechaza(gate(dir, { GIT_DIR: join(otro, ".git") }), "no se puede verificar el repositorio");
+  });
+
+  test("GIT_WORK_TREE de otro árbol: falla", () => {
+    const dir = repo();
+    rechaza(gate(dir, { GIT_WORK_TREE: repo() }), "no se puede verificar el repositorio");
+  });
+
+  test("GIT_INDEX_FILE inexistente (inventarios vacíos): falla", () => {
+    const dir = repo();
+    rechaza(gate(dir, { GIT_INDEX_FILE: join(dir, "no-hay-indice") }), "no se puede verificar el repositorio");
+  });
+
+  test("desde un subdirectorio (rutas relativas vacías): falla", () => {
+    const dir = repo();
+    const sub = join(dir, "apps", "web");
+    put(dir, "apps/web/package.json", manifest);
+    git(dir, "add", "-A");
+    rechaza(gate(sub), "no se puede verificar el repositorio");
+  });
+
+  // Cada comando git del que depende un control, roto de a uno. BASH_ENV define `git` como función dentro del gate.
+  const CRITICOS: [string, string][] = [
+    ["inventario de package.json", "ls-files*-z*package.json"],
+    ["diff de dependencias", "diff*--cached*"],
+    ["diff de secretos", "diff*--ignore-cr-at-eol HEAD"],
+    ["archivos sin seguimiento", "ls-files*--others*"],
+    ["lista append-only", "ls-tree*"],
+    ["diff append-only", "diff*-U0*"],
+    ["inventario del motor", "ls-files*apps/engine/src/\\*"],
+    ["inventario de señales", "ls-files*apps/engine/src/signals/*"],
+    ["inventario web", "ls-files*-- apps/web/\\*"],
+    ["inventario de loopback", "ls-files*apps/web/features/*"],
+    ["resolución de HEAD", "rev-parse*HEAD*"],
+  ];
+  test.each(CRITICOS)("falla un comando git crítico (%s): el gate falla", (_nombre, patron) => {
+    const dir = repo();
+    const shim = join(temp("d2k-shim-"), "shim.sh");
+    const glob = patron.replaceAll(" ", "\\ ");
+    writeFileSync(shim, `git() {\n  case "$*" in\n    ${glob}) return 128 ;;\n  esac\n  command git "$@"\n}\n`);
+    rechaza(gate(dir, { BASH_ENV: shim }), "git falló");
+  });
+
+  test("HEAD que apunta a un objeto inexistente no se trata como repo vacío", () => {
+    const dir = repo();
+    put(dir, ".git/refs/heads/main", `${"1".repeat(40)}\n`);
+    expect(gate(dir).code).not.toBe(0);
+  });
+
+  const violaciones: [string, string, (dir: string) => void][] = [
+    ["secreto en archivo seguido", "secretos", (d) => put(d, "apps/engine/src/a.ts", SECRETO)],
+    ["secreto en archivo sin seguimiento con espacios y acentos", "secretos", (d) => put(d, "una carpeta/señal nueva.ts", SECRETO)],
+    ["línea borrada del journal", "append-only", (d) => put(d, "docs/agents/journal.md", "- primera\n")],
+    ["dependencia de producción sin marca", "PRODUCCIÓN", (d) => {
+      put(d, "apps/web/package.json", '{\n  "dependencies": {\n    "x": "1.0.0"\n  }\n}\n');
+      git(d, "add", "-A");
+    }],
+    ["bind abierto en el motor", "0.0.0.0", (d) => put(d, "apps/engine/src/a.ts", 'export const H = "0.0.0.0";\n')],
+    ["red en señales", "fetch(", (d) => {
+      put(d, "apps/engine/src/signals/s.ts", "export const f = () => fetch('x');\n");
+      git(d, "add", "-A");
+    }],
+    ["HTML crudo en web", "dangerouslySetInnerHTML", (d) => put(d, "apps/web/lib/b.ts", "const x = { dangerouslySetInnerHTML: 1 }; <div dangerouslySetInnerHTML={x} />;\n")],
+    ["loopback en código de navegador", "loopback", (d) => put(d, "apps/web/lib/b.ts", `export const U = "http://${["127", "0", "0", "1"].join(".")}:4000";\n`)],
+  ];
+  test.each(violaciones)("control preservado: %s", (_nombre, motivo, cambio) => {
+    const dir = repo();
+    cambio(dir);
+    rechaza(gate(dir), motivo);
+  });
+
+  test("un archivo seguido y borrado del disco no rompe los inventarios", () => {
+    const dir = repo();
+    rmSync(join(dir, "apps/web/lib/b.ts"));
+    expect(gate(dir).code).toBe(0);
+  });
 });

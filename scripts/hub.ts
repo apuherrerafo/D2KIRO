@@ -331,5 +331,7 @@ const progress = await loadProgress();
 const journal = await loadJournal();
 const evolveReport = await loadEvolveReport();
 const html = render(tasks, progress, journal, evolveReport);
-await Bun.write("docs/agents/hub.html", html);
+// Las interpolaciones vacías de las plantillas dejan espacios al final de línea, que git marca en el diff. El HTML no
+// tiene bloques preformateados, así que quitarlos no cambia lo que se ve.
+await Bun.write("docs/agents/hub.html", html.replace(/[ \t]+(?=\r?\n|$)/g, ""));
 console.log(`✅ HUB regenerado: docs/agents/hub.html (${tasks.length} tareas, ${journal.entries.length} eventos estructurados)`);

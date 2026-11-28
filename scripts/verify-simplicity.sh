@@ -6,6 +6,37 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "🦴 Verificando reglas del proyecto..."
 
+# --- Contexto git (fail-closed) ---
+# "git no pudo responder" nunca es "no hay nada que revisar" (TSK-270). Se inspecciona el worktree cuya raíz es el
+# directorio actual. Las variables GIT_* no se limpian (los hooks las exportan con razón); sólo se exige que lleven al
+# mismo árbol y al mismo gitdir que git encuentra sin ellas, y que el índice en uso contenga el package.json raíz.
+no_verificable() {
+  echo "❌ ERROR: no se puede verificar el repositorio: $1"
+  exit 1
+}
+git_fail() {
+  echo "❌ ERROR: git falló (git $1): el gate no puede verificar el repositorio."
+  exit 1
+}
+sin_ubicacion() {
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR git "$@"
+}
+
+ROOT=$(sin_ubicacion rev-parse --show-toplevel 2>/dev/null) || no_verificable "'$PWD' no es un worktree git."
+GITDIR=$(sin_ubicacion rev-parse --absolute-git-dir 2>/dev/null) || no_verificable "no se resuelve el gitdir de '$PWD'."
+PREFIX=$(sin_ubicacion rev-parse --show-prefix 2>/dev/null) || no_verificable "no se resuelve la raíz de '$PWD'."
+[ -z "$PREFIX" ] || no_verificable "se ejecuta desde '$PREFIX'; hay que correrlo desde la raíz '$ROOT'."
+ENV_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || no_verificable "el entorno GIT_* no lleva a un worktree."
+ENV_GITDIR=$(git rev-parse --absolute-git-dir 2>/dev/null) || no_verificable "el entorno GIT_* no lleva a un gitdir."
+if ! [ "$ENV_ROOT" -ef "$ROOT" ] || ! [ "$ENV_GITDIR" -ef "$GITDIR" ]; then
+  no_verificable "las variables GIT_* apuntan a otro repositorio ('$ENV_ROOT'), no a '$ROOT'."
+fi
+git ls-files --error-unmatch -- package.json >/dev/null 2>&1 \
+  || no_verificable "el índice en uso no contiene el package.json raíz."
+
+TMP=$(mktemp -d) || no_verificable "no se pudo crear un directorio temporal."
+trap 'rm -rf "$TMP"' EXIT
+
 # --- Toolchain: pin canónico de Bun (fail-fast, ANTES de correr cualquier código con Bun) ---
 # R0/Task 31 (TOOLCHAIN_VERSION_DRIFT): la ÚNICA fuente manual de la versión de Bun es
 # `package.json#packageManager` en la raíz, en formato cerrado `bun@<semver exacto>`. LOCAL, CI y
@@ -74,6 +105,28 @@ EMPTY_TREE="4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # Base explícita (VERIFY_DIFF_BASE): la fija el decisor de entrega, que exige árbol limpio y por tanto necesita
 # comparar el cambio ya commiteado contra la base publicada. Manda sobre las otras dos. Si está definida y no
 # nombra un commit, falla: un diff contra una base inexistente sale vacío y no revisaría nada.
+
+# 0 si HEAD resuelve; 1 sólo si el repo no tiene ningún commit. Cualquier otro caso aborta.
+head_existe() {
+  git rev-parse --verify -q HEAD >/dev/null && return 0
+  local commits
+  commits=$(git rev-list -n 1 --all 2>&1) || git_fail "rev-list --all"
+  [ -z "$commits" ] || git_fail "rev-parse HEAD: hay commits o referencias rotas y HEAD no resuelve"
+  return 1
+}
+# El árbol vacío sólo vale como base si de verdad no hay padre: en un clon superficial el padre existe pero no está.
+base_sin_padre() {
+  if head_existe; then
+    local superficial linaje
+    superficial=$(git rev-parse --is-shallow-repository) || git_fail "rev-parse --is-shallow-repository"
+    linaje=$(git rev-list --parents -n 1 HEAD) || git_fail "rev-list --parents HEAD"
+    if [ "$superficial" != "false" ] || [[ "$linaje" == *" "* ]]; then
+      git_fail "rev-parse HEAD~1: el commit anterior no está disponible (¿clon superficial?)"
+    fi
+  fi
+  DIFF_BASE="$EMPTY_TREE"
+}
+
 if [ -n "${VERIFY_DIFF_BASE+x}" ]; then
   if ! DIFF_BASE=$(git rev-parse --verify -q "${VERIFY_DIFF_BASE}^{commit}"); then
     echo "❌ ERROR: VERIFY_DIFF_BASE no nombra un commit de este repo: '${VERIFY_DIFF_BASE}'."
@@ -93,14 +146,14 @@ elif [ "${GITHUB_ACTIONS:-}" = "true" ]; then
       # merge-base real pero mejor que dejar pasar el gate en falso.
       DIFF_BASE="HEAD~1"
     else
-      DIFF_BASE="$EMPTY_TREE"
+      base_sin_padre
     fi
   elif git rev-parse --verify -q "HEAD~1" >/dev/null; then
     DIFF_BASE="HEAD~1"
   else
-    DIFF_BASE="$EMPTY_TREE"
+    base_sin_padre
   fi
-elif git rev-parse --verify -q HEAD >/dev/null; then
+elif head_existe; then
   DIFF_BASE="HEAD"
 else
   DIFF_BASE="$EMPTY_TREE"
@@ -108,8 +161,32 @@ fi
 
 # Diff que se puede LEER aunque git llame binario a un archivo (un byte NUL, UTF-16) o la configuración pinte color o
 # use un driver externo: sin esto las líneas añadidas o borradas no aparecen y las secciones 1, 2 y 4 no miran nada.
+# El diff queda en $TMP/diff: dentro de una condición o una tubería, el fallo de git se perdería.
 diff_text() {
-  git diff --text --no-color --no-ext-diff --no-textconv --ignore-cr-at-eol "$@" 2>/dev/null | tr -d '\000'
+  git diff --text --no-color --no-ext-diff --no-textconv --ignore-cr-at-eol "$@" > "$TMP/diff.raw" \
+    || git_fail "diff $*"
+  tr -d '\000' < "$TMP/diff.raw" > "$TMP/diff"
+}
+
+# Deja en $TMP/tracked los archivos seguidos de esos pathspec y en $TMP/inv los que además están en disco.
+inventario() {
+  git ls-files -z -- "$@" > "$TMP/tracked" || git_fail "ls-files $*"
+  local f
+  while IFS= read -r -d '' f; do
+    if [ -e "$f" ]; then printf '%s\0' "$f"; fi
+  done < "$TMP/tracked" > "$TMP/inv"
+}
+
+# grep sobre una lista NUL de archivos; coincidencias en $TMP/hits. Un archivo que no se puede leer aborta.
+buscar() {
+  local lista="$1" rc=0
+  shift
+  xargs -0 -r env LC_ALL=C grep -d skip "$@" -- < "$lista" > "$TMP/hits" 2> "$TMP/err" || rc=$?
+  if [ -s "$TMP/err" ] || { [ "$rc" -ne 0 ] && [ "$rc" -ne 123 ]; }; then
+    cat "$TMP/err"
+    echo "❌ ERROR: no se pudieron leer todos los archivos a revisar (grep, estado $rc)."
+    exit 1
+  fi
 }
 
 # --- 1. Dependencias nuevas de PRODUCCIÓN ("dependencies") ---
@@ -120,18 +197,20 @@ diff_text() {
 # exacta que abrió el bloque (`is_prod`) en vez de tratar ambas claves igual.
 # Monorepo: no hay package.json único en la raíz del repo -- cada app tiene el suyo
 # (apps/*/package.json), más el root nuevo (better-sqlite3/scripts del pipeline pro-drafter).
-PACKAGE_JSON_FILES=$(git ls-files -- '*/package.json' 'package.json' 2>/dev/null | grep -v node_modules) || true
-for pkg in $PACKAGE_JSON_FILES; do
-  if diff_text --cached "$DIFF_BASE" -- "$pkg" | \
-     awk '
+inventario '*/package.json' 'package.json'
+mapfile -d '' -t PACKAGE_JSON_FILES < "$TMP/tracked"
+for pkg in "${PACKAGE_JSON_FILES[@]}"; do
+  [[ "$pkg" == *node_modules* ]] && continue
+  diff_text --cached "$DIFF_BASE" -- "$pkg"
+  if awk '
        /^\+\+\+/ {next}
        /"devDependencies"[[:space:]]*:/ {in_block=1; is_prod=0; next}
        /"dependencies"[[:space:]]*:/ {in_block=1; is_prod=1; next}
        in_block && is_prod && /^\+/ && /"[^"]+"[[:space:]]*:[[:space:]]*"[^"]+"/ {found=1}
        in_block && /^[^+-]*}/ {in_block=0}
        END {exit !found}
-     '; then
-    if ! diff_text --cached "$DIFF_BASE" -- "$pkg" | grep -a '// ALLOWED' >/dev/null; then
+     ' "$TMP/diff"; then
+    if ! grep -a '// ALLOWED' "$TMP/diff" >/dev/null; then
       echo "❌ ERROR: Nueva(s) dependencia(s) de PRODUCCIÓN detectada(s) en $pkg sin marcar // ALLOWED."
       echo "   Pasa por /gear-up o @depcheck antes de continuar."
       ERRORS=$((ERRORS + 1))
@@ -147,12 +226,16 @@ SECRET_PATTERN='(api[_-]?key|password|secret|token)\s*[:=]\s*["'"'"'][A-Za-z0-9_
 # --ignore-cr-at-eol: un archivo que cambia de LF a CRLF (editores/herramientas de Windows) hace que
 # git marque TODAS sus líneas como -/+; sin el flag, el historial viejo reaparece como "añadido" y
 # dispara este patrón en falso. Una línea con contenido nuevo sigue apareciendo como '+'.
-TRACKED_SECRET_HIT=$(diff_text "$DIFF_BASE" | LC_ALL=C grep -a -E '^\+' | LC_ALL=C grep -a -Eio "$SECRET_PATTERN") || true
-UNTRACKED_ALL_FILES=$(git ls-files --others --exclude-standard 2>/dev/null) || true
-UNTRACKED_SECRET_FILES=""
-if [ -n "$UNTRACKED_ALL_FILES" ]; then
-  UNTRACKED_SECRET_FILES=$(printf '%s\n' "$UNTRACKED_ALL_FILES" | xargs -r grep -ilE "$SECRET_PATTERN" 2>/dev/null) || true
+diff_text "$DIFF_BASE"
+RC=0
+TRACKED_SECRET_HIT=$(LC_ALL=C grep -a -E '^\+' "$TMP/diff" | LC_ALL=C grep -a -Eio "$SECRET_PATTERN") || RC=$?
+if [ "$RC" -gt 1 ]; then
+  echo "❌ ERROR: no se pudo buscar secretos en el diff (grep, estado $RC)."
+  exit 1
 fi
+git ls-files -z --others --exclude-standard > "$TMP/untracked" || git_fail "ls-files --others"
+buscar "$TMP/untracked" -ilE -e "$SECRET_PATTERN"
+UNTRACKED_SECRET_FILES=$(cat "$TMP/hits")
 
 if [ -n "$TRACKED_SECRET_HIT" ] || [ -n "$UNTRACKED_SECRET_FILES" ]; then
   echo "❌ ERROR: Posibles secretos hardcodeados en el diff."
@@ -173,12 +256,14 @@ fi
 # --- 4. journal*.md (incluidas particiones mensuales archivadas) y ledger.md deben ser append-only ---
 # La lista sale de la BASE (ls-tree), no del disco: si el archivo se borra entero, un glob sobre el
 # working tree ya no lo ve y el borrado pasaría inadvertido.
-APPEND_ONLY_FILES=$(git ls-tree -r --name-only "$DIFF_BASE" -- docs/agents 2>/dev/null | grep -E '^docs/agents/(journal[^/]*\.md|ledger\.md)$') || true
+git ls-tree -r --name-only "$DIFF_BASE" -- docs/agents > "$TMP/tree" || git_fail "ls-tree $DIFF_BASE"
+APPEND_ONLY_FILES=$(awk '/^docs\/agents\/(journal[^\/]*\.md|ledger\.md)$/' "$TMP/tree")
 for f in $APPEND_ONLY_FILES; do
   # --ignore-cr-at-eol: ver sección 2. Una línea realmente borrada/editada sigue contando.
   # Se cuentan las líneas "-" de dentro de los hunks: toda entrada empieza con "- [" y su borrado se ve como "-- [";
   # `--numstat` no sirve porque da "-" (cero) en cuanto git llama binario al archivo.
-  DELETED_LINES=$(diff_text -U0 "$DIFF_BASE" -- "$f" | LC_ALL=C awk '/^@@/ {h=1; next} h && /^-/ {d++} END {print d+0}')
+  diff_text -U0 "$DIFF_BASE" -- "$f"
+  DELETED_LINES=$(LC_ALL=C awk '/^@@/ {h=1; next} h && /^-/ {d++} END {print d+0}' "$TMP/diff")
   if [ "${DELETED_LINES:-0}" -gt 0 ]; then
     echo "❌ ERROR: $f tiene líneas eliminadas. Es append-only — nunca se reescribe."
     ERRORS=$((ERRORS + 1))
@@ -192,21 +277,27 @@ done
 # porque una violación ya presente (introducida antes de que este check existiera) también debe
 # bloquear, no solo una nueva.
 
-BIND_HIT=$(git ls-files -- 'apps/engine/src/*' 2>/dev/null | xargs -r grep -lF '0.0.0.0' 2>/dev/null) || true
+inventario 'apps/engine/src/*'
+buscar "$TMP/inv" -lF -e '0.0.0.0'
+BIND_HIT=$(cat "$TMP/hits")
 if [ -n "$BIND_HIT" ]; then
   echo "❌ ERROR: '0.0.0.0' encontrado bajo apps/engine/src/ -- el motor solo puede atarse a 127.0.0.1."
   printf '%s\n' "$BIND_HIT" | sed 's/^/   - /'
   ERRORS=$((ERRORS + 1))
 fi
 
-FETCH_HIT=$(git ls-files -- 'apps/engine/src/signals/*' 2>/dev/null | xargs -r grep -lF 'fetch(' 2>/dev/null) || true
+inventario 'apps/engine/src/signals/*'
+buscar "$TMP/inv" -lF -e 'fetch('
+FETCH_HIT=$(cat "$TMP/hits")
 if [ -n "$FETCH_HIT" ]; then
   echo "❌ ERROR: 'fetch(' encontrado bajo apps/engine/src/signals/ -- cero red en el camino caliente, ningún SignalScorer llama a la red."
   printf '%s\n' "$FETCH_HIT" | sed 's/^/   - /'
   ERRORS=$((ERRORS + 1))
 fi
 
-DSIH_HIT=$(git ls-files -- 'apps/web/*' 2>/dev/null | xargs -r grep -lE 'dangerouslySetInnerHTML[[:space:]]*=' 2>/dev/null) || true
+inventario 'apps/web/*'
+buscar "$TMP/inv" -lE -e 'dangerouslySetInnerHTML[[:space:]]*='
+DSIH_HIT=$(cat "$TMP/hits")
 if [ -n "$DSIH_HIT" ]; then
   echo "❌ ERROR: 'dangerouslySetInnerHTML' encontrado bajo apps/web/ -- prohibido en toda la app, React escapa por defecto."
   printf '%s\n' "$DSIH_HIT" | sed 's/^/   - /'
@@ -221,9 +312,10 @@ fi
 # Un default guardado por `process.env` en la misma línea sí se admite: es el escape para el WS,
 # que Next rewrites no puede proxear y que en producción se fija con NEXT_PUBLIC_ENGINE_WS_URL.
 # `-a` en los tres filtros: con un byte NUL, el grep de Linux manda "binary file matches" a stderr y no imprime la línea.
-LOOPBACK_HIT=$(git ls-files -- 'apps/web/features/*' 'apps/web/lib/*' 'apps/web/components/*' 2>/dev/null \
-  | grep -v '\.test\.' \
-  | xargs -r env LC_ALL=C grep -anE '(127\.0\.0\.1|//localhost)' 2>/dev/null \
+# `-H`: con un solo archivo grep no antepone el nombre y los filtros de abajo dependen de él.
+inventario 'apps/web/features/*' 'apps/web/lib/*' 'apps/web/components/*'
+buscar "$TMP/inv" -HanE -e '(127\.0\.0\.1|//localhost)'
+LOOPBACK_HIT=$(LC_ALL=C grep -av '^[^:]*\.test\.[^:]*:' "$TMP/hits" \
   | LC_ALL=C grep -av 'process\.env' \
   | LC_ALL=C grep -avE '^[^:]+:[0-9]+:[[:space:]]*(//|\*|/\*)') || true
 if [ -n "$LOOPBACK_HIT" ]; then
