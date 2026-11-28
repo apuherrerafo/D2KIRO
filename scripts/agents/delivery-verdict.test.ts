@@ -49,7 +49,7 @@ function repo() {
   put(root, ".gitignore", ".local/\n");
   put(root, "package.json", '{ "scripts": { "test": "bun check.ts" } }\n');
   put(root, "check.ts", "process.exit(0);\n");
-  put(root, "scripts/verify-simplicity.sh", "exit 0\n");
+  put(root, "scripts/verify-simplicity.sh", 'echo "VERIFY_RECEIPT base=$VERIFY_DIFF_BASE head=$(git rev-parse HEAD)"\n');
   put(root, "apps/engine/tsconfig.json", TSCONFIG);
   put(root, "apps/engine/a.ts", "export const a: number = 1;\n");
   put(root, "apps/web/tsconfig.json", TSCONFIG);
@@ -340,6 +340,63 @@ describe("simplicidad sobre árbol limpio: mira el cambio entregado, no el diff 
     expect(r.exitCode).not.toBe(0);
     expect(r.stdout.toString()).toContain("VERIFY_DIFF_BASE");
   }, TIMEOUT);
+
+  // Un `bash` que no transmite el entorno (el de WSL) deja al gate comparando contra HEAD: sale 0 sin mirar el cambio.
+  const SIN_BASE = ["bash", "-c", "unset VERIFY_DIFF_BASE; exec bash scripts/verify-simplicity.sh"];
+
+  test("la base se pierde por el camino, con un secreto ya confirmado: el gate sale 0 y la entrega es NOT_READY", () => {
+    const d = conGateReal((root) => put(root, "clave.ts", SECRETO));
+    expect(Bun.spawnSync(SIN_BASE, { cwd: d.root, env: ENV, stdout: "pipe", stderr: "pipe" }).exitCode).toBe(0);
+    const perdida = decideDelivery(d.root, git(d.root, "rev-parse", "HEAD"), SIMPLICITY.map((g) => ({ ...g, command: SIN_BASE })));
+    expect(perdida.gates.simplicity).toBe("FAIL");
+    expectNotReady(perdida, "recibo");
+  }, TIMEOUT);
+});
+
+describe("riesgo A: la simplicidad demuestra qué base y qué HEAD revisó", () => {
+  const SIMPLICITY = GATES.filter((g) => g.name === "simplicity");
+
+  /** Repo cuyo gate publicado en la base es `script`; encima, un cambio inocuo. */
+  function conGate(script: string) {
+    const { root } = repo();
+    put(root, "scripts/verify-simplicity.sh", script);
+    commit(root, "gate publicado");
+    git(root, "push", "-q", "origin", `HEAD:refs/heads/${DELIVERY_BRANCH}`);
+    put(root, "tercero.ts", "export const C = 3;\n");
+    return decideDelivery(root, commit(root, "cambio"), SIMPLICITY);
+  }
+  const HEAD = "head=$(git rev-parse HEAD)";
+  const BUENO = `echo "VERIFY_RECEIPT base=$VERIFY_DIFF_BASE ${HEAD}"\n`;
+
+  test("recibo único, bien formado y con la base y el HEAD esperados → PASS", () => {
+    const d = conGate(BUENO);
+    expect(d.reasons).toEqual([]);
+    expect(d.gates.simplicity).toBe("PASS");
+  }, TIMEOUT);
+
+  const rechazos: [string, string, string][] = [
+    ["sale 0 sin recibo", "exit 0\n", "falta el recibo"],
+    ["otra base", `echo "VERIFY_RECEIPT base=$(git rev-parse HEAD) ${HEAD}"\n`, "otra base"],
+    ["otro HEAD", 'echo "VERIFY_RECEIPT base=$VERIFY_DIFF_BASE head=$VERIFY_DIFF_BASE"\n', "otro HEAD"],
+    ["recibo duplicado", `${BUENO}${BUENO}`, "más de un recibo"],
+    ["recibos contradictorios", `${BUENO}echo "VERIFY_RECEIPT base=$(git rev-parse HEAD) ${HEAD}"\n`, "más de un recibo"],
+    ["un segundo recibo por stderr", `${BUENO}${BUENO.trimEnd()} >&2\n`, "más de un recibo"],
+    ["sólo por stderr", `${BUENO.trimEnd()} >&2\n`, "falta el recibo"],
+    ["sin HEAD", 'echo "VERIFY_RECEIPT base=$VERIFY_DIFF_BASE"\n', "mal formado"],
+    ["SHA abreviado", `echo "VERIFY_RECEIPT base=\${VERIFY_DIFF_BASE:0:12} ${HEAD}"\n`, "mal formado"],
+    ["texto de más", `echo "VERIFY_RECEIPT base=$VERIFY_DIFF_BASE ${HEAD} ok"\n`, "mal formado"],
+    ["con sangría", `echo "  VERIFY_RECEIPT base=$VERIFY_DIFF_BASE ${HEAD}"\n`, "mal formado"],
+    ["recibo correcto pero sale 1", `${BUENO}exit 1\n`, "falló"],
+  ];
+  test.each(rechazos)("%s → FAIL y NOT_READY", (_nombre, script, motivo) => {
+    const d = conGate(script);
+    expect(d.gates.simplicity).toBe("FAIL");
+    expectNotReady(d, motivo);
+  }, TIMEOUT);
+
+  test("la comprobación de producción exige el recibo", () => {
+    expect(SIMPLICITY.map((g) => g.receipt)).toEqual([true]);
+  });
 });
 
 describe("lo que cambia qué mira un gate también es definición", () => {

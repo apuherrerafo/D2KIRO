@@ -6,6 +6,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "🦴 Verificando reglas del proyecto..."
 
+# Al juzgar contra una base explícita, una ref de reemplazo no puede cambiar lo que esa base contiene. Se fija aquí
+# porque quien lanza el gate puede no lograr transmitir su entorno.
+if [ -n "${VERIFY_DIFF_BASE+x}" ]; then
+  export GIT_NO_REPLACE_OBJECTS=1
+fi
+
 # --- Contexto git (fail-closed) ---
 # "git no pudo responder" nunca es "no hay nada que revisar" (TSK-270). Se inspecciona el worktree cuya raíz es el
 # directorio actual. Las variables GIT_* no se limpian (los hooks las exportan con razón); sólo se exige que lleven al
@@ -127,6 +133,17 @@ base_sin_padre() {
   DIFF_BASE="$EMPTY_TREE"
 }
 
+# SHA del HEAD que se está revisando ("none" en un repo sin commits). Se lee al empezar y otra vez antes del recibo.
+leer_head() {
+  if head_existe; then
+    HEAD_LEIDO=$(git rev-parse --verify HEAD) || git_fail "rev-parse HEAD"
+  else
+    HEAD_LEIDO="none"
+  fi
+}
+leer_head
+HEAD_INICIAL="$HEAD_LEIDO"
+
 if [ -n "${VERIFY_DIFF_BASE+x}" ]; then
   if ! DIFF_BASE=$(git rev-parse --verify -q "${VERIFY_DIFF_BASE}^{commit}"); then
     echo "❌ ERROR: VERIFY_DIFF_BASE no nombra un commit de este repo: '${VERIFY_DIFF_BASE}'."
@@ -157,6 +174,13 @@ elif head_existe; then
   DIFF_BASE="HEAD"
 else
   DIFF_BASE="$EMPTY_TREE"
+fi
+
+# La base que de verdad se compara, resuelta a SHA, para el recibo.
+if [ "$DIFF_BASE" = "$EMPTY_TREE" ]; then
+  BASE_REVISADA="$EMPTY_TREE"
+else
+  BASE_REVISADA=$(git rev-parse --verify "${DIFF_BASE}^{commit}") || git_fail "rev-parse $DIFF_BASE"
 fi
 
 # Diff que se puede LEER aunque git llame binario a un archivo (un byte NUL, UTF-16) o la configuración pinte color o
@@ -344,7 +368,15 @@ fi
 
 # --- Resultado ---
 if [ "$ERRORS" -eq 0 ]; then
+  leer_head
+  if [ "$HEAD_LEIDO" != "$HEAD_INICIAL" ]; then
+    echo "❌ ERROR: el HEAD cambió durante la verificación ($HEAD_INICIAL -> $HEAD_LEIDO). Vuelve a correrla."
+    exit 1
+  fi
   echo "✅ Verificación de simplicidad superada."
+  # Recibo: qué se revisó de verdad. El decisor de entrega no acepta un exit 0 sin él (un `bash` que no transmita
+  # VERIFY_DIFF_BASE compara contra otra base y el recibo lo delata).
+  echo "VERIFY_RECEIPT base=$BASE_REVISADA head=$HEAD_INICIAL"
   exit 0
 else
   echo "🔥 $ERRORS violación(es). Corrige antes de continuar."

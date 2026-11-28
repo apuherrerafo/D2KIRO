@@ -261,7 +261,7 @@ describe("verify-simplicity: contexto git y fallos de git", () => {
     expect(gate(linked).code).toBe(0);
     put(linked, "suelto.ts", SECRETO);
     rechaza(gate(linked), "secretos");
-  });
+  }, 30_000); // varias corridas del gate: no caben en los 5 s por defecto bajo carga
 
   test("entorno de hook legítimo (GIT_DIR y GIT_INDEX_FILE del propio worktree): pasa", () => {
     const main = repo();
@@ -272,7 +272,7 @@ describe("verify-simplicity: contexto git y fallos de git", () => {
       expect(gate(dir, { GIT_DIR: gitDir }).code).toBe(0);
       expect(gate(dir, { GIT_DIR: gitDir, GIT_INDEX_FILE: join(gitDir, "index") }).code).toBe(0);
     }
-  });
+  }, 30_000); // varias corridas del gate: no caben en los 5 s por defecto bajo carga
 
   test("directorio fuera de git: falla con motivo", () => {
     const dir = temp("d2k-nogit-");
@@ -359,6 +359,46 @@ describe("verify-simplicity: contexto git y fallos de git", () => {
     const dir = repo();
     cambio(dir);
     rechaza(gate(dir), motivo);
+  });
+
+  const recibos = (out: string) => out.split(/\r?\n/).filter((line) => line.includes("VERIFY_RECEIPT"));
+
+  test("recibo: en verde hay exactamente uno, con la base y el HEAD revisados", () => {
+    const dir = repo();
+    const base = git(dir, "rev-parse", "HEAD");
+    expect(recibos(gate(dir).out)).toEqual([`VERIFY_RECEIPT base=${base} head=${base}`]);
+    put(dir, "nuevo.ts", "export {};\n");
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "cambio");
+    const head = git(dir, "rev-parse", "HEAD");
+    expect(recibos(gate(dir, { VERIFY_DIFF_BASE: base }).out)).toEqual([`VERIFY_RECEIPT base=${base} head=${head}`]);
+  }, 30_000); // varias corridas del gate: no caben en los 5 s por defecto bajo carga
+
+  test("recibo: con una violación no se emite", () => {
+    const dir = repo();
+    put(dir, "suelto.ts", SECRETO);
+    const r = gate(dir);
+    expect(r.code).toBe(1);
+    expect(recibos(r.out)).toEqual([]);
+  });
+
+  test("recibo: si el HEAD se mueve durante la ejecución, falla sin recibo", () => {
+    const dir = repo();
+    const shim = join(temp("d2k-shim-"), "mueve.sh");
+    writeFileSync(shim, 'git() {\n  if [ "$1" = ls-tree ]; then command git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x; fi\n  command git "$@"\n}\n');
+    const r = gate(dir, { BASH_ENV: shim });
+    rechaza(r, "el HEAD cambió");
+    expect(recibos(r.out)).toEqual([]);
+  });
+
+  test("una ref de reemplazo no esconde el cambio cuando se juzga contra una base", () => {
+    const dir = repo();
+    const base = git(dir, "rev-parse", "HEAD");
+    put(dir, "clave.ts", SECRETO);
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "con secreto");
+    git(dir, "replace", base, git(dir, "rev-parse", "HEAD"));
+    rechaza(gate(dir, { VERIFY_DIFF_BASE: base }), "secretos");
   });
 
   test("un archivo seguido y borrado del disco no rompe los inventarios", () => {
