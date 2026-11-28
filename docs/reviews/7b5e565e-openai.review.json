@@ -1,0 +1,25 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex_vscode 0.171.0-alpha.13.2",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "b590b7b0a786af45694eab03132040da451ca157",
+  "reviewedHead": "7b5e565e90e64fe89bef706dd4ebaaf8a16c5b3b",
+  "diffSha256": "25a08a90092d8bc9d1fd1637dc28c76b2aa302332f987633de8b9172dfec0d18",
+  "rawOutput": {
+    "file": "docs/reviews/7b5e565e-openai.raw.txt",
+    "sha256": "789e5d88f7e078846ff77d229de3071f51ed592c2e3b8009076a72755adec339"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-271.md",
+      "summary": "activar el correo real sigue dependiendo exclusivamente de un bloqueo operativo, no de una salvaguarda técnica.",
+      "disposition": "accepted",
+      "reason": "Abierto como observación, sin arreglo. El correo real sigue bloqueado hasta implementar baja, borrado, purga y retención."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

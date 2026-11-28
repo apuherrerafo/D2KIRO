@@ -1,0 +1,86 @@
+Revisión independiente completada sobre:
+
+- Head: `7b5e565e90e64fe89bef706dd4ebaaf8a16c5b3b`
+- Base: `b590b7b0a786af45694eab03132040da451ca157`
+- Diff: 32 archivos, 1,954 inserciones y 9 eliminaciones.
+- SHA-256 verificado: `25a08a90092d8bc9d1fd1637dc28c76b2aa302332f987633de8b9172dfec0d18`
+
+El worktree revisado (`_waitlist-v1`) está exactamente en el head esperado y limpio. No modifiqué archivos, no hice push/merge/deploy, ni ejecuté la suite completa.
+
+1. BAJA — docs/agents/tasks/TSK-271.md:61: activar el correo real sigue dependiendo exclusivamente de un bloqueo operativo, no de una salvaguarda técnica.
+   Escenario: alguien configura `RESEND_API_KEY` y `WAITLIST_EMAIL_FROM` antes de implementar baja, borrado, purga y retención; se empezaría a recolectar PII sin esas garantías. El código falla cerrado si faltan variables, pero no puede distinguir una configuración autorizada de una prematura. Comprobado leyendo `TSK-271.md:61-73`, `.env.example:65-73` y `waitlist-handler.ts:141-146`.
+
+El gate de seguridad pasa. Verifiqué:
+
+- Buffering: ambas rutas con cuerpo salen del matcher de Next en `proxy.ts:90`; el test usa el compilador real de matchers en un subproceso y comprueba query strings, sufijos, mayúsculas, rutas codificadas y rutas cerradas. Next evalúa tanto la ruta normalizada como una copia decodificada; las variantes codificadas continúan pasando por el Proxy, por lo que no amplían la exclusión.
+- Controles sin Proxy: `waitlist-handler.ts:64-76` exige origen canónico, JSON y máximo de 8 KB, incluso sin `content-length`; `waitlist-abuse.ts` aplica límites por cliente, red, variantes Gmail y global.
+- Datos: el token se guarda únicamente como SHA-256; el archivo se escribe mediante temporal + rename y con modo `0600`; los logs de error no incluyen correo ni token.
+- Coach: registro y confirmación no emiten cookies; una persona en waitlist no admitida por Steam sigue redirigida a `/access-denied` y no recibe token de motor.
+- Sin secretos en el diff, sin dependencias nuevas y `git diff --check` limpio.
+
+Ejecuté solo pruebas focalizadas:
+
+```text
+bun test lib/waitlist-abuse.test.ts lib/waitlist-handler.test.ts \
+  lib/waitlist-mailer.test.ts features/waitlist/waitlist.test.tsx \
+  proxy-waitlist-access.test.ts
+
+59 pass, 0 fail
+```
+
+Esto incluye el comparador del matcher: 8/8 pruebas en `proxy-waitlist-access.test.ts`, ejecutado en subproceso como exige el cambio.
+
+Cobertura leída: los 32 archivos del diff completo, con inspección detallada de `apps/web/proxy.ts`, `proxy-waitlist-access.test.ts`, todas las rutas/UI de waitlist, `waitlist-{handler,abuse,store,mailer,emails,wiring}.ts` y sus pruebas, `.env.example`, `.gitignore`, cambios de landing y `TSK-271.md`.
+
+El buffering residual de otras rutas y la verificación real de `x-real-ip` en Railway siguen abiertos, pero son anteriores o explícitamente fuera del alcance de esta corrección. No bloquean este PR de base desactivada; sí deben cerrarse antes de habilitar correo real.
+
+Evidencia para registrar:
+
+1. Guarda este informe tal cual como `docs/reviews/7b5e565e-openai.raw.txt`.
+2. Calcula su hash real y verifica nuevamente el diff:
+
+```powershell
+$repo = 'D:\JULIO\apuherrerafoprojects\_waitlist-v1'
+Get-FileHash "$repo\docs\reviews\7b5e565e-openai.raw.txt" -Algorithm SHA256
+Get-FileHash 'C:\Users\APU\Documents\D2KIRO\pr176-review-7b5e565e\pr176.diff' -Algorithm SHA256
+```
+
+3. Crea `docs/reviews/7b5e565e-openai.review.json` con el hash obtenido:
+
+```json
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex",
+    "model": "gpt-5"
+  },
+  "reviewedBase": "b590b7b0a786af45694eab03132040da451ca157",
+  "reviewedHead": "7b5e565e90e64fe89bef706dd4ebaaf8a16c5b3b",
+  "diffSha256": "25a08a90092d8bc9d1fd1637dc28c76b2aa302332f987633de8b9172dfec0d18",
+  "rawOutput": {
+    "file": "docs/reviews/7b5e565e-openai.raw.txt",
+    "sha256": "<SHA256_REAL_DEL_RAW>"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-271.md",
+      "summary": "la activación de correo real depende de un bloqueo operativo y no de una salvaguarda técnica.",
+      "disposition": "open"
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
+```
+
+4. Añade ambos archivos, confirma que sus hashes coinciden y súbelos en un commit separado o junto con el siguiente commit autorizado.
+5. En la descripción del PR, registra esta revisión con esta línea exacta:
+
+```md
+- [x] Revision independiente 1 (OpenAI Codex GPT-5): APROBADO CON OBSERVACIONES -- Diff completo de 32 archivos; buffering de Next, waitlist, antiabuso, almacenamiento y bloqueo del coach revisados.
+```
+
+6. El gate mostrado en `scripts/ci/check-independent-review.sh` exige una segunda revisión de familia distinta; añade una línea equivalente de un revisor humano, Google u otro proveedor. No atribuyas esa segunda revisión hasta que exista.
+
+APROBADO CON OBSERVACIONES

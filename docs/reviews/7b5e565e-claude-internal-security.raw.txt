@@ -1,0 +1,50 @@
+# Revisión interna de seguridad, PR #176 (prompt interno de seguridad v1)
+
+**Independencia:** soy un revisor interno de Claude con contexto nuevo. No soy independiente del autor, porque comparto modelo con quien escribió el código.
+
+- Base: `b590b7b0a786af45694eab03132040da451ca157`
+- Head revisado: `7b5e565e90e64fe89bef706dd4ebaaf8a16c5b3b`
+- Diff: leí las 2232 líneas completas, por tramos.
+- Límite: solo lectura. No ejecuté pruebas ni código, y no pude comprobar con comandos que la carpeta de contexto esté exactamente en el head.
+
+## Archivos mirados
+
+En el diff (32 anunciados):
+- `.env.example`, `apps/web/.gitignore`, `apps/web/proxy.ts`, `apps/web/proxy-waitlist-access.test.ts`
+- `apps/web/app/api/waitlist/route.ts`, `apps/web/app/api/waitlist/confirm/route.ts`
+- `apps/web/app/waitlist/{page.tsx,error.tsx,confirm/page.tsx}`
+- `apps/web/features/waitlist/*` y los cambios de `apps/web/features/landing/*`
+- `apps/web/design/stories/Landing01BRoute.test.tsx`
+- `apps/web/lib/waitlist-{abuse,emails,handler,mailer,store,wiring}.ts` y sus pruebas
+- `docs/agents/journal.md`, `docs/agents/tasks/TSK-270.md`, `docs/agents/tasks/TSK-271.md`
+
+Contexto en el head:
+- `apps/web/lib/rate-limit.ts`, `apps/web/lib/canonical-origin.ts`, `apps/web/proxy.ts`, `apps/web/next.config.ts`, `apps/web/app/layout.tsx`
+- Búsquedas puntuales en `scripts/`, archivos de exclusión de git y usos del cliente de telemetría.
+
+## Hallazgos
+
+1. MEDIA — apps/web/lib/waitlist-abuse.ts: un atacante repartido (unas 34 direcciones en 4 redes por hora, u 84 en 17 por día; en IPv6 es barato reunirlas) agota el freno global y cierra los registros para todos, y de paso hace salir hasta 500 correos diarios desde el dominio del proyecto hacia direcciones de terceros; no hay reto anti-automatización (declarado como límite abierto en TSK-271).
+2. MEDIA — apps/web/lib/waitlist-mailer.ts: la condición de no activar correos hasta tener baja y borrado es solo de proceso, porque el registro se abre y empieza a guardar correos en cuanto existen `RESEND_API_KEY` y `WAITLIST_EMAIL_FROM` con volumen persistente; no hay vía de baja ni en la página ni en los correos, y la purga de pendientes solo corre cuando otro registro escribe el archivo.
+3. BAJA — apps/web/lib/waitlist-abuse.ts: los cupos por cliente y por red dependen de que el borde de Railway sobrescriba `x-real-ip`, cosa que el propio código declara no documentada; si no lo hace, rotar la cabecera los evita y solo queda el freno global (comprobar en el despliegue antes de activar correos).
+4. BAJA — apps/web/lib/waitlist-store.ts: queda un canal residual para saber si un correo está inscrito, porque el caso `skip` no escribe en disco y los demás sí (diferencia de tiempo que crece con el archivo), y si la escritura falla ese caso responde 202 mientras un correo nuevo responde 503.
+5. BAJA — apps/web/lib/waitlist-store.ts: las entradas verificadas nunca se sueltan, así que quien controle un dominio con buzón comodín puede confirmar 5000 direcciones en unos 10 días o más (con varias IP) y dejar el registro cerrado de forma permanente, sin herramienta para limpiarlo.
+6. BAJA — apps/web/lib/waitlist-handler.ts: cualquier fallo de envío libera la reserva, incluido el corte por tiempo de 10 s o un error de disco posterior a un envío ya aceptado por el proveedor, y entonces el enfriamiento y el tope diario por correo no cuentan ese mensaje; solo quedan los cupos por cliente, red y global.
+7. BAJA — apps/web/lib/waitlist-handler.ts: la confirmación solo tiene cupo por cliente, sin tope global, y cada token con forma válida lee y valida de forma síncrona el archivo completo (hasta 5000 entradas), por lo que muchas direcciones pueden ocupar el proceso web.
+
+## Revisado sin hallazgos
+
+- **Inyección y SSRF:** la URL del proveedor es fija, el cuerpo va como JSON, el patrón de correo excluye saltos de línea y separadores, y el remitente rechaza CR/LF. No hay SQL, shell ni HTML dinámico.
+- **Path traversal:** la ruta del archivo sale solo de variables de entorno.
+- **Secretos:** no vi secretos reales en el diff; `.env.example` queda vacío y las pruebas usan valores ficticios.
+- **PII:** los mensajes de log son constantes y no llevan correo ni token; el error del proveedor solo incluye el código HTTP. No vi Steam32 reales. `apps/web/data/` queda ignorado por git.
+- **Token de verificación:** 32 bytes aleatorios, en disco solo el hash, un solo uso, vence a las 24 h, viaja en el fragmento y se consume solo por POST.
+- **Acceso al coach:** las rutas nuevas no crean sesión ni cookie. La lista pública de `proxy.ts` es exacta.
+- **Exclusión del matcher:** las dos rutas excluidas se protegen solas (origen, JSON, cuerpo acotado, cupos). Cualquier control futuro en `proxy.ts` no correrá para ellas, y el buffering de hasta 10 MB en el resto de rutas sigue abierto (anterior a esta rama y anotado en TSK-271). El comportamiento del matcher de Next lo juzgo por el código y sus pruebas, no lo ejecuté.
+- **Workflows y checks:** el diff no toca workflows, acciones ni scripts de compuerta.
+
+## Veredicto
+
+APROBADO CON OBSERVACIONES
+
+Los hallazgos 1, 2 y 3 conviene resolverlos o aceptarlos por escrito antes de definir las variables de correo en un servicio público.
