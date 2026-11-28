@@ -1,0 +1,70 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "b590b7b0a786af45694eab03132040da451ca157",
+  "reviewedHead": "7b5e565e90e64fe89bef706dd4ebaaf8a16c5b3b",
+  "diffSha256": "25a08a90092d8bc9d1fd1637dc28c76b2aa302332f987633de8b9172dfec0d18",
+  "rawOutput": {
+    "file": "docs/reviews/7b5e565e-claude-internal-security.raw.txt",
+    "sha256": "da7d461200c877c8c6fb6a58ed93066ee12da9c2c56144507663adcb144b771b"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "apps/web/lib/waitlist-abuse.ts",
+      "summary": "un atacante repartido (unas 34 direcciones en 4 redes por hora, u 84 en 17 por día; en IPv6 es barato reunirlas) agota el freno global y cierra los registros para todos, y de paso hace salir hasta 500 correos diarios desde el dominio del proyecto hacia direcciones de terceros; no hay reto anti-automatización (declarado como límite abierto en TSK-271).",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "apps/web/lib/waitlist-mailer.ts",
+      "summary": "la condición de no activar correos hasta tener baja y borrado es solo de proceso, porque el registro se abre y empieza a guardar correos en cuanto existen `RESEND_API_KEY` y `WAITLIST_EMAIL_FROM` con volumen persistente; no hay vía de baja ni en la página ni en los correos, y la purga de pendientes solo corre cuando otro registro escribe el archivo.",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-abuse.ts",
+      "summary": "los cupos por cliente y por red dependen de que el borde de Railway sobrescriba `x-real-ip`, cosa que el propio código declara no documentada; si no lo hace, rotar la cabecera los evita y solo queda el freno global (comprobar en el despliegue antes de activar correos).",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-store.ts",
+      "summary": "queda un canal residual para saber si un correo está inscrito, porque el caso `skip` no escribe en disco y los demás sí (diferencia de tiempo que crece con el archivo), y si la escritura falla ese caso responde 202 mientras un correo nuevo responde 503.",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-store.ts",
+      "summary": "las entradas verificadas nunca se sueltan, así que quien controle un dominio con buzón comodín puede confirmar 5000 direcciones en unos 10 días o más (con varias IP) y dejar el registro cerrado de forma permanente, sin herramienta para limpiarlo.",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-handler.ts",
+      "summary": "cualquier fallo de envío libera la reserva, incluido el corte por tiempo de 10 s o un error de disco posterior a un envío ya aceptado por el proveedor, y entonces el enfriamiento y el tope diario por correo no cuentan ese mensaje; solo quedan los cupos por cliente, red y global.",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-handler.ts",
+      "summary": "la confirmación solo tiene cupo por cliente, sin tope global, y cada token con forma válida lee y valida de forma síncrona el archivo completo (hasta 5000 entradas), por lo que muchas direcciones pueden ocupar el proceso web.",
+      "disposition": "accepted",
+      "reason": "Observación abierta: sin arreglo en este head y sin aceptación formal del propietario."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
