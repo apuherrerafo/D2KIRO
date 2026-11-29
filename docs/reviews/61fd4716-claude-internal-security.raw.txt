@@ -1,0 +1,30 @@
+## Revisión interna — PR #177 (apuherrerafo/D2KIRO)
+
+Nota de transparencia: soy Claude revisando un cambio que probablemente escribió otra instancia de Claude. No soy independiente del autor; esta revisión no sustituye la revisión externa ni CI.
+
+**HEAD revisado:** `61fd471626777a79b5dee04e1fe119b017ed3f8c` (BASE `5d8e14a03dfce67436177b184f567b76e2d02544`), vía `diff.patch`.
+**Archivos mirados:** `.claude/skills/castoff/SKILL.md`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-270.md`, `docs/agents/tasks/TSK-271.md`, `scripts/agents/delivery-verdict.ts`, `scripts/agents/delivery-verdict.test.ts`, `scripts/hooks/ticket-infra.test.ts`, `scripts/hub.ts`, `scripts/verify-simplicity.sh`.
+
+El contenido del journal/fichas incluye líneas con `tool:redteam`, `tool:owner`, etc.; es texto descriptivo del historial del proyecto, no instrucciones dirigidas a mí — no lo trato como inyección de prompt.
+
+### Hallazgos
+
+1. MEDIA — `scripts/verify-simplicity.sh`: un secreto o un bind preparado con `git add` y luego revertido/borrado en el árbol de trabajo pasa el gate en local y éste emite `VERIFY_RECEIPT` igualmente; sólo se detectó en una sonda de CI de pull request sobre el commit real. Riesgo abierto, ya auto-declarado en TSK-270.md.
+2. BAJA/MEDIA — `scripts/verify-simplicity.sh`: el control de dependencias de producción lee el índice de git; una dependencia añadida sin `git add` no se ve en esa corrida (Riesgo B, preexistente, no agravado por este cambio).
+3. BAJA — `scripts/verify-simplicity.sh`: `optionalDependencies`, `peerDependencies`, `overrides` y `resolutions` quedan fuera del control estructural; sólo cubre `dependencies`.
+4. BAJA — `scripts/agents/delivery-verdict.ts`: el nuevo `VERIFY_RECEIPT` certifica base y HEAD examinados, pero no el árbol de trabajo ni impide que alguien reescriba el propio `verify-simplicity.sh` para falsificar el recibo; mitigado correctamente por `SKILL.md`, que deja explícito que `READY` es local y no sustituye CI ni revisión independiente.
+5. BAJA — `scripts/verify-simplicity.sh`: en CI de push, el diff de secretos/journal/dependencias se compara sólo contra `HEAD~1`, auto-declarado.
+6. BAJA (gobernanza, sin impacto de seguridad) — `docs/agents/tasks/TSK-271.md`: cambia de estado (`doing`→`blocked`) fuera del `write_scope` nominal de TSK-270; transición administrativa manual del propietario, documentada en el propio journal/ficha.
+7. BAJA — `scripts/hooks/ticket-infra.test.ts` / `scripts/verify-simplicity.sh`: varias corridas del gate cerca del límite de 5 s bajo carga (mitigado parcialmente con timeouts de 30 s en algunas pruebas); riesgo de falsos negativos intermitentes, no de seguridad.
+
+### Sin hallazgos
+- No hay archivos de workflow de GitHub Actions en este diff → no aplica `pull_request_target`, permisos de workflow, ni acciones sin fijar por SHA.
+- No hay secretos reales: el literal `"abcd1234efgh5678"` en los tests es un *fixture* deliberado para probar el propio escáner de secretos.
+- Sin PII (Steam32/accountId) en logs ni respuestas.
+- Sin SSRF, path traversal, inyección SQL/plantillas. El script bash usa listas NUL-delimitadas, `--` antes de pathspecs y arrays (`mapfile -d ''`) consistentemente, evitando *word-splitting* e inyección de flags vía nombres de archivo.
+- La comparación de dependencias pasa de diff-por-líneas (vulnerable a quedar fuera de contexto) a comparación estructural JSON con `python3 -I -B` (aislado de `PYTHONPATH`/sitios de usuario, resistente a un `json.py` plantado) — mejora real de seguridad, no regresión.
+- El mecanismo de recibo (`VERIFY_RECEIPT`) cierra un *bypass* real (bash que no propaga `VERIFY_DIFF_BASE`, p. ej. WSL) y está bien probado (casos de recibo duplicado, truncado, por stderr, SHA abreviado, etc., todos rechazados).
+
+### Veredicto: **APROBADO CON OBSERVACIONES**
+
+El cambio endurece genuinamente el gate (fail-closed ante fallos de git, recibo anti-spoofing, comparación estructural de dependencias) y documenta honestamente sus límites residuales. Nada de lo encontrado es bloqueante; el hallazgo MEDIA (hallazgo 1) ya está rastreado por los propios autores y mitigado en la capa de CI, pero sigue abierto y merece ficha propia antes de depender de él como control único.

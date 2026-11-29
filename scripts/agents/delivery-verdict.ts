@@ -22,6 +22,7 @@ export interface Gate {
   cwd: string; // relativo a la raíz del repo; "" = la raíz
   command: string[];
   baseEnv?: string; // variable por la que la comprobación recibe el commit base publicado
+  receipt?: boolean; // además de salir 0, debe declarar en un recibo la base y el HEAD que revisó
 }
 
 // `--incremental false`: con `incremental` en el tsconfig, `tsc --noEmit` deja un .tsbuildinfo en el árbol que se juzga.
@@ -34,7 +35,8 @@ export const GATES: readonly Gate[] = [
   { name: "tsc-web", cwd: "apps/web", command: TSC },
   { name: "lint", cwd: "apps/web", command: ["bun", "run", "lint"] },
   // Sin la base, sobre un árbol limpio su diff local sale vacío: secretos, dependencias y journal no se mirarían.
-  { name: "simplicity", cwd: "", command: ["bash", "scripts/verify-simplicity.sh"], baseEnv: "VERIFY_DIFF_BASE" },
+  // El recibo cubre un `bash` que no transmita esa variable (el de WSL): saldría 0 habiendo mirado otra cosa.
+  { name: "simplicity", cwd: "", command: ["bash", "scripts/verify-simplicity.sh"], baseEnv: "VERIFY_DIFF_BASE", receipt: true },
 ];
 
 /** Archivos que deciden QUÉ ejecutan esas comprobaciones: este decisor, el gate de simplicidad y su configuración. */
@@ -107,17 +109,39 @@ function inspect(root: string, head: string): { base: string | null; problem: st
   return { base, problem: null };
 }
 
-function passes(root: string, gate: Gate, base: string): boolean {
+/** `null` sólo si la salida trae un único recibo, bien formado, con la base y el HEAD esperados. */
+function receiptProblem(stdout: string, stderr: string, base: string, head: string): string | null {
+  const receipts = (output: string) => output.split(/\r?\n/).filter((line) => line.includes("VERIFY_RECEIPT"));
+  const lines = receipts(stdout);
+  if (lines.length === 0) return "falta el recibo";
+  if (lines.length + receipts(stderr).length > 1) return "más de un recibo";
+  const match = /^VERIFY_RECEIPT base=([0-9a-f]{40}) head=([0-9a-f]{40})$/.exec(lines[0]!);
+  if (!match) return "recibo mal formado";
+  if (match[1] !== base) return `el recibo declara otra base (${match[1]})`;
+  if (match[2] !== head) return `el recibo declara otro HEAD (${match[2]})`;
+  return null;
+}
+
+/** `null` si la comprobación pasa; si no, por qué (cadena vacía cuando basta con "falló"). */
+function failure(root: string, gate: Gate, base: string, head: string): string | null {
   try {
     const env = gate.baseEnv ? { ...environment(), [gate.baseEnv]: base } : environment();
     const r = Bun.spawnSync(gate.command, { cwd: join(root, gate.cwd), env, stdout: "pipe", stderr: "pipe" });
-    if (r.exitCode === 0) return true;
-    const tail = `${r.stdout.toString()}${r.stderr.toString()}`.trimEnd().split("\n").slice(-30).join("\n");
-    console.error(`--- ${gate.name}: exit=${r.exitCode}\n${tail}`);
+    const stdout = r.stdout.toString();
+    const stderr = r.stderr.toString();
+    let detail = "";
+    if (r.exitCode === 0) {
+      const problem = gate.receipt ? receiptProblem(stdout, stderr, base, head) : null;
+      if (problem === null) return null;
+      detail = `${problem}: no consta que haya revisado este cambio; ejecuta desde Git Bash o Linux, no desde WSL en Windows`;
+    }
+    const tail = `${stdout}${stderr}`.trimEnd().split("\n").slice(-30).join("\n");
+    console.error(`--- ${gate.name}: exit=${r.exitCode} ${detail}\n${tail}`);
+    return detail;
   } catch (error) {
     console.error(`--- ${gate.name}: no se pudo ejecutar (${String(error)})`);
+    return "";
   }
-  return false;
 }
 
 /** `gates` sólo se sustituye en pruebas; la línea de comandos usa siempre `GATES`. */
@@ -129,8 +153,9 @@ export function decideDelivery(root: string, head: string, gates: readonly Gate[
   else if (gates.length === 0) reasons.push("no hay comprobaciones que ejecutar");
   else {
     for (const gate of gates) {
-      results[gate.name] = passes(root, gate, before.base!) ? "PASS" : "FAIL";
-      if (results[gate.name] === "FAIL") reasons.push(`${gate.name}: falló`);
+      const problem = failure(root, gate, before.base!, head);
+      results[gate.name] = problem === null ? "PASS" : "FAIL";
+      if (problem !== null) reasons.push(`${gate.name}: falló${problem === "" ? "" : ` (${problem})`}`);
     }
     // Justo antes de responder: ni el árbol ni la base pueden haberse movido mientras corrían.
     const after = inspect(root, head);

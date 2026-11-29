@@ -1,0 +1,70 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code 2.1.332",
+    "model": "claude-sonnet-5 (solicitado; efectivo no confirmado)",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "5d8e14a03dfce67436177b184f567b76e2d02544",
+  "reviewedHead": "61fd471626777a79b5dee04e1fe119b017ed3f8c",
+  "diffSha256": "e3b29a93895a31f7a4d1968cc8bfc0a04fd236fe92114df55813e97beaea95d6",
+  "rawOutput": {
+    "file": "docs/reviews/61fd4716-claude-internal-security.raw.txt",
+    "sha256": "6fdcf04b4705fe057d4352fd8672f18e3aa67d332ccf337e548a67ece3014535"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "scripts/verify-simplicity.sh",
+      "summary": "un secreto o un bind preparado con `git add` y luego revertido/borrado en el árbol de trabajo pasa el gate en local y éste emite `VERIFY_RECEIPT` igualmente; sólo se detectó en una sonda de CI de pull request sobre el commit real. Riesgo abierto, ya auto-declarado en TSK-270.md.",
+      "disposition": "accepted",
+      "reason": "Riesgo preexistente y documentado en TSK-270, parcialmente mitigado por el decisor de entrega (exige arbol limpio) y por el CI del PR. No corregido; requiere seguimiento prioritario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/verify-simplicity.sh",
+      "summary": "el control de dependencias de producción lee el índice de git; una dependencia añadida sin `git add` no se ve en esa corrida (Riesgo B, preexistente, no agravado por este cambio).",
+      "disposition": "accepted",
+      "reason": "Riesgo preexistente, fuera del alcance funcional de esta correccion. No corregido. El revisor lo califico BAJA/MEDIA; el formato oficial lo registra como BAJA y la salida cruda se conserva intacta."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/verify-simplicity.sh",
+      "summary": "`optionalDependencies`, `peerDependencies`, `overrides` y `resolutions` quedan fuera del control estructural; sólo cubre `dependencies`.",
+      "disposition": "accepted",
+      "reason": "Limitacion documentada del control actual de dependencias (solo cubre el bloque dependencies). No corregida; requiere seguimiento."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/agents/delivery-verdict.ts",
+      "summary": "el nuevo `VERIFY_RECEIPT` certifica base y HEAD examinados, pero no el árbol de trabajo ni impide que alguien reescriba el propio `verify-simplicity.sh` para falsificar el recibo; mitigado correctamente por `SKILL.md`, que deja explícito que `READY` es local y no sustituye CI ni revisión independiente.",
+      "disposition": "accepted",
+      "reason": "VERIFY_RECEIPT no es una certificacion criptografica del arbol ni de la ejecucion de todos los controles; riesgo residual aceptado para esta integracion. No corregido."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/verify-simplicity.sh",
+      "summary": "en CI de push, el diff de secretos/journal/dependencias se compara sólo contra `HEAD~1`, auto-declarado.",
+      "disposition": "accepted",
+      "reason": "Riesgo residual preexistente del CI en eventos push (compara contra HEAD~1). No corregido."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-271.md",
+      "summary": "cambia de estado (`doing`→`blocked`) fuera del `write_scope` nominal de TSK-270; transición administrativa manual del propietario, documentada en el propio journal/ficha.",
+      "disposition": "accepted",
+      "reason": "Transicion administrativa autorizada por el propietario para preservar WIP=1. Se acepta tal cual."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/hooks/ticket-infra.test.ts",
+      "summary": "varias corridas del gate cerca del límite de 5 s bajo carga (mitigado parcialmente con timeouts de 30 s en algunas pruebas); riesgo de falsos negativos intermitentes, no de seguridad.",
+      "disposition": "accepted",
+      "reason": "Riesgo de estabilidad de las pruebas bajo carga, no una regresion de seguridad confirmada. No corregido."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
