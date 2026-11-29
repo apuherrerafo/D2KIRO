@@ -195,15 +195,60 @@ jobs:
   intelligence-ci:
     name: intelligence-ci (eval --enforce)
     runs-on: ubuntu-latest
+    # TSK-274: la decisión de aplicabilidad se publica una sola vez y `r1-certification` la consume.
+    outputs:
+      decision: ${{ steps.risk.outputs.decision }}
     steps:
+      # AUTORIDAD PROTEGIDA: clasificador, `criticalPaths` y lectura de la política salen de la rama predeterminada, nunca del PR.
+      # Va ANTES del checkout del PR: hasta decidir no existe ni un archivo suyo en disco (sus objetos sólo se traen con `git fetch`).
+      - name: Checkout the trusted default branch (risk authority)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (fijado por SHA)
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun (risk authority)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2 (fijado por SHA)
+
+      # Cualquier duda (clasificador ausente en la rama predeterminada, error, salida inesperada) deja REQUIRED.
+      - name: Risk decision (any doubt means REQUIRED)
+        id: risk
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          decision=REQUIRED
+          if [ -f scripts/ci/risk-profile.ts ]; then
+            if [ -n "$PR_NUMBER" ]; then git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head" || echo "no se pudo traer el PR"; fi
+            if report="$(bun run scripts/ci/risk-profile.ts)"; then
+              printf '%s\n' "$report"
+              if [ "$(printf '%s\n' "$report" | tail -n 1)" = "decision=NOT_APPLICABLE" ]; then decision=NOT_APPLICABLE; fi
+            fi
+          else
+            echo "clasificador ausente en la rama predeterminada: se ejecuta todo"
+          fi
+          echo "decision=$decision" >> "$GITHUB_OUTPUT"
+
+      - name: NOT_APPLICABLE -- evaluation gate NOT executed
+        if: steps.risk.outputs.decision == 'NOT_APPLICABLE'
+        run: echo "::notice title=NOT_APPLICABLE::El gate de evaluacion NO se ejecuto. El check verde no equivale a PASS."
+
       - name: Checkout
+        if: steps.risk.outputs.decision != 'NOT_APPLICABLE'
         uses: actions/checkout@v4
 
       # R0/Task 31: pin derivado de `package.json#packageManager`, sin `bun-version:` explícito.
       - name: Setup Bun
+        if: steps.risk.outputs.decision != 'NOT_APPLICABLE'
         uses: oven-sh/setup-bun@v2
 
       - name: Verify Bun matches packageManager pin
+        if: steps.risk.outputs.decision != 'NOT_APPLICABLE'
         run: |
           EXPECTED_PM="$(node -p "require('./package.json').packageManager")"
           case "$EXPECTED_PM" in
@@ -219,7 +264,10 @@ jobs:
       # Task 19 evidence is an explicit, local/approved operation; it does not run
       # in ordinary PR or push CI and Task 20 alone owns any promotion.
       - name: Evaluation gate -- gate.ts --enforce (canonical authority, Tasks 8/9)
-        run: bun run scripts/eval/gate.ts --enforce
+        if: steps.risk.outputs.decision != 'NOT_APPLICABLE'
+        run: |
+          bun run scripts/eval/gate.ts --enforce
+          echo "::notice title=PASS::El gate de evaluacion se ejecuto y paso."
 
   # ---------------------------------------------------------------------------
   # R1 S7 -- single certification decision for the R1 program (protocol kernel,
@@ -251,20 +299,32 @@ jobs:
             [ "$r" = "success" ] || { echo "needs no exitosos: test=$TEST_RESULT verify-simplicity=$SIMPLICITY_RESULT intelligence-ci=$INTELLIGENCE_RESULT"; exit 1; }
           done
 
+      # TSK-274: va después de la guardia y SIN función de estado: con un need roto o el workflow cancelado se omite y el paso
+      # final falla. NOT_APPLICABLE nunca rescata un fallo.
+      - name: NOT_APPLICABLE -- verify:r1 NOT executed
+        id: not_applicable
+        if: needs.intelligence-ci.outputs.decision == 'NOT_APPLICABLE'
+        run: echo "::notice title=NOT_APPLICABLE::verify:r1 NO se ejecuto. El check verde no equivale a certificacion."
+
       - name: Checkout
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         uses: actions/checkout@v4
 
       - name: Setup Bun
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies (root)
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         run: bun install --frozen-lockfile
 
       - name: Install dependencies (apps/engine)
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         working-directory: apps/engine
         run: bun install --frozen-lockfile
 
       - name: Install dependencies (apps/web)
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         working-directory: apps/web
         run: bun install --frozen-lockfile
 
@@ -272,6 +332,7 @@ jobs:
       # (e2e/bootstrap-db.ts) -- needs a real Chromium binary in this runner. TSK-237: and WebKit,
       # because playwright.config.ts also runs the `webkit-mobile` project (mobile-semantic.spec.ts).
       - name: Install Playwright browsers (Chromium + WebKit)
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         run: npx playwright install --with-deps chromium webkit
 
       # --reuse-foundation: the `needs:` above already guarantees test/verify-simplicity/
@@ -293,19 +354,22 @@ jobs:
       # before prepareLocalRuntime(). On success run.ts deletes it, as before.
       - name: R1 certification -- verify:r1
         id: r1
+        if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         env:
           E2E_RUNTIME_DIR: ${{ runner.temp }}/d2kiro-e2e-runtime
         run: |
           mkdir -p "$E2E_RUNTIME_DIR"
           bun run verify:r1 -- --reuse-foundation --machine-only
+          echo "::notice title=PASS::verify:r1 se ejecuto y paso."
 
       # Último control: corre también si el workflow se cancela. Nunca quitarle el `if:`.
       - name: Require R1 execution
         if: ${{ always() }}
         env:
           R1_OUTCOME: ${{ steps.r1.outcome }}
+          NA_OUTCOME: ${{ steps.not_applicable.outcome }}
         run: |
-          [ "$R1_OUTCOME" = "success" ] || { echo "verify:r1 no termino en success: outcome=$R1_OUTCOME"; exit 1; }
+          [ "$R1_OUTCOME" = "success" ] || [ "$NA_OUTCOME:$R1_OUTCOME" = "success:skipped" ] || { echo "verify:r1 no termino en success: outcome=$R1_OUTCOME not_applicable=$NA_OUTCOME"; exit 1; }
 
       # runtime.log holds the Playwright list-reporter output (project, spec, test, assertion);
       # test-results/ holds traces/screenshots. Secrets there are random per run and the account is
@@ -322,7 +386,7 @@ jobs:
           retention-days: 14
 
       - name: Upload certification report
-        if: always()
+        if: always() && needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         uses: actions/upload-artifact@v4
         with:
           name: r1-certification-report
