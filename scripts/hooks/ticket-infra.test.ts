@@ -314,7 +314,9 @@ describe("verify-simplicity: contexto git y fallos de git", () => {
   // Cada comando git del que depende un control, roto de a uno. BASH_ENV define `git` como función dentro del gate.
   const CRITICOS: [string, string][] = [
     ["inventario de package.json", "ls-files*-z*package.json"],
-    ["diff de dependencias", "diff*--cached*"],
+    ["manifiesto en la base", "*ls-tree*HEAD*package.json"],
+    ["manifiesto en el índice", "*ls-files -s*package.json"],
+    ["contenido del manifiesto", "cat-file blob*"],
     ["diff de secretos", "diff*--ignore-cr-at-eol HEAD"],
     ["archivos sin seguimiento", "ls-files*--others*"],
     ["lista append-only", "ls-tree*"],
@@ -405,5 +407,218 @@ describe("verify-simplicity: contexto git y fallos de git", () => {
     const dir = repo();
     rmSync(join(dir, "apps/web/lib/b.ts"));
     expect(gate(dir).code).toBe(0);
+  });
+
+  // TSK-270 — las dependencias de producción se comparan por estructura, no por las líneas que el diff deja de contexto.
+  describe("dependencias de producción", () => {
+    const WEB = "apps/web/package.json";
+    const API = "apps/engine/package.json";
+    const SIN_MARCA = "PRODUCCIÓN";
+    const NO_VERIFICABLE = "no se pudo verificar las dependencias";
+    const MARCA = "// ALLOWED";
+    const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+    /** Bloque largo: lo que se añada lejos de la clave queda fuera del contexto de cualquier diff. */
+    const MUCHAS: Record<string, string> = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`dep-${String(i).padStart(2, "0")}`, "1.0.0"]));
+    const conAlFinal = { ...MUCHAS, "nueva-prod": "1.0.0" };
+    const web = (dependencies: unknown, extra: Record<string, unknown> = {}) => json({ name: "web", dependencies, ...extra });
+
+    /** Repo con esos manifiestos ya confirmados. */
+    function conManifiestos(files: Record<string, string>): string {
+      const dir = repo();
+      for (const [path, text] of Object.entries(files)) put(dir, path, text);
+      git(dir, "add", "-A");
+      git(dir, "commit", "-q", "--allow-empty", "-m", "manifiestos");
+      return dir;
+    }
+    function preparar(dir: string, files: Record<string, string>): void {
+      for (const [path, text] of Object.entries(files)) put(dir, path, text);
+      git(dir, "add", "-A");
+    }
+
+    type Modo = (base: Record<string, string>, cambio: Record<string, string>) => { code: number; out: string };
+    const confirmar = (dir: string, cambio: Record<string, string>): void => {
+      preparar(dir, cambio);
+      git(dir, "commit", "-q", "-m", "cambio");
+    };
+    const MODOS: [string, Modo][] = [
+      ["local", (base, cambio) => {
+        const dir = conManifiestos(base);
+        preparar(dir, cambio);
+        return gate(dir);
+      }],
+      ["base explícita", (base, cambio) => {
+        const dir = conManifiestos(base);
+        const sha = git(dir, "rev-parse", "HEAD");
+        confirmar(dir, cambio);
+        return gate(dir, { VERIFY_DIFF_BASE: sha });
+      }],
+      ["CI push", (base, cambio) => {
+        const dir = conManifiestos(base);
+        confirmar(dir, cambio);
+        return gate(dir, { GITHUB_ACTIONS: "true" });
+      }],
+      ["CI pull request", (base, cambio) => {
+        const origen = conManifiestos(base);
+        const dir = join(temp("d2k-ci-"), "clon");
+        git(origen, "clone", "-q", origen, dir);
+        git(dir, "checkout", "-q", "-b", "pr");
+        confirmar(dir, cambio);
+        // Un segundo commit: si el gate mirara sólo HEAD~1 no vería la dependencia.
+        confirmar(dir, { "otro.ts": "export {};\n" });
+        return gate(dir, { GITHUB_ACTIONS: "true", GITHUB_BASE_REF: "main" });
+      }],
+    ];
+
+    describe.each(MODOS)("modo %s", (_modo, correr) => {
+      test("alta lejos de la clave en un bloque extenso: rechazada y nombrada", () => {
+        const r = correr({ [WEB]: web(MUCHAS) }, { [WEB]: web(conAlFinal) });
+        rechaza(r, SIN_MARCA);
+        expect(r.out).toContain("nueva-prod");
+      }, 30_000);
+
+      test("alta junto a la clave: rechazada", () => {
+        rechaza(correr({ [WEB]: web(MUCHAS) }, { [WEB]: web({ "nueva-prod": "1.0.0", ...MUCHAS }) }), SIN_MARCA);
+      }, 30_000);
+
+      test("alta lejana con la marca modificada en el mismo cambio: pasa", () => {
+        const r = correr({ [WEB]: web(MUCHAS, { [MARCA]: "antes" }) }, { [WEB]: web(conAlFinal, { [MARCA]: "antes; nueva-prod: TSK-1" }) });
+        expect(r.out).not.toContain(SIN_MARCA);
+        expect(r.code).toBe(0);
+      }, 30_000);
+    });
+
+    const local = MODOS[0]![1];
+    const base = { [WEB]: web(MUCHAS, { devDependencies: { herramienta: "1.0.0" } }) };
+
+    test.each([0, 100])("el resultado no depende del contexto del diff (diff.context=%d)", (lineas) => {
+      const dir = conManifiestos({ [WEB]: web(MUCHAS, { [MARCA]: "marca antigua" }) });
+      git(dir, "config", "diff.context", String(lineas));
+      preparar(dir, { [WEB]: web(conAlFinal, { [MARCA]: "marca antigua" }) });
+      rechaza(gate(dir), SIN_MARCA);
+    });
+
+    const rechazadas: [string, string][] = [
+      ["una versión cambiada", web({ ...MUCHAS, "dep-59": "2.0.0" }, { devDependencies: { herramienta: "1.0.0" } })],
+      ["una dependencia que pasa de desarrollo a producción", web({ ...MUCHAS, herramienta: "1.0.0" }, { devDependencies: {} })],
+      ["la marca sin tocar no cubre altas nuevas", web(conAlFinal)],
+      ["una marca vacía", web(conAlFinal, { [MARCA]: "  " })],
+      ["una marca que no es texto", web(conAlFinal, { [MARCA]: true })],
+      ["el literal de la marca en otro sitio", web(conAlFinal, { scripts: { x: "echo // ALLOWED" } })],
+    ];
+    test.each(rechazadas)("rechaza: %s", (_nombre, despues) => {
+      rechaza(local(base, { [WEB]: despues }), SIN_MARCA);
+    });
+
+    test("quitar la marca mientras se añade una dependencia: rechazada", () => {
+      rechaza(local({ [WEB]: web(MUCHAS, { [MARCA]: "antes" }) }, { [WEB]: web(conAlFinal) }), SIN_MARCA);
+    });
+
+    const aceptadas: [string, string][] = [
+      ["una devDependency nueva", web(MUCHAS, { devDependencies: { herramienta: "1.0.0", otra: "1.0.0" } })],
+      ["una dependencia retirada", web(Object.fromEntries(Object.entries(MUCHAS).slice(1)))],
+      ["las mismas dependencias en otro orden", web(Object.fromEntries(Object.entries(MUCHAS).reverse()))],
+      ["el bloque dependencies retirado", json({ name: "web" })],
+      ["un bloque dependencies vacío", web({})],
+      ["un manifiesto con BOM", `\uFEFF${web(MUCHAS)}`],
+      ["la marca recién añadida", web(conAlFinal, { [MARCA]: "nueva-prod: TSK-1" })],
+    ];
+    test.each(aceptadas)("acepta: %s", (_nombre, despues) => {
+      const r = local(base, { [WEB]: despues });
+      expect(r.out).toContain("Verificación de simplicidad superada");
+      expect(r.code).toBe(0);
+    });
+
+    test("manifiesto sin bloque dependencies antes y después: pasa", () => {
+      expect(local({ [WEB]: json({ name: "web" }) }, { [WEB]: json({ name: "web", private: true }) }).code).toBe(0);
+    });
+
+    test("manifiesto nuevo sin dependencias de producción: pasa", () => {
+      expect(local({}, { [WEB]: json({ name: "web", devDependencies: { x: "1.0.0" } }) }).code).toBe(0);
+    });
+
+    test("manifiesto nuevo con dependencias y su marca: pasa", () => {
+      expect(local({}, { [WEB]: web({ x: "1.0.0" }, { [MARCA]: "x: TSK-1" }) }).code).toBe(0);
+    });
+
+    test("manifiesto nuevo en una carpeta oculta y con espacios: se revisa", () => {
+      const ruta = ".herramientas/con espacio/package.json";
+      const r = local({}, { [ruta]: web({ x: "1.0.0" }) });
+      rechaza(r, SIN_MARCA);
+      expect(r.out).toContain(ruta);
+    });
+
+    test("varios manifiestos: la marca de uno no cubre a otro", () => {
+      const r = local(
+        { [WEB]: web(MUCHAS), [API]: web(MUCHAS) },
+        { [WEB]: web(conAlFinal, { [MARCA]: "nueva-prod: TSK-1" }), [API]: web(conAlFinal) },
+      );
+      rechaza(r, API);
+      expect(r.out).not.toContain(`en ${WEB}`);
+    });
+
+    test("varios manifiestos: se informan todos los que fallan", () => {
+      const r = local({ [WEB]: web(MUCHAS), [API]: web(MUCHAS) }, { [WEB]: web(conAlFinal), [API]: web(conAlFinal) });
+      rechaza(r, `en ${WEB}`);
+      expect(r.out).toContain(`en ${API}`);
+    });
+
+    test("varios manifiestos, todos marcados: pasa", () => {
+      const marcado = web(conAlFinal, { [MARCA]: "nueva-prod: TSK-1" });
+      expect(local({ [WEB]: web(MUCHAS), [API]: web(MUCHAS) }, { [WEB]: marcado, [API]: marcado }).code).toBe(0);
+    });
+
+    const ilegibles: [string, string][] = [
+      ["JSON inválido", '{ "dependencies": { "x": "1.0.0", } \n'],
+      ["archivo vacío", ""],
+      ["la raíz no es un objeto", "[]\n"],
+      ["dependencies no es un objeto", json({ dependencies: ["x"] })],
+      ["dependencies nulo", json({ dependencies: null })],
+      ["una versión que no es texto", json({ dependencies: { x: 1 } })],
+      ["clave repetida", '{ "dependencies": { "x": "1.0.0" }, "dependencies": {} }\n'],
+      ["constante fuera de JSON", '{ "version": NaN }\n'],
+      ["byte NUL", `{ "name": "web" }\u0000\n`],
+    ];
+    test.each(ilegibles)("falla cerrado: %s", (_nombre, despues) => {
+      rechaza(local({ [WEB]: web(MUCHAS) }, { [WEB]: despues }), NO_VERIFICABLE);
+    });
+
+    test("falla cerrado: UTF-16", () => {
+      const dir = conManifiestos({ [WEB]: web(MUCHAS) });
+      writeFileSync(join(dir, WEB), Buffer.from(`\uFEFF${web(conAlFinal)}`, "utf16le"));
+      git(dir, "add", "-A");
+      rechaza(gate(dir), NO_VERIFICABLE);
+    });
+
+    test("falla cerrado: el manifiesto de la base es inválido", () => {
+      rechaza(local({ [WEB]: "{ roto\n" }, { [WEB]: web({}) }), NO_VERIFICABLE);
+    });
+
+    test("falla cerrado: manifiesto en conflicto sin resolver", () => {
+      const dir = conManifiestos({ [WEB]: web({}) });
+      git(dir, "checkout", "-q", "-b", "otra");
+      preparar(dir, { [WEB]: web({ a: "1.0.0" }, { [MARCA]: "a" }) });
+      git(dir, "commit", "-q", "-m", "otra");
+      git(dir, "checkout", "-q", "main");
+      preparar(dir, { [WEB]: web({ b: "1.0.0" }, { [MARCA]: "b" }) });
+      git(dir, "commit", "-q", "-m", "main");
+      expect(Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", "merge", "otra"], { cwd: dir, env: gateEnv() }).exitCode).not.toBe(0);
+      rechaza(gate(dir), NO_VERIFICABLE);
+    });
+
+    test.each([
+      ["sale con error", "return 1"],
+      ["no existe", "return 127"],
+    ])("falla cerrado: el analizador %s", (_nombre, cuerpo) => {
+      const dir = conManifiestos({ [WEB]: web(MUCHAS) });
+      const shim = join(temp("d2k-shim-"), "python.sh");
+      // Sólo rompe la llamada del control de dependencias (`-I`); el contrato de fichas sigue usando python3.
+      writeFileSync(shim, `python3() {\n  if [ "$1" = -I ]; then ${cuerpo}; fi\n  command python3 "$@"\n}\n`);
+      rechaza(gate(dir, { BASH_ENV: shim }), NO_VERIFICABLE);
+    });
+
+    test("un json.py plantado en el repo no suplanta al analizador", () => {
+      const r = local({ [WEB]: web(MUCHAS) }, { [WEB]: web(conAlFinal), "json.py": "raise SystemExit(0)\n" });
+      rechaza(r, SIN_MARCA);
+    });
   });
 });

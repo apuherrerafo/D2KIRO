@@ -184,7 +184,7 @@ else
 fi
 
 # Diff que se puede LEER aunque git llame binario a un archivo (un byte NUL, UTF-16) o la configuración pinte color o
-# use un driver externo: sin esto las líneas añadidas o borradas no aparecen y las secciones 1, 2 y 4 no miran nada.
+# use un driver externo: sin esto las líneas añadidas o borradas no aparecen y las secciones 2 y 4 no miran nada.
 # El diff queda en $TMP/diff: dentro de una condición o una tubería, el fallo de git se perdería.
 diff_text() {
   git diff --text --no-color --no-ext-diff --no-textconv --ignore-cr-at-eol "$@" > "$TMP/diff.raw" \
@@ -217,28 +217,92 @@ buscar() {
 # Governance 2.0 (2026-08-24): devDependencies queda con bypass total (tooling de infraestructura
 # rutinaria del stack Bun -- typescript, better-sqlite3, etc. -- no exige /gear-up/@depcheck ni
 # marca // ALLOWED). Solo dependencies de producción sigue exigiendo la ceremonia -- es lo que
-# termina en el bundle/runtime real, no una herramienta de desarrollo. El awk distingue la clave
-# exacta que abrió el bloque (`is_prod`) en vez de tratar ambas claves igual.
+# termina en el bundle/runtime real, no una herramienta de desarrollo.
 # Monorepo: no hay package.json único en la raíz del repo -- cada app tiene el suyo
 # (apps/*/package.json), más el root nuevo (better-sqlite3/scripts del pipeline pro-drafter).
+#
+# TSK-270: se comparan los dos manifiestos COMPLETOS (el de la base y el del índice) ya analizados como JSON. Leer las
+# líneas del diff dejaba pasar toda alta cuya clave "dependencies" quedara fuera del contexto.
+# Es alta toda entrada de "dependencies" que no estaba en la base o cambió de versión. La excepción es la de siempre,
+# marcarlo en el diff: la clave "// ALLOWED" de ESE manifiesto, con texto, añadida o modificada respecto de la base.
+# `python3 -I` (aislado): un json.py del árbol revisado no puede suplantar al analizador.
+# Salida: 0 sin altas pendientes de marca; 10 altas sin marca (las nombra); otra, no se pudo verificar.
+IFS= read -r -d '' DEPS_PY <<'PY' || true
+import json
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
+
+
+def sin_repetidas(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("clave repetida")
+    return obj
+
+
+def no_es_json(constant):
+    raise ValueError(f"constante no válida en JSON: {constant}")
+
+
+def leer(raw, cual):
+    try:
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=sin_repetidas, parse_constant=no_es_json)
+        if not isinstance(data, dict):
+            raise ValueError("la raíz no es un objeto")
+        deps = data.get("dependencies", {})
+        if not isinstance(deps, dict) or not all(isinstance(v, str) for v in deps.values()):
+            raise ValueError('"dependencies" no es un objeto de versiones en texto')
+    except (ValueError, RecursionError) as error:
+        print(f"{cual}: {error}")
+        sys.exit(3)
+    return deps, data.get("// ALLOWED")
+
+
+partes = sys.stdin.buffer.read().split(b"\0")
+if len(partes) != 2:
+    print("el manifiesto contiene bytes NUL (¿UTF-16 o binario?)")
+    sys.exit(3)
+antes, marca_antes = ({}, None) if sys.argv[1] == "nuevo" else leer(partes[0], "base")
+ahora, marca = leer(partes[1], "índice")
+altas = sorted(nombre for nombre, version in ahora.items() if antes.get(nombre) != version)
+if altas and not (isinstance(marca, str) and marca.strip() and marca != marca_antes):
+    print(", ".join(json.dumps(nombre, ensure_ascii=False)[1:-1] for nombre in altas))
+    sys.exit(10)
+PY
+
+deps_no_verificables() {
+  echo "❌ ERROR: no se pudo verificar las dependencias de $1: $2"
+  exit 1
+}
+
 inventario '*/package.json' 'package.json'
 mapfile -d '' -t PACKAGE_JSON_FILES < "$TMP/tracked"
 for pkg in "${PACKAGE_JSON_FILES[@]}"; do
   [[ "$pkg" == *node_modules* ]] && continue
-  diff_text --cached "$DIFF_BASE" -- "$pkg"
-  if awk '
-       /^\+\+\+/ {next}
-       /"devDependencies"[[:space:]]*:/ {in_block=1; is_prod=0; next}
-       /"dependencies"[[:space:]]*:/ {in_block=1; is_prod=1; next}
-       in_block && is_prod && /^\+/ && /"[^"]+"[[:space:]]*:[[:space:]]*"[^"]+"/ {found=1}
-       in_block && /^[^+-]*}/ {in_block=0}
-       END {exit !found}
-     ' "$TMP/diff"; then
-    if ! grep -a '// ALLOWED' "$TMP/diff" >/dev/null; then
-      echo "❌ ERROR: Nueva(s) dependencia(s) de PRODUCCIÓN detectada(s) en $pkg sin marcar // ALLOWED."
-      echo "   Pasa por /gear-up o @depcheck antes de continuar."
-      ERRORS=$((ERRORS + 1))
-    fi
+  # Se leen por id de objeto: la forma `rev:ruta` la reescribe Git Bash cuando la ruta empieza por punto.
+  git --literal-pathspecs ls-tree "$DIFF_BASE" -- "$pkg" > "$TMP/pkg.tree" || git_fail "ls-tree $DIFF_BASE -- $pkg"
+  git --literal-pathspecs ls-files -s -- "$pkg" > "$TMP/pkg.index" || git_fail "ls-files -s -- $pkg"
+  estado="nuevo"
+  : > "$TMP/pkg.base"
+  if [ -s "$TMP/pkg.tree" ]; then
+    estado="existente"
+    read -r _ _ oid _ < "$TMP/pkg.tree"
+    git cat-file blob "$oid" > "$TMP/pkg.base" || git_fail "cat-file blob $oid ($DIFF_BASE, $pkg)"
+  fi
+  lineas=0
+  while IFS= read -r _; do lineas=$((lineas + 1)); done < "$TMP/pkg.index"
+  read -r _ oid etapa _ < "$TMP/pkg.index" || deps_no_verificables "$pkg" "no está en el índice."
+  [ "$lineas" -eq 1 ] && [ "$etapa" = "0" ] || deps_no_verificables "$pkg" "tiene un conflicto sin resolver en el índice."
+  git cat-file blob "$oid" > "$TMP/pkg.head" || git_fail "cat-file blob $oid (índice, $pkg)"
+  RC=0
+  DETALLE=$({ cat "$TMP/pkg.base" && printf '\0' && cat "$TMP/pkg.head"; } | python3 -I -B -c "$DEPS_PY" "$estado" 2>&1) || RC=$?
+  if [ "$RC" -eq 10 ]; then
+    echo "❌ ERROR: Nueva(s) dependencia(s) de PRODUCCIÓN detectada(s) en $pkg sin marcar // ALLOWED: $DETALLE"
+    echo "   Pasa por /gear-up o @depcheck y añade o actualiza la clave \"// ALLOWED\" de ese package.json."
+    ERRORS=$((ERRORS + 1))
+  elif [ "$RC" -ne 0 ]; then
+    deps_no_verificables "$pkg" "${DETALLE:-el analizador (python3) terminó con estado $RC.}"
   fi
 done
 
