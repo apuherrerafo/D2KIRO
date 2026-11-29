@@ -342,12 +342,33 @@ describe("simplicidad sobre árbol limpio: mira el cambio entregado, no el diff 
   }, TIMEOUT);
 
   // Un `bash` que no transmite el entorno (el de WSL) deja al gate comparando contra HEAD: sale 0 sin mirar el cambio.
-  const SIN_BASE = ["bash", "-c", "unset VERIFY_DIFF_BASE; exec bash scripts/verify-simplicity.sh"];
+  // Las variables de CI también se quitan: con ellas el gate elige otra base y sí ve el cambio.
+  const SIN_BASE = ["bash", "-c", "unset VERIFY_DIFF_BASE GITHUB_ACTIONS GITHUB_BASE_REF; exec bash scripts/verify-simplicity.sh"];
+  const entornos: [string, Record<string, string>][] = [
+    ["entorno heredado", {}],
+    ["CI simulado", { GITHUB_ACTIONS: "true", GITHUB_BASE_REF: DELIVERY_BRANCH }],
+  ];
 
-  test("la base se pierde por el camino, con un secreto ya confirmado: el gate sale 0 y la entrega es NOT_READY", () => {
+  /** Ejecuta `accion` con esas variables también en `process.env`, que es lo que hereda el decisor. */
+  function conVariables<T>(variables: Record<string, string>, accion: () => T): T {
+    const previas = Object.keys(variables).map((k) => [k, process.env[k]] as const);
+    Object.assign(process.env, variables);
+    try {
+      return accion();
+    } finally {
+      for (const [k, v] of previas) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  }
+
+  test.each(entornos)("la base se pierde por el camino (%s), con un secreto ya confirmado: el gate sale 0 y la entrega es NOT_READY", (_nombre, variables) => {
     const d = conGateReal((root) => put(root, "clave.ts", SECRETO));
-    expect(Bun.spawnSync(SIN_BASE, { cwd: d.root, env: ENV, stdout: "pipe", stderr: "pipe" }).exitCode).toBe(0);
-    const perdida = decideDelivery(d.root, git(d.root, "rev-parse", "HEAD"), SIMPLICITY.map((g) => ({ ...g, command: SIN_BASE })));
+    const solo = Bun.spawnSync(SIN_BASE, { cwd: d.root, env: { ...ENV, ...variables }, stdout: "pipe", stderr: "pipe" });
+    expect(solo.exitCode).toBe(0);
+    const head = git(d.root, "rev-parse", "HEAD");
+    const perdida = conVariables(variables, () => decideDelivery(d.root, head, SIMPLICITY.map((g) => ({ ...g, command: SIN_BASE }))));
     expect(perdida.gates.simplicity).toBe("FAIL");
     expectNotReady(perdida, "recibo");
   }, TIMEOUT);
