@@ -1,0 +1,39 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "google",
+    "tool": "agy 1.5.20",
+    "model": "gemini-3.8-flash-medium"
+  },
+  "reviewedBase": "5d8e14a03dfce67436177b184f567b76e2d02544",
+  "reviewedHead": "61fd471626777a79b5dee04e1fe119b017ed3f8c",
+  "diffSha256": "e3b29a93895a31f7a4d1968cc8bfc0a04fd236fe92114df55813e97beaea95d6",
+  "rawOutput": {
+    "file": "docs/reviews/61fd4716-google.raw.txt",
+    "sha256": "a8317677fd70decadbe1d05c2bf9bc0691773c97cf4813db8044b007f75e9f86"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "scripts/verify-simplicity.sh",
+      "summary": "La búsqueda de secretos en el diff compara el árbol de trabajo contra la base en vez del índice staged",
+      "disposition": "accepted",
+      "reason": "Riesgo preexistente y documentado en TSK-270, parcialmente mitigado por el decisor de entrega (exige arbol limpio) y por el CI del PR. No corregido; requiere seguimiento prioritario."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/verify-simplicity.sh",
+      "summary": "El análisis estructural de dependencias restringe la revisión al bloque dependencies omitiendo otros campos del manifiesto",
+      "disposition": "accepted",
+      "reason": "Limitacion documentada del control actual de dependencias (solo cubre el bloque dependencies). No corregida; requiere seguimiento."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-271.md",
+      "summary": "Se incluye una transición de estado de tarea fuera del alcance de modificación declarado",
+      "disposition": "accepted",
+      "reason": "Transicion administrativa autorizada por el propietario para preservar WIP=1. Se acepta tal cual."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
