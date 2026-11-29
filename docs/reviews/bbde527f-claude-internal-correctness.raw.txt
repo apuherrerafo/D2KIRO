@@ -1,0 +1,19 @@
+Reviso un único archivo de diff (`diff.patch`) más las copias de solo lectura y el `CONTEXTO.txt`; no ejecuto nada del PR.
+
+**Aviso obligatorio:** soy un revisor interno de Claude con contexto nuevo, no independiente del autor — comparto modelo con quien generó este cambio.
+
+**Alcance real del diff:** `docs/agents/hub.html` (tablero regenerado), `docs/agents/journal.md` (líneas añadidas), `docs/agents/tasks/TSK-270.md` (sección "Cierre" + `state: doing→done`) y `docs/agents/tasks/TSK-273.md` (nueva ficha en `backlog`). Cero archivos en `apps/engine` o `apps/web`, cero código, cero tests. Por tanto no hay contratos de tipos ni lógica de producto que evaluar; la revisión se limita a consistencia documental e interna del tablero/journal/fichas.
+
+Verificaciones hechas: aritmética de los contadores del Kanban contra las tarjetas añadidas (backlog 4→6, review 0→6, blocked 1→2, done 224→239 — todas cuadran con las tarjetas que aparecen en el diff); coherencia entre el riesgo MEDIA cerrado en `TSK-270.md` y la apertura de `TSK-273.md` como su seguimiento; coherencia entre `journal.md` y las secciones narradas de `TSK-270.md`.
+
+Hallazgos:
+
+1. BAJA — docs/agents/hub.html: la columna "doing" queda en count 0 tanto en BASE como en HEAD aunque `TSK-270.md` tenía `state: doing` en BASE; indica que el tablero no se había regenerado mientras la ficha estaba en `doing` (desfase de regeneración preexistente a este diff; aquí mismo queda corregido al reflejar ya `done`).
+2. BAJA — docs/agents/journal.md: los eventos `evt-20261129-283` a `288` comparten timestamp `13:17` pese a narrar hechos hasta `17:39:30Z` (fusión del PR #177); es el mismo defecto de "horas del journal" que `TSK-270.md` ya lista como riesgo residual aceptado, sin pretender corregirlo aquí.
+3. MEDIA, informativo — docs/agents/tasks/TSK-273.md: documenta bien el traspaso del riesgo MEDIA (gate de simplicidad vulnerable a `git add` + revertir/borrar), pero queda en `backlog` sin corrección — `scripts/verify-simplicity.sh` no se toca en este diff, así que el gate sigue expuesto. Es el comportamiento esperado de un cierre puramente documental, no una regresión de este cambio.
+4. BAJA — alcance: no hay `apps/engine`/`apps/web` en el diff, así que las categorías de revisión (contratos, espejos de tipos, regresiones de comportamiento, pruebas) no tienen superficie para evaluar en este cambio concreto.
+
+SHA revisados — BASE: `dc83cbdd5be3c81ec2edf4fbc61ee462cebbf31b`, HEAD: `bbde527f7d39262317fb9f2a65bce6b2e6f8f561`.
+Archivos mirados: `diff.patch` completo, `CONTEXTO.txt`, `archivos/docs/agents/tasks/TSK-270.md`, `archivos/docs/agents/tasks/TSK-273.md`.
+
+**Veredicto: APROBADO CON OBSERVACIONES** (solo hallazgos BAJA/informativos; ningún BLOQUEANTE ni ALTA; sin código ni contratos en juego).

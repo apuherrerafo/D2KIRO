@@ -1,0 +1,49 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code 2.1.332",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "dc83cbdd5be3c81ec2edf4fbc61ee462cebbf31b",
+  "reviewedHead": "bbde527f7d39262317fb9f2a65bce6b2e6f8f561",
+  "diffSha256": "3253525bf1ea622510b85ac1cdf160d5d9e28952ef4e48b3f44180a868a1c38e",
+  "rawOutput": {
+    "file": "docs/reviews/bbde527f-claude-internal-correctness.raw.txt",
+    "sha256": "d65096d9eac185e5b06a88c576b6812ba2addb98ef16bdf40dfb2ef9ad9439b6"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/hub.html",
+      "summary": "la columna \"doing\" queda en count 0 tanto en BASE como en HEAD aunque `TSK-270.md` tenía `state: doing` en BASE; indica que el tablero no se había regenerado mientras la ficha estaba en `doing` (desfase de regeneración preexistente a este diff; aquí mismo queda corregido al reflejar ya `done`).",
+      "disposition": "accepted",
+      "reason": "Desfase de regeneracion anterior a este diff, que queda corregido al regenerar el tablero."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "los eventos `evt-20261129-283` a `288` comparten timestamp `13:17` pese a narrar hechos hasta `17:39:30Z` (fusión del PR #177); es el mismo defecto de \"horas del journal\" que `TSK-270.md` ya lista como riesgo residual aceptado, sin pretender corregirlo aquí.",
+      "disposition": "accepted",
+      "reason": "Las lineas comparten la hora de anotacion, posterior a los hechos; el journal es append-only y no se modifica tras la revision. No corregido."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "docs/agents/tasks/TSK-273.md",
+      "summary": "documenta bien el traspaso del riesgo MEDIA (gate de simplicidad vulnerable a `git add` + revertir/borrar), pero queda en `backlog` sin corrección — `scripts/verify-simplicity.sh` no se toca en este diff, así que el gate sigue expuesto. Es el comportamiento esperado de un cierre puramente documental, no una regresión de este cambio.",
+      "disposition": "accepted",
+      "reason": "Preexistente, no introducido por este diff documental y no corregido; queda registrado en TSK-273 (backlog, must)."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "no hay `apps/engine`/`apps/web` en el diff, así que las categorías de revisión (contratos, espejos de tipos, regresiones de comportamiento, pruebas) no tienen superficie para evaluar en este cambio concreto.",
+      "disposition": "accepted",
+      "reason": "Observacion informativa que no describe un defecto introducido por este diff; se registra tal cual la escribio el revisor. La linea trata del alcance y no nombra un archivo concreto."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

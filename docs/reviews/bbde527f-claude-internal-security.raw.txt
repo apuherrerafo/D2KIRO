@@ -1,0 +1,24 @@
+## Revisión interna de seguridad — TSK-270/TSK-273
+
+**Aviso de independencia:** soy un revisor interno de Claude (`claude-internal/security`) con contexto nuevo en esta sesión, pero comparto modelo con el agente que escribió/generó este contenido. Esta revisión **no es independiente** del autor. El propio diff lo documenta así para la ronda anterior sobre `61fd4716` (ver `docs/agents/tasks/TSK-270.md`).
+
+**BASE:** `dc83cbdd5be3c81ec2edf4fbc61ee462cebbf31b`
+**HEAD:** `bbde527f7d39262317fb9f2a65bce6b2e6f8f561`
+**Archivo revisado:** `diff.patch` (hash declarado en `CONTEXTO.txt`, no recalculado por mí)
+**Archivos mirados:** `docs/agents/hub.html`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-270.md`, `docs/agents/tasks/TSK-273.md` (+ copias en `archivos/docs/agents/tasks/`)
+
+### Naturaleza del cambio
+Es un diff puramente documental/dashboard: regeneración de `hub.html` (kanban + feed), apéndice append-only en `journal.md`, cierre de `TSK-270.md` (`doing`→`done`) y creación de `TSK-273.md` (ticket nuevo en `backlog`, sin implementación). No hay código de producción, scripts, workflows ni dependencias tocadas en este diff.
+
+### Hallazgos
+
+1. MEDIA — docs/agents/tasks/TSK-273.md: documenta (sin corregir en este diff) un gap real en `scripts/verify-simplicity.sh`: un secreto o bind a `0.0.0.0` puesto en el índice (`git add`) y luego revertido/borrado en el árbol de trabajo pasa el gate local y emite `VERIFY_RECEIPT`, aunque `git commit` incluiría la versión preparada. El riesgo es preexistente a este diff (ya aceptado por el propietario al integrar PR #177) y queda correctamente trazado como ticket `must`, sin `assigned_tool`, pendiente de arreglo — no se introduce ni se agrava aquí.
+2. BAJA — docs/agents/hub.html: cambios de escapado de entidades HTML en títulos de tarjetas (`<`,`>`,`&`,`'` → `&lt;`,`&gt;`,`&amp;`,`&#39;`). Es una mejora defensiva (evita HTML roto/inyectado si un título de ticket contiene esos caracteres), no una regresión.
+3. BAJA — docs/agents/journal.md / TSK-270.md: se registran hashes SHA-256 de veredictos externos (redteam, revisiones) y de run IDs de CI. No son secretos ni credenciales, son hashes de integridad; no hay tokens, claves ni URLs internas sensibles en el diff.
+4. BAJA — No se detectan Steam32/accountId ni otra PII en logs, feed o journal; las referencias a "cuenta de Steam" son genéricas, sin identificadores.
+5. BAJA — No hay cambios a workflows (`.github/`), por lo que no aplica revisar `pull_request_target`, checkout de PR, fijado por SHA de actions, ni permisos de más.
+
+No se detecta inyección (shell/SQL/plantillas), SSRF, path traversal, secretos filtrados, ni falsificación de checks en este diff: no toca código ejecutable.
+
+### Veredicto
+**APROBADO CON OBSERVACIONES** — el diff es documental y no introduce vulnerabilidades nuevas; la única observación relevante (gap de `verify-simplicity.sh` ante secretos "stage-then-revert") ya está correctamente identificada y trazada en `TSK-273` como trabajo pendiente, no resuelto en este cambio. Recuérdese que esta revisión comparte modelo con el autor y no sustituye una revisión externa independiente.
