@@ -1,0 +1,56 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code 2.1.332",
+    "model": "claude-sonnet-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "dc83cbdd5be3c81ec2edf4fbc61ee462cebbf31b",
+  "reviewedHead": "bbde527f7d39262317fb9f2a65bce6b2e6f8f561",
+  "diffSha256": "3253525bf1ea622510b85ac1cdf160d5d9e28952ef4e48b3f44180a868a1c38e",
+  "rawOutput": {
+    "file": "docs/reviews/bbde527f-claude-internal-security.raw.txt",
+    "sha256": "a46482e098b8661258e1f45520b104b47849b31d866d28cf333e64441f649946"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "docs/agents/tasks/TSK-273.md",
+      "summary": "documenta (sin corregir en este diff) un gap real en `scripts/verify-simplicity.sh`: un secreto o bind a `0.0.0.0` puesto en el índice (`git add`) y luego revertido/borrado en el árbol de trabajo pasa el gate local y emite `VERIFY_RECEIPT`, aunque `git commit` incluiría la versión preparada. El riesgo es preexistente a este diff (ya aceptado por el propietario al integrar PR #177) y queda correctamente trazado como ticket `must`, sin `assigned_tool`, pendiente de arreglo — no se introduce ni se agrava aquí.",
+      "disposition": "accepted",
+      "reason": "Preexistente, no introducido por este diff documental y no corregido; queda registrado en TSK-273 (backlog, must)."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/hub.html",
+      "summary": "cambios de escapado de entidades HTML en títulos de tarjetas (`<`,`>`,`&`,`'` → `&lt;`,`&gt;`,`&amp;`,`&#39;`). Es una mejora defensiva (evita HTML roto/inyectado si un título de ticket contiene esos caracteres), no una regresión.",
+      "disposition": "accepted",
+      "reason": "Observacion informativa que no describe un defecto introducido por este diff; se registra tal cual la escribio el revisor."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "se registran hashes SHA-256 de veredictos externos (redteam, revisiones) y de run IDs de CI. No son secretos ni credenciales, son hashes de integridad; no hay tokens, claves ni URLs internas sensibles en el diff.",
+      "disposition": "accepted",
+      "reason": "Observacion informativa que no describe un defecto introducido por este diff; se registra tal cual la escribio el revisor."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "No se detectan Steam32/accountId ni otra PII en logs, feed o journal; las referencias a \"cuenta de Steam\" son genéricas, sin identificadores.",
+      "disposition": "accepted",
+      "reason": "Observacion informativa que no describe un defecto introducido por este diff; se registra tal cual la escribio el revisor. La linea no nombra un archivo; se asigna journal.md, que ella menciona."
+    },
+    {
+      "severity": "BAJA",
+      "file": ".github/",
+      "summary": "No hay cambios a workflows (`.github/`), por lo que no aplica revisar `pull_request_target`, checkout de PR, fijado por SHA de actions, ni permisos de más.",
+      "disposition": "accepted",
+      "reason": "Observacion informativa que no describe un defecto introducido por este diff; se registra tal cual la escribio el revisor. La linea no nombra un archivo; se asigna .github/, que ella menciona."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
