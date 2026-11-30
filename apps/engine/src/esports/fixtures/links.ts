@@ -5,8 +5,8 @@ import { pandaScoreId, steamId, utcTimestamp } from "../contracts";
 // Dos candidatos ambiguos, ambos sustentados sólo por nombre y hora: ninguno está seleccionado.
 export const LINK_AMBIGUOUS_TWO_CANDIDATES: AmbiguousLink = {
   status: "ambiguous",
-  pandaScoreSeriesId: pandaScoreId("930001"),
-  pandaScoreGameId: pandaScoreId("940002"),
+  pandaScoreSeriesId: pandaScoreId("930003"),
+  pandaScoreGameId: pandaScoreId("940102"),
   candidates: [
     {
       steamMatchId: steamId("7770000201"),
@@ -24,8 +24,8 @@ export const LINK_AMBIGUOUS_TWO_CANDIDATES: AmbiguousLink = {
 // Candidatos competidores con evidencia estructural: sigue siendo ambiguo, no se elige ninguno.
 export const LINK_AMBIGUOUS_STRUCTURAL: AmbiguousLink = {
   status: "ambiguous",
-  pandaScoreSeriesId: pandaScoreId("930001"),
-  pandaScoreGameId: pandaScoreId("940003"),
+  pandaScoreSeriesId: pandaScoreId("930003"),
+  pandaScoreGameId: pandaScoreId("940103"),
   candidates: [
     {
       steamMatchId: steamId("7770000203"),
@@ -46,7 +46,7 @@ export const LINK_UNMATCHED: UnmatchedLink = {
 // No encontrada con evidencia débil observada: tampoco justifica una asociación.
 export const LINK_UNMATCHED_WEAK_EVIDENCE: UnmatchedLink = {
   status: "unmatched",
-  pandaScoreSeriesId: pandaScoreId("930002"),
+  pandaScoreSeriesId: pandaScoreId("930004"),
   evidence: [{ kind: "league_name", detail: "synthetic league name similarity" }],
 };
 // Confirmada por revisión humana explícita.

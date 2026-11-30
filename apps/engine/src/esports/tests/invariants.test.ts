@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Game, LiveSnapshot, Series } from "../contracts";
+import { heroId, steamId } from "../contracts";
 import {
   OBSERVERS_SYNTHETIC,
   PLAYER_STATS_ABSENT,
@@ -108,7 +109,34 @@ describe("I05 — ausencia no es cero", () => {
   });
 });
 
+type ObserverCheckInput = Pick<LiveSnapshot, "observers" | "playerStats" | "draft">;
+// Devuelve una descripción por cada observador que aparece en estadísticas o en asignaciones de héroe.
+function observerLeaks(snapshot: ObserverCheckInput): string[] {
+  // Un observador sin accountId no puede verificarse por ID: se ignora, igual que un participante sin accountId.
+  const observerIds = new Set<string>();
+  for (const observer of snapshot.observers ?? []) {
+    if (observer.accountId !== undefined) observerIds.add(observer.accountId);
+  }
+  const leaks: string[] = [];
+  for (const stats of snapshot.playerStats ?? []) {
+    if (stats.accountId !== undefined && observerIds.has(stats.accountId)) leaks.push(`playerStats:${stats.accountId}`);
+  }
+  for (const assignment of snapshot.draft?.playerHeroes ?? []) {
+    if (assignment.accountId !== undefined && observerIds.has(assignment.accountId)) leaks.push(`playerHeroes:${assignment.accountId}`);
+  }
+  return leaks;
+}
+
 describe("I06 — observadores no son participantes", () => {
+  test("un participante sin accountId no se confunde con un observador sin accountId", () => {
+    const leaks = observerLeaks({
+      observers: [{ name: "synthetic observer without account" }],
+      playerStats: [{ side: "radiant" }],
+      draft: { availability: { status: "partial" }, playerHeroes: [{ side: "dire", heroId: heroId(1) }] },
+    });
+    expect(leaks).toEqual([]);
+  });
+
   test("F09: participantes con lado y observadores sin lado, en listas separadas", () => {
     const participants = SNAPSHOT_WITH_OBSERVERS.participants ?? [];
     expect(participants).toHaveLength(10);
@@ -117,15 +145,26 @@ describe("I06 — observadores no son participantes", () => {
     for (const observer of SNAPSHOT_WITH_OBSERVERS.observers ?? []) expect("side" in observer).toBe(false);
   });
 
-  test("ningún observador aparece en estadísticas ni en asignaciones de héroe", () => {
-    const observerIds = new Set((SNAPSHOT_WITH_OBSERVERS.observers ?? []).map((observer) => observer.accountId));
-    for (const stats of SNAPSHOT_WITH_OBSERVERS.playerStats ?? []) {
-      expect(observerIds.has(stats.accountId)).toBe(false);
-    }
+  test("un accountId de observador introducido en playerStats se detecta", () => {
+    const observer = { accountId: steamId("7770009001") };
+    const leaks = observerLeaks({ observers: [observer], playerStats: [{ side: "radiant", accountId: observer.accountId }] });
+    expect(leaks).toEqual(["playerStats:7770009001"]);
+  });
+
+  test("un accountId de observador introducido en draft.playerHeroes se detecta", () => {
+    const observer = { accountId: steamId("7770009002") };
+    const leaks = observerLeaks({
+      observers: [observer],
+      draft: { availability: { status: "partial" }, playerHeroes: [{ side: "dire", accountId: observer.accountId, heroId: heroId(2) }] },
+    });
+    expect(leaks).toEqual(["playerHeroes:7770009002"]);
+  });
+
+  test("ningún observador aparece en estadísticas ni en asignaciones de héroe (fixtures reales)", () => {
+    // Un observador sin accountId no puede verificarse por ID: se ignora, igual que un participante sin accountId.
+    expect(observerLeaks(SNAPSHOT_WITH_OBSERVERS)).toEqual([]);
     for (const snapshot of ALL_SNAPSHOTS) {
-      for (const assignment of snapshot.draft?.playerHeroes ?? []) {
-        expect(observerIds.has(assignment.accountId)).toBe(false);
-      }
+      expect(observerLeaks({ observers: SNAPSHOT_WITH_OBSERVERS.observers, playerStats: snapshot.playerStats, draft: snapshot.draft })).toEqual([]);
     }
   });
 });

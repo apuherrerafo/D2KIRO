@@ -10,7 +10,10 @@ import {
   LINK_UNMATCHED,
   LINK_UNMATCHED_WEAK_EVIDENCE,
   LINK_VARIANTS,
+  SERIES_BO3,
 } from "../fixtures";
+// Garantías de tipos de este archivo (@ts-expect-error): ver TYPE-GUARANTEES.md. `bun test` no las verifica; las
+// ejecuta `tsc --noEmit` del motor, y las aserciones de tests/type-guarantees.test.ts las protegen de falsos verdes.
 const SERIES = pandaScoreId("930001");
 const STEAM = steamId("7770000001");
 const WEAK = { kind: "team_name", detail: "synthetic" } as const;
@@ -88,7 +91,58 @@ describe("I08 — variantes válidas del vínculo (fixtures F14)", () => {
     }
   });
 });
+// Valores que aparecen más de una vez, sin repetirse en el resultado.
+function duplicates(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) repeated.add(value);
+    seen.add(value);
+  }
+  return [...repeated];
+}
+function steamIdsOf(link: ProviderMatchLink): string[] {
+  if (link.status === "matched") return [link.steamMatchId];
+  if (link.status === "ambiguous") return link.candidates.map((candidate) => candidate.steamMatchId);
+  return [];
+}
+describe("F14 — coherencia cruzada del catálogo de vínculos", () => {
+  test("el detector de repetidos funciona (control)", () => {
+    expect(duplicates(["a", "b", "a", "a"])).toEqual(["a"]);
+    expect(duplicates(["a", "b"])).toEqual([]);
+  });
+  test("cada par (serie, mapa) aparece en un solo vínculo, incluidos los vínculos sin mapa", () => {
+    const keys = LINK_VARIANTS.map((link) => `${link.pandaScoreSeriesId}|${link.pandaScoreGameId ?? "(sin mapa)"}`);
+    expect(duplicates(keys)).toEqual([]);
+  });
+  test("un mapa pertenece a una sola serie y, si es de SERIES_BO3, esa serie es SERIES_BO3", () => {
+    const seriesByGame = new Map<string, string>();
+    for (const link of LINK_VARIANTS) {
+      const gameId = link.pandaScoreGameId;
+      if (gameId === undefined) continue;
+      const known = seriesByGame.get(gameId);
+      if (known !== undefined) expect(known).toBe(link.pandaScoreSeriesId);
+      seriesByGame.set(gameId, link.pandaScoreSeriesId);
+      if ((SERIES_BO3.gameIds ?? []).includes(gameId)) expect(link.pandaScoreSeriesId).toBe(SERIES_BO3.id);
+    }
+  });
+  test("un steamMatchId no aparece en dos vínculos ni como vinculado y candidato a la vez", () => {
+    const all = LINK_VARIANTS.flatMap(steamIdsOf);
+    expect(all.length).toBeGreaterThan(0);
+    expect(duplicates(all)).toEqual([]);
+  });
+});
 describe("I08 — combinaciones incoherentes no compilan (verificado sólo por tsc, no por bun test)", () => {
+  test("controles positivos: las formas correctas equivalentes compilan", () => {
+    const base = { status: "matched", pandaScoreSeriesId: SERIES, steamMatchId: STEAM } as const;
+    const manual: MatchedLink = { ...base, association: { method: "manual_review", evidence: MANUAL } };
+    const cross: MatchedLink = { ...base, association: { method: "provider_cross_reference", evidence: CROSS } };
+    const inferred: MatchedLink = { ...base, association: { method: "inferred", basis: [STRUCTURAL], supporting: [WEAK] } };
+    const candidate = { steamMatchId: STEAM, evidence: [WEAK] };
+    const ambiguous: AmbiguousLink = { status: "ambiguous", pandaScoreSeriesId: SERIES, candidates: [candidate, candidate] };
+    const unmatched: UnmatchedLink = { status: "unmatched", pandaScoreSeriesId: SERIES, evidence: [WEAK] };
+    expect([manual, cross, inferred, ambiguous, unmatched]).toHaveLength(5);
+  });
   test("matched exige association y un método de confirmación o inferencia válido", () => {
     // @ts-expect-error falta association
     const noAssociation: MatchedLink = { status: "matched", pandaScoreSeriesId: SERIES, steamMatchId: STEAM };

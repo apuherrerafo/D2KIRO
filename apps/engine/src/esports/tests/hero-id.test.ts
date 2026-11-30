@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { HeroId, PlayerHeroAssignment, PlayerStats, ScoreboardDraft } from "../contracts";
 import { heroId, steamId } from "../contracts";
 import { DRAFT_PARTIAL, SNAPSHOT_FULL_SCOREBOARD, SNAPSHOT_NO_SCOREBOARD, SNAPSHOT_TEN_HEROES_NO_SCOREBOARD } from "../fixtures";
+// Garantías de tipos de este archivo (@ts-expect-error): ver TYPE-GUARANTEES.md. `bun test` no las verifica; las
+// ejecuta `tsc --noEmit` del motor, y las aserciones de tests/type-guarantees.test.ts las protegen de falsos verdes.
 describe("I07 — constructor heroId", () => {
   test("acepta enteros seguros positivos y los devuelve sin transformar", () => {
     expect(heroId(1)).toBe(1 as HeroId);
@@ -32,7 +34,8 @@ describe("I07 — HeroId nominal (verificado sólo por tsc, no por bun test)", (
     const widened: number = 5;
     // @ts-expect-error un number no es asignable sin pasar por heroId()
     const fromNumber: HeroId = widened;
-    expect([zero, plain, fromNumber]).toHaveLength(3);
+    const valid: HeroId = heroId(5); // control positivo
+    expect([zero, plain, fromNumber, valid]).toHaveLength(4);
   });
   test("las asignaciones de héroe, picks, bans y estadísticas no aceptan 0 ni numbers planos", () => {
     // @ts-expect-error heroId 0 en una asignación
@@ -43,7 +46,12 @@ describe("I07 — HeroId nominal (verificado sólo por tsc, no por bun test)", (
     const bans: ScoreboardDraft = { bans: { dire: [0] } };
     // @ts-expect-error heroId 0 en las estadísticas del jugador
     const stats: PlayerStats = { side: "dire", heroId: 0 };
-    expect([assignment, draft, bans, stats]).toHaveLength(4);
+    // Controles positivos: las mismas formas con un HeroId compilan.
+    const okAssignment: PlayerHeroAssignment = { side: "radiant", heroId: heroId(1) };
+    const okDraft: ScoreboardDraft = { picks: { radiant: [heroId(1)] } };
+    const okBans: ScoreboardDraft = { bans: { dire: [heroId(2)] } };
+    const okStats: PlayerStats = { side: "dire", heroId: heroId(3) };
+    expect([assignment, draft, bans, stats, okAssignment, okDraft, okBans, okStats]).toHaveLength(8);
   });
   test("un héroe no seleccionado se representa por ausencia explícita", () => {
     const noHero: PlayerStats = { side: "dire", accountId: steamId("1") };

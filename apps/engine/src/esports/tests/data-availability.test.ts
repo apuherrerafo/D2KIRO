@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { DataAvailability } from "../contracts";
 import { utcTimestamp } from "../contracts";
 import { POLL_AFTER_DISAPPEARANCE, POLL_BEFORE_DISAPPEARANCE, SNAPSHOT_FULL_SCOREBOARD, SNAPSHOT_NO_SCOREBOARD, VANISHED_GAME_AVAILABILITY } from "../fixtures";
+// Garantías de tipos de este archivo (@ts-expect-error): ver TYPE-GUARANTEES.md. `bun test` no las verifica; las
+// ejecuta `tsc --noEmit` del motor, y las aserciones de tests/type-guarantees.test.ts las protegen de falsos verdes.
 const SEEN = utcTimestamp("2030-01-02T20:00:00Z");
 describe("DataAvailability — stale exige lastObservedAt (verificado sólo por tsc, no por bun test)", () => {
   test("stale sin lastObservedAt no compila", () => {
@@ -9,7 +11,8 @@ describe("DataAvailability — stale exige lastObservedAt (verificado sólo por 
     const bare: DataAvailability = { status: "stale" };
     // @ts-expect-error stale con reason pero sin lastObservedAt
     const withReason: DataAvailability = { status: "stale", reason: "absent_from_latest_response" };
-    expect([bare, withReason]).toHaveLength(2);
+    const ok: DataAvailability = { status: "stale", reason: "absent_from_latest_response", lastObservedAt: SEEN }; // control
+    expect([bare, withReason, ok]).toHaveLength(3);
   });
   test("lastObservedAt no admite un string plano ni un valor sin normalizar", () => {
     // @ts-expect-error string plano

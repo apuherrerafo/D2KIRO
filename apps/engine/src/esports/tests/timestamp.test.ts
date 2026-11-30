@@ -10,6 +10,8 @@ import {
   SYNTHETIC_TOURNAMENT,
   VANISHED_GAME_AVAILABILITY,
 } from "../fixtures";
+// Garantías de tipos de este archivo (@ts-expect-error): ver TYPE-GUARANTEES.md. `bun test` no las verifica; las
+// ejecuta `tsc --noEmit` del motor, y las aserciones de tests/type-guarantees.test.ts las protegen de falsos verdes.
 const NORMALIZED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 describe("utcTimestamp — constructor de dominio", () => {
   test("acepta la forma normalizada, con y sin fracción, y no la transforma", () => {
@@ -52,7 +54,13 @@ describe("UtcTimestamp nominal — campos de fecha de los contratos (verificado 
     const tournamentBegin: Tournament = { id: pandaScoreId("1"), name: "x", beginAt: "2030-01-01T10:00:00Z" };
     // @ts-expect-error endAt exige UtcTimestamp
     const tournamentEnd: Tournament = { id: pandaScoreId("1"), name: "x", endAt: "2030-01-08T22:00:00Z" };
-    expect([snapshot, series, tournamentBegin, tournamentEnd]).toHaveLength(4);
+    // Controles positivos: las mismas formas con un UtcTimestamp compilan.
+    const at = utcTimestamp("2030-01-02T12:00:00Z");
+    const okSnapshot: LiveSnapshot = { steamMatchId: steamId("1"), acquiredAt: at, availability: { status: "unknown" } };
+    const okSeries: Series = { id: pandaScoreId("1"), status: "scheduled", scheduledAt: at };
+    const okBegin: Tournament = { id: pandaScoreId("1"), name: "x", beginAt: at };
+    const okEnd: Tournament = { id: pandaScoreId("1"), name: "x", endAt: at };
+    expect([snapshot, series, tournamentBegin, tournamentEnd, okSnapshot, okSeries, okBegin, okEnd]).toHaveLength(8);
   });
   test("los campos opcionales siguen siendo opcionales", () => {
     const series: Series = { id: pandaScoreId("1"), status: "unknown" };

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { PandaScoreId, SteamId } from "../contracts";
+import type { LiveSnapshot, PandaScoreId, Series, SteamId } from "../contracts";
 import { pandaScoreId, steamId } from "../contracts";
 import {
   LINK_AMBIGUOUS_TWO_CANDIDATES,
@@ -8,6 +8,16 @@ import {
   SNAPSHOT_FULL_SCOREBOARD,
   SNAPSHOT_LARGE_IDS,
 } from "../fixtures";
+
+// Garantías de tipos de este archivo (@ts-expect-error): ver TYPE-GUARANTEES.md. `bun test` no las verifica; las
+// ejecuta `tsc --noEmit` del motor, y las aserciones de tests/type-guarantees.test.ts las protegen de falsos verdes.
+// Cada alias sólo compila si el campo rechaza el valor ajeno Y acepta el propio (control positivo en el mismo campo).
+type Expect<T extends true> = T;
+type Only<Field, Own, Foreign> = [Own] extends [Field] ? ([Foreign] extends [Field] ? false : true) : false;
+export type I01SeriesId = Expect<Only<Series["id"], PandaScoreId, string | number>>;
+export type I01SteamMatchId = Expect<Only<LiveSnapshot["steamMatchId"], SteamId, string | number>>;
+export type I02SeriesIdNotSteam = Expect<Only<Series["id"], PandaScoreId, SteamId>>;
+export type I02MatchIdNotPanda = Expect<Only<LiveSnapshot["steamMatchId"], SteamId, PandaScoreId>>;
 
 describe("I01 — identificadores externos como string", () => {
   test("los constructores devuelven strings y rechazan vacíos", () => {
@@ -43,7 +53,10 @@ describe("I02 — identidades Steam y PandaScore separadas (a nivel de tipos)", 
     // Un string suelto tampoco es un ID de dominio.
     // @ts-expect-error string plano no es asignable a PandaScoreId
     const plain: PandaScoreId = "930001";
-    expect([crossA, crossB, plain]).toHaveLength(3);
+    // Controles positivos: las mismas formas con el ID correcto compilan.
+    const ownPanda: PandaScoreId = panda;
+    const ownSteam: SteamId = steam;
+    expect([crossA, crossB, plain, ownPanda, ownSteam]).toHaveLength(5);
   });
 
   test("la serie no contiene IDs Steam y el snapshot no contiene IDs PandaScore", () => {
