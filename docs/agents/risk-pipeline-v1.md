@@ -86,3 +86,17 @@ estima ningún porcentaje. Dos PR no son una muestra representativa.
 Reproducir: carpeta temporal con `review-policy.ts` y `policy.json` de `origin/master` más el
 clasificador; ejecutar con `GIT_DIR` del repo y `EVENT_NAME`, `BASE_REF`, `BASE_SHA`, `HEAD_SHA`.
 Duraciones: `gh api repos/<repo>/commits/<sha>/check-runs`.
+
+## Ahorro observado (2026-11-30, GitHub check-runs, segundos)
+
+| PR y head | Perfil | `r1-certification` | `intelligence-ci` | Anotación |
+| --- | --- | --- | --- | --- |
+| #181, `38491b9f` (sólo documentos) | R0 | 6 | 12 | `NOT_APPLICABLE` en ambos: no se ejecutaron |
+| #182, `0c36ba38` (código y documentos) | R3 | 1104 | 14 | `PASS` en ambos |
+
+- Lo observado: en un PR R0, `verify:r1` no corrió y su job cerró en 6 s. En las mediciones anteriores de la tabla
+  de arriba, ese job tardaba entre 1110 y 1176 s: unos 18 minutos de job que un cambio R0 ya no consume.
+- `intelligence-ci` no muestra una diferencia relevante.
+- Límites: son una corrida por caso y cambios distintos, no el mismo cambio antes y después. `test` y
+  `verify-simplicity` siguen corriendo en todos los perfiles; el hook `pre-push` local no cambia. No se estima
+  porcentaje ni ahorro de coste.
