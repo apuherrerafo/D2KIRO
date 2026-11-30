@@ -19,7 +19,8 @@ Fuera: clientes HTTP, claves, red, Match Resolver (`ProviderMatchLink` no se pro
 persistencia, API, `apps/web`, `recommendation/`, `signals/`, `live/`, dependencias nuevas.
 
 ## 2. Qué reutilizar del prototipo R5.1
-Origen: `C:\Users\APU\d2kiro-live-prototype-v1` @ `a9fc52e` (código `70a99e5`), **NOT_CERTIFIED**. Lo reutilizado
+Origen: repositorio local del propietario `d2kiro-live-prototype-v1`, fuera del monorepo y sin remoto verificado,
+@ `a9fc52e` (código `70a99e5`), **NOT_CERTIFIED**. Lo reutilizado
 cuenta como código nuevo: se prueba y se revisa aquí. Evaluación por lectura completa de `steam.ts`, `privacy.ts` y
 `types.ts`; de `opendota.ts`, `liveStatus.ts`, `catalog.ts` y `snapshot.ts` sólo se miraron sus declaraciones; sus
 pruebas no se leyeron ni se ejecutaron.
