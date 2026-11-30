@@ -1,7 +1,7 @@
 # Estado del Proyecto — se actualiza solo, no lo edites a mano
 
 ## FASE ACTUAL
-**TSK-274 (2026-11-29, `doing`): CI por riesgo implementado en local; pendiente revisión de Codex y llevar el clasificador a `master`. Ver `docs/agents/risk-pipeline-v1.md`.**
+**TSK-274 (2026-11-30, `done`): CI por riesgo activo (#179 en `master`, #180 en `release/mvp-beta`). Ver `docs/agents/risk-pipeline-v1.md`.**
 
 **Camino al soft launch: R1 (protocolo + recomendación) mergeado; Etapa 1 (hooks) mergeada; Etapas 2-3 (instrucciones) en PR; luego `TSK-250`.**
 
