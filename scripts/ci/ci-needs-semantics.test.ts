@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // TSK-259 — un job requerido que queda `skipped` cuenta como satisfecho en GitHub. Invariante que se protege aquí:
@@ -35,6 +36,8 @@ interface Run {
   cancelled?: boolean;
   /** `steps.r1.outcome` cuando `verify:r1` llega a ejecutarse. */
   r1Outcome?: Result;
+  /** La autoridad publicó `NOT_APPLICABLE` (TSK-274): `verify:r1` queda omitido. */
+  notApplicable?: boolean;
 }
 /**
  * Semántica documentada: sin función de estado, un job con un need roto (o un workflow cancelado) se OMITE. Con `always()`
@@ -46,21 +49,25 @@ function simulate(job: string, results: Record<string, Result>, run: Run = {}): 
   const allOk = Object.values(needs).every((r) => r === "success");
   if (!runsAlways(block)) return allOk && !run.cancelled ? "success" : "skipped";
   const guardFailed = !run.cancelled && !guardPasses(needs);
-  const outcome: Result = run.cancelled || guardFailed ? "skipped" : (run.r1Outcome ?? "success");
-  return guardFailed || finalStepFails(block, outcome) ? "failure" : "success";
+  const reached = !run.cancelled && !guardFailed;
+  const outcome: Result = !reached || run.notApplicable ? "skipped" : (run.r1Outcome ?? "success");
+  // El paso NOT_APPLICABLE no tiene función de estado: sólo corre si la guardia pasó y nadie canceló.
+  const naOutcome: Result = reached && run.notApplicable ? "success" : "skipped";
+  return guardFailed || finalStepFails(block, outcome, naOutcome) ? "failure" : "success";
 }
 /** GitHub: un check requerido en `skipped` cuenta como satisfecho. */
 const satisfiesRequiredCheck = (r: Result): boolean => r === "success" || r === "skipped";
 
 const stepBody = (block: string, name: string): string => new RegExp(`- name: ${name}[^\n]*\n((?: {8}.*\n)+)`).exec(block)?.[1] ?? "";
 
-function finalStepFails(block: string, outcome: Result): boolean {
+function finalStepFails(block: string, outcome: Result, naOutcome: Result): boolean {
   const body = stepBody(block, "Require R1 execution");
   if (!/^ {8}if: \$\{\{ always\(\) \}\}$/m.test(body)) return false;
   const env = /^ {10}(\w+): \$\{\{ steps\.r1\.outcome \}\}$/m.exec(body)?.[1];
   const script = /^ {8}run: \|\n {10}(.+)$/m.exec(body)?.[1];
-  if (!env || !script) return false;
-  return Bun.spawnSync(["bash", "-c", script], { env: { ...process.env, [env]: outcome } }).exitCode !== 0;
+  const naEnv = /^ {10}(\w+): \$\{\{ steps\.not_applicable\.outcome \}\}$/m.exec(body)?.[1];
+  if (!env || !naEnv || !script) return false;
+  return Bun.spawnSync(["bash", "-c", script], { env: { ...process.env, [env]: outcome, [naEnv]: naOutcome } }).exitCode !== 0;
 }
 
 function guardStep(): { env: Record<string, string>; run: string } {
@@ -108,7 +115,7 @@ describe("semántica de `needs` en el ci.yml real", () => {
     const verify = stepBody(jobBlock("r1-certification"), "R1 certification -- verify:r1");
     expect(verify).toMatch(/^ {8}id: r1$/m);
     expect(verify).toContain("bun run verify:r1");
-    expect(verify).not.toMatch(/^ {8}if:/m);
+    expect(verify.match(/^ {8}if: .*$/gm)).toEqual([`        if: ${APPLIES}`]);
   });
 
   test("el paso guardia es el PRIMERO (antes de Checkout/instalaciones: tras un need roto no se corre código del PR) y no tiene `if:` propio", () => {
@@ -181,5 +188,108 @@ describe("el paso guardia, ejecutado de verdad", () => {
     };
     expect(run1({})).toBe(0);
     for (const k of Object.keys(env)) for (const bad of ["failure", "skipped", "cancelled", ""]) expect(run1({ [k]: bad })).not.toBe(0);
+  });
+});
+
+// TSK-274 — aplicabilidad por riesgo. `NOT_APPLICABLE` sólo sale de la autoridad protegida y nunca tapa un fallo.
+const APPLIES = "needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'";
+const parsedJobs = () => (Bun.YAML.parse(CI) as { jobs: Record<string, Job> }).jobs;
+const stepNamed = (job: string, prefix: string) => {
+  const step = parsedJobs()[job].steps?.find((s) => String(s.name).startsWith(prefix));
+  if (!step) throw new Error(`falta el paso '${prefix}' en ${job}`);
+  return step;
+};
+
+/** Ejecuta de verdad el script del paso de decisión en una carpeta que hace de rama predeterminada. */
+function runDecision(classifier: string | null): string {
+  const dir = mkdtempSync(join(tmpdir(), "risk-step-"));
+  try {
+    if (classifier !== null) {
+      mkdirSync(join(dir, "scripts", "ci"), { recursive: true });
+      writeFileSync(join(dir, "scripts", "ci", "risk-profile.ts"), classifier);
+    }
+    const script = String(stepNamed("intelligence-ci", "Risk decision").run);
+    const res = Bun.spawnSync(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
+      cwd: dir,
+      env: { ...process.env, GITHUB_OUTPUT: "out.txt", PR_NUMBER: "" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(res.exitCode).toBe(0);
+    return readFileSync(join(dir, "out.txt"), "utf8").trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe("aplicabilidad por riesgo (TSK-274)", () => {
+  test("NOT_APPLICABLE con needs en success: el check cierra sin ejecutar verify:r1", () => {
+    expect(simulate("r1-certification", {}, { notApplicable: true })).toBe("success");
+  });
+
+  test.each(["failure", "skipped", "cancelled"] as const)("NOT_APPLICABLE no rescata un need en %s", (state) => {
+    for (const need of ["test", "verify-simplicity", "intelligence-ci"]) {
+      expect(satisfiesRequiredCheck(simulate("r1-certification", { [need]: state }, { notApplicable: true }))).toBe(false);
+    }
+  });
+
+  test("NOT_APPLICABLE no rescata una cancelación", () => {
+    expect(satisfiesRequiredCheck(simulate("r1-certification", {}, { notApplicable: true, cancelled: true }))).toBe(false);
+  });
+
+  test("el paso NOT_APPLICABLE va tras la guardia y no usa funciones de estado", () => {
+    const steps = parsedJobs()["r1-certification"].steps ?? [];
+    expect(String(steps[1].name)).toStartWith("NOT_APPLICABLE");
+    expect(steps[1].id).toBe("not_applicable");
+    expect(steps[1].if).toBe("needs.intelligence-ci.outputs.decision == 'NOT_APPLICABLE'");
+  });
+
+  test("ningún job se omite: los contexts requeridos conservan nombre y sólo r1-certification tiene `if` de job", () => {
+    const jobs = parsedJobs();
+    expect(Object.keys(jobs)).toEqual(["test", "verify-simplicity", "intelligence-ci", "r1-certification"]);
+    expect(jobs["intelligence-ci"].name).toBe("intelligence-ci (eval --enforce)");
+    expect(jobs["r1-certification"].name).toBe("r1-certification (verify:r1)");
+    expect(["test", "verify-simplicity", "intelligence-ci"].filter((job) => "if" in jobs[job])).toEqual([]);
+  });
+
+  test("test y verify-simplicity no dependen del riesgo", () => {
+    for (const job of ["test", "verify-simplicity"]) expect(jobBlock(job)).not.toMatch(/outputs\.decision|NOT_APPLICABLE/);
+  });
+
+  test("en intelligence-ci la autoridad es la rama predeterminada y decide antes de tocar el PR", () => {
+    const steps = parsedJobs()["intelligence-ci"].steps ?? [];
+    expect(steps[0].with).toEqual({ ref: "${{ github.event.repository.default_branch }}", "fetch-depth": 0, "persist-credentials": false });
+    expect(steps.slice(0, 4).map((s) => String(s.name).split(" (")[0])).toEqual([
+      "Checkout the trusted default branch",
+      "Setup Bun",
+      "Risk decision",
+      "NOT_APPLICABLE -- evaluation gate NOT executed",
+    ]);
+    for (const step of steps.slice(4)) expect(step.if).toBe("steps.risk.outputs.decision != 'NOT_APPLICABLE'");
+    expect(String(steps.at(-1)?.run)).toContain("bun run scripts/eval/gate.ts --enforce");
+  });
+
+  test("en r1-certification todo paso que toca el PR exige que aplique", () => {
+    const steps = (parsedJobs()["r1-certification"].steps ?? []).slice(2).filter((s) => s.name !== "Require R1 execution");
+    for (const step of steps) {
+      if (step.name === "Upload product E2E diagnostics") expect(step.if).toBe("failure()");
+      else expect(String(step.if)).toEndWith(APPLIES);
+    }
+  });
+
+  test("las entradas de la decisión son datos del evento, nunca texto del autor", () => {
+    const env = Object.values(stepNamed("intelligence-ci", "Risk decision").env as Record<string, string>);
+    expect(env.join(" ")).not.toMatch(/title|body|label|message|head\.ref|head_ref|draft/);
+  });
+
+  test.each([
+    ["clasificador ausente", null, "REQUIRED"],
+    ["clasificador que lanza", "throw new Error('x');", "REQUIRED"],
+    ["clasificador que imprime NOT_APPLICABLE y falla", "console.log('decision=NOT_APPLICABLE'); process.exit(1);", "REQUIRED"],
+    ["salida inesperada", "console.log('decision=PASS');", "REQUIRED"],
+    ["NOT_APPLICABLE que no es la última línea", "console.log('decision=NOT_APPLICABLE'); console.log('fin');", "REQUIRED"],
+    ["decisión explícita", "console.log('informe'); console.log('decision=NOT_APPLICABLE');", "NOT_APPLICABLE"],
+  ])("%s -> %s", (_caso, classifier, expected) => {
+    expect(runDecision(classifier)).toBe(`decision=${expected}`);
   });
 });

@@ -1,0 +1,42 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "8d03d4e4439dd7b1bd0033bfdb3eec4c31824e70",
+  "reviewedHead": "989edff522774572b4527ff7ad05d10dc494a0c6",
+  "diffSha256": "cac43546ef6bf17c4d40371297ef7c5e20de042bef1ba591c3e7e0dbaaae16e0",
+  "rawOutput": {
+    "file": "docs/reviews/989edff5-claude-internal-security.raw.txt",
+    "sha256": "c7e97dd0792ad3e8160d282a2c2a5f47828a2f9f65766e990fdc1c0fa8f47dd9"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": ".github/workflows/ci.yml",
+      "summary": "el NOT_APPLICABLE verde queda pegado al SHA y vale fuera de release/mvp-beta",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante, queda pendiente fuera de TSK-274; PR hacia master siguen certificando."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "scripts/ci/risk-profile.ts",
+      "summary": "cualquier `styles.ts` bajo components/ o features/ sin nombre sensible es R1 solo por su nombre",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante, pendiente fuera de TSK-274; test y verify-simplicity siguen corriendo siempre."
+    },
+    {
+      "severity": "BAJA",
+      "file": "scripts/ci/risk-profile.ts",
+      "summary": "inyección de comandos de log, porque JSON.stringify y el prefijo no neutralizan",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante, pendiente fuera de TSK-274; no altera la decision del clasificador."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
