@@ -1,0 +1,9 @@
+BASE: `2e526f88b9ab3881acd01e9f911ca7ee068a6e43`  
+HEAD: `7019ab087ed6101306b446fdcbe28a0eac0f8fb0`  
+Rutas revisadas: `docs/agents/PROGRESS.md`, `docs/agents/hub.html`, `docs/agents/journal.md`, `docs/agents/r06c-encargo.md`, `docs/agents/risk-pipeline-v1.md`, `docs/agents/tasks/TSK-272.md`, `docs/agents/tasks/TSK-274.md`, `docs/agents/tasks/TSK-275.md`.
+
+1. BAJA — C:/Users/APU/D2KIRO-revisiones/pr181-7019ab08/codex-incrustado/contexto/diff.patch: SHA-256 y comparación directa con el archivo fuente quedaron NOT_TESTED por restricción de lectura; se revisó el diff incrustado.
+2. BAJA — docs/agents/tasks/TSK-272.md: checks, revisiones, despliegue Preview, `/healthz`, `beta:verify` y CI posterior al merge están declarados con trazabilidad, pero permanecen NOT_TESTED en esta revisión.
+3. BAJA — docs/agents/tasks/TSK-274.md: estados externos de GitHub, protección de ramas, environments, Railway y la evidencia local de mutaciones permanecen NOT_TESTED; la ficha los declara correctamente como insuficientes para los criterios 8 y 10.
+
+APROBADO CON OBSERVACIONES

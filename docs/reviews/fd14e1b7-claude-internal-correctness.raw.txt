@@ -1,0 +1,20 @@
+# Revisión interna de correctitud y contratos
+
+**Aviso:** soy un revisor interno de Claude; no soy independiente del autor (comparto modelo con quien escribió este contenido).
+
+**BASE:** `2e526f88b9ab3881acd01e9f911ca7ee068a6e43`
+**HEAD revisado:** `fd14e1b76a71a0a87466fa357850bea789b2c22c`
+
+**Archivos revisados** (diff.patch + copias en `archivos/`): `docs/agents/PROGRESS.md`, `docs/agents/hub.html`, `docs/agents/journal.md`, `docs/agents/r06c-encargo.md` (nuevo), `docs/agents/risk-pipeline-v1.md`, `docs/agents/tasks/TSK-272.md`, `docs/agents/tasks/TSK-274.md`, `docs/agents/tasks/TSK-275.md` (nuevo). No se ejecutó código.
+
+Verifiqué de forma cruzada: aritmética de `hub.html` (contadores por columna y por herramienta, recalculados a partir de las entradas nuevas de `journal.md` — cuadran exactamente), coherencia entre `PROGRESS.md`/`TSK-272.md`/`TSK-274.md`/`TSK-275.md` sobre los estados `done`/`blocked`/`ready`, y la tabla de "arrastrado" de `r06c-encargo.md` contra el "Pendiente" de `TSK-272.md` (coinciden punto por punto). No encontré errores de lógica ni de cálculo en esas partes.
+
+Hallazgos:
+
+1. ALTA — docs/agents/tasks/TSK-274.md: el `write_scope` de la ficha está limitado a `.github/workflows/ci.yml`, `scripts/ci/*`, `risk-pipeline-v1.md`, `TSK-274.md`, `journal.md` y `PROGRESS.md`; sin embargo este mismo diff (bajo el PR #181, rama de TSK-274) también edita `docs/agents/tasks/TSK-272.md` y crea `docs/agents/tasks/TSK-275.md` y `docs/agents/r06c-encargo.md`, ninguno declarado en ese `write_scope`, sin ninguna nota en el diff que registre autorización del propietario para esa ampliación (a diferencia de otras desviaciones, que sí están anotadas explícitamente).
+2. MEDIA — docs/agents/journal.md: los IDs `evt-20261130-294` y `evt-20261130-295` se reutilizan para dos eventos distintos (ya existían para TSK-272 y se vuelven a usar para TSK-274), rompiendo la unicidad implícita de un log de solo-añadir; genera ambigüedad real en referencias cruzadas futuras (p. ej. "precisa evt-20261130-294" en las entradas 295/296 de TSK-274 es indistinguible por ID de la entrada homónima de TSK-272). Está reconocido y mitigado en `evt-20261130-302` (desambiguar por ticket, próximos IDs libres desde 303), lo que baja la severidad pero no elimina el defecto.
+3. BAJA — docs/agents/r06c-encargo.md: la sección 2 fija el origen del prototipo reutilizable como una ruta absoluta de una máquina personal (`C:\Users\APU\d2kiro-live-prototype-v1`), no reproducible por otro colaborador ni por CI.
+
+No se ejecutó código del PR. No encontré regresiones de comportamiento, contratos rotos entre `apps/engine`/`apps/web` (el diff no toca código de esas carpetas), ni estados silenciados más allá de los ya señalados.
+
+**Veredicto: APROBADO CON OBSERVACIONES**
