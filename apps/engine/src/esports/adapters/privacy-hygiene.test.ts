@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { utcTimestamp } from "../contracts";
 import { adaptSteamLiveLeagueGames } from "./steam-live";
 import { envelope, game } from "./raw/steam";
@@ -84,5 +84,22 @@ describe("higiene de los adaptadores", () => {
         expect((match[0].split("/")[2] ?? "").endsWith(".invalid")).toBe(true);
       }
     }
+  });
+});
+
+// El account_id viaja en memoria dentro de LiveSnapshot (decisión del propietario, 2026-11-30). La barrera de salida
+// se construye con la API: mientras no exista, nada fuera de este directorio puede consumir los adaptadores. Quien
+// añada el primer consumidor tiene que decidir aquí qué pasa con esos identificadores.
+describe("barrera de salida pendiente", () => {
+  test("ningún módulo del motor fuera de los adaptadores los importa", () => {
+    const root = resolve(import.meta.dir, "../..");
+    const files = sources(root).filter((path) => !path.startsWith(import.meta.dir));
+    expect(files.length).toBeGreaterThan(50);
+    const consumers = files.filter((path) =>
+      [...readFileSync(path, "utf8").matchAll(/(?:\bfrom|\bimport\s*\(?|\brequire\s*\()\s*["'](\.[^"']*)["']/g)].some(
+        (match) => `${resolve(dirname(path), match[1] ?? "")}${sep}`.startsWith(`${import.meta.dir}${sep}`),
+      ),
+    );
+    expect(consumers).toEqual([]);
   });
 });

@@ -31,7 +31,7 @@ function bySide(boards: Boards, key: "picks" | "bans", path: string, reject: Rej
 function availabilityOf(scoreboard: ScoreboardDraft | undefined): Draft["availability"] {
   if (scoreboard === undefined) return { status: "partial", reason: "players_array_only" };
   const complete =
-    scoreboard.picks?.radiant?.length === PICKS_PER_SIDE && scoreboard.picks.dire?.length === PICKS_PER_SIDE;
+    scoreboard.picks?.radiant?.length === PICKS_PER_SIDE && scoreboard?.picks?.dire?.length === PICKS_PER_SIDE;
   return complete ? { status: "available" } : { status: "partial", reason: "draft_in_progress" };
 }
 
