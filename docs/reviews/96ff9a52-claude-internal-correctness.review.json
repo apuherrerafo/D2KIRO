@@ -1,0 +1,49 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "aeafa3c1ad75febcfdf43c919742488a691f384b",
+  "reviewedHead": "96ff9a52544a6b48304ad8e33c31710690edf92a",
+  "diffSha256": "585e516e8d1cca2d7429558c5e6d97fea2188e113f52688f7e5c5e987c963cc4",
+  "rawOutput": {
+    "file": "docs/reviews/96ff9a52-claude-internal-correctness.raw.txt",
+    "sha256": "16c403dd082aaf142067f767a40bc38917fd059d596a1c26f95e877758c3f92f"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "docs/agents/journal.md",
+      "summary": "las líneas añadidas reutilizan los IDs de evento `evt-20261129-291`, `evt-20261129-292` y `evt-20261129-293` (ya usados por eventos de TSK-274 presentes en la base) para eventos distintos de TSK-270/TSK-272; el propio `docs/agents/tasks/TSK-272.md` declara la colisión como \"conocida\" y no la corrige por política de journal \"solo-añadir\". El resultado es un registro de auditoría con IDs no únicos: cualquier búsqueda o verificador automático por ID de evento puede resolver al evento equivocado, lo que es relevante en un proyecto donde ese journal sustenta decisiones de certificación.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: la colision esta anotada en evt-20261130-295 y el journal es solo-anadir."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/fixtures/steam-live.ts",
+      "summary": "`SNAPSHOT_WITH_OBSERVERS` (F09) trae `playerStats` completo para los diez participantes, todos con `netWorth` definido, pero omite el `netWorth` agregado por lado que, según el propio comentario de `live-snapshot.ts` (\"sólo se informa un lado cuando todos los jugadores de ese lado traen netWorth; si no, se omite\"), debería estar presente. Es una inconsistencia entre el fixture y la regla que el contrato documenta, aunque no rompe el tipo (el campo es opcional).",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante sobre un fixture sintetico con campo opcional; queda para R06-C."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/tests/invariants.test.ts",
+      "summary": "el bloque \"I09 — el retraso declarado no mide sincronización con el video\" sólo comprueba que no existan campos con nombres alternativos (`streamDelaySeconds`, `videoSyncOffsetSeconds`, `effectiveLatencySeconds`); es una aserción trivialmente verdadera que no ejercitaría ningún caso real de violación de I09 en otra parte del código.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante; I09 es hoy solo de contrato y se revisa cuando haya consumidores (R06-C)."
+    },
+    {
+      "severity": "BAJA",
+      "file": "alcance",
+      "summary": "no hay superficie de contrato hacia `apps/web` en este cambio (sólo `apps/engine/src/esports/**` y documentación de proceso), así que en esta pasada no es posible evaluar \"espejos de tipos desalineados\" entre `engine` y `web`; queda abierto para cuando exista el primer consumidor (adaptadores/Match Resolver, ya anotados como pendientes BAJA en la propia ficha).",
+      "disposition": "accepted",
+      "reason": "Nota de alcance sin defecto: todavia no existe consumidor en apps/web; se revisa en R06-C."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
