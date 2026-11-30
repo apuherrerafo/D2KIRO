@@ -1,0 +1,17 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "2e526f88b9ab3881acd01e9f911ca7ee068a6e43",
+  "reviewedHead": "fd14e1b76a71a0a87466fa357850bea789b2c22c",
+  "diffSha256": "18c38b24866a3763e98f557c0c4282506ed2f2ed9aee43130c219404209074df",
+  "rawOutput": {
+    "file": "docs/reviews/fd14e1b7-openai.raw.txt",
+    "sha256": "b3b2828c4233994910f3ee26b8d9ca6e1c16c6e30a6faab1245f3c45e9d7444e"
+  },
+  "findings": [],
+  "verdict": "APROBADO"
+}

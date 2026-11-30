@@ -42,7 +42,9 @@ integración es el PR hacia la rama protegida. No se leen títulos, etiquetas, c
 
 El job `intelligence-ci` hace checkout de la rama predeterminada y ejecuta desde ahí
 `scripts/ci/risk-profile.ts`, que usa `scripts/ci/review-policy.ts` y `docs/reviews/policy.json`.
-La decisión ocurre antes del checkout del PR. Cualquier duda ejecuta las pruebas.
+La decisión ocurre antes del checkout del PR. Un clasificador ausente, con error o con salida
+inesperada ejecuta las pruebas. Excepción: en un push a `release/mvp-beta` el clasificador responde
+`NOT_APPLICABLE` sea cual sea el perfil, también sin autoridad (`R3`).
 
 Límite: `ci.yml` se lee del PR. Su protección es la que ya existía: `.github/` y `scripts/ci/` están
 en `criticalPaths`, y en `release/mvp-beta` `independent-review` exige revisor externo.
@@ -57,10 +59,11 @@ en `criticalPaths`, y en `release/mvp-beta` `independent-review` exige revisor e
 
 ## Pendiente fuera de TSK-274
 
+Ya hecho (2026-11-30): clasificador en `master` (#179, `32851871`) y rama fusionada en
+`release/mvp-beta` (#180, `aeafa3c1`).
+
 | Cambio | Tipo | Sin él |
 | --- | --- | --- |
-| Llevar `scripts/ci/risk-profile.ts` (idéntico) a `master` por PR | remoto | **no hay ningún ahorro**: todo se sigue ejecutando |
-| Publicar y fusionar esta rama en `release/mvp-beta`, con revisión externa | remoto | nada cambia en CI |
 | Distinguir `NOT_APPLICABLE` en el propio check (GitHub App o protección de rama) | remoto | se ve verde igual que `PASS` |
 | Push sin certificación en `master`/`staging` | remoto | siguen certificando |
 | CI al empujar ramas de trabajo sin PR | `ci.yml`, no decidido | el respaldo no activa CI |
@@ -83,3 +86,17 @@ estima ningún porcentaje. Dos PR no son una muestra representativa.
 Reproducir: carpeta temporal con `review-policy.ts` y `policy.json` de `origin/master` más el
 clasificador; ejecutar con `GIT_DIR` del repo y `EVENT_NAME`, `BASE_REF`, `BASE_SHA`, `HEAD_SHA`.
 Duraciones: `gh api repos/<repo>/commits/<sha>/check-runs`.
+
+## Ahorro observado (2026-11-30, GitHub check-runs, segundos)
+
+| PR y head | Perfil | `r1-certification` | `intelligence-ci` | Anotación |
+| --- | --- | --- | --- | --- |
+| #181, `38491b9f` (sólo documentos) | R0 | 6 | 12 | `NOT_APPLICABLE` en ambos: no se ejecutaron |
+| #182, `0c36ba38` (código y documentos) | R3 | 1104 | 14 | `PASS` en ambos |
+
+- Lo observado: en un PR R0, `verify:r1` no corrió y su job cerró en 6 s. En las mediciones anteriores de la tabla
+  de arriba, ese job tardaba entre 1110 y 1176 s: unos 18 minutos de job que un cambio R0 ya no consume.
+- `intelligence-ci` no muestra una diferencia relevante.
+- Límites: son una corrida por caso y cambios distintos, no el mismo cambio antes y después. `test` y
+  `verify-simplicity` siguen corriendo en todos los perfiles; el hook `pre-push` local no cambia. No se estima
+  porcentaje ni ahorro de coste.

@@ -1,0 +1,19 @@
+**Aviso:** reviso como instancia interna de Claude, no como revisor independiente del autor — comparto modelo con quien escribió/generó este cambio.
+
+**Alcance revisado:** diff.patch completo (`CONTEXTO.txt` confirma que es exclusivamente documental, dentro de `docs/agents/`). Archivos leídos: `docs/agents/PROGRESS.md`, `docs/agents/journal.md` (sección final), `docs/agents/risk-pipeline-v1.md`, `docs/agents/r06c-encargo.md`, `docs/agents/tasks/TSK-272.md`, `docs/agents/tasks/TSK-274.md`, `docs/agents/tasks/TSK-275.md`, y el diff de `docs/agents/hub.html` (sin copia completa disponible, solo el parche). No hay cambios de código en `apps/engine` ni `apps/web`, así que no hay contratos de tipos entre ambos que revisar en este diff.
+
+BASE: `2e526f88b9ab3881acd01e9f911ca7ee068a6e43`
+HEAD: `7019ab087ed6101306b446fdcbe28a0eac0f8fb0`
+
+No ejecuté código ni verifiqué el hash SHA-256 declarado de `diff.patch`.
+
+Hallazgos:
+
+1. MEDIA — docs/agents/tasks/TSK-274.md: se afirma que `independent-review` está verde sobre `ec2e3513`, pero la evidencia archivada (`docs/reviews/989edff5-*`) está fijada a un SHA distinto; no se indica qué cambió entre ambos commits ni si lo que separa a uno del otro es sólo documentación, dejando sin respaldo explícito que el commit que de verdad pasó el check sea el mismo que revisaron Codex y la pasada Claude.
+2. BAJA — docs/agents/risk-pipeline-v1.md: la tabla de perfiles no incluye `apps/engine/src/esports/**` en R2 (solo `draft`, `draft-protocol`, `draft-history`, `live` y "fixtures"); por "ruta no listada" tanto TSK-272 como el futuro `TSK-275` (`esports/adapters/**`) caen en R3 por defecto, sin el ahorro que este mismo documento está celebrando en su tabla de "Ahorro observado".
+3. BAJA — docs/agents/journal.md: las entradas nuevas reutilizan `evt-20261130-294` y `evt-20261130-295`, ya usados el mismo día por TSK-272; la propia entrada `evt-20261130-302` lo reconoce, pero la desambiguación depende de leer el campo `ticket:` y no del identificador, que deja de ser clave única.
+4. BAJA — docs/agents/hub.html: en el feed de actividad, la tarjeta con `2026-11-30T12:10` queda seguida de una con `2026-11-30T14:00`, rompiendo el orden descendente que se mantiene en el resto del bloque; parece una ventana de "últimos eventos por ficha" más que un orden cronológico global, y podría confundir a quien lea el tablero en vez del journal.
+
+Ninguno de estos cuatro puntos contradice los hechos que `CONTEXTO.txt` da por asentados (estados de TSK-272/274/275, ausencia de `docs/reviews/` para este head, colisión de IDs ya conocida), y el propio diff es transparente sobre los criterios 8 y 10 sin cerrar y sobre los archivos que tocó fuera del `write_scope` de TSK-274 con autorización del propietario.
+
+APROBADO CON OBSERVACIONES
