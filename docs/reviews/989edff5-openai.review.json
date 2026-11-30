@@ -1,0 +1,25 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "8d03d4e4439dd7b1bd0033bfdb3eec4c31824e70",
+  "reviewedHead": "989edff522774572b4527ff7ad05d10dc494a0c6",
+  "diffSha256": "cac43546ef6bf17c4d40371297ef7c5e20de042bef1ba591c3e7e0dbaaae16e0",
+  "rawOutput": {
+    "file": "docs/reviews/989edff5-openai.raw.txt",
+    "sha256": "2c74f77e38a73fb697196f9a978a49f4d82e6d8f0c8168d266f6c2372079b80c"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": ".github/workflows/ci.yml",
+      "summary": "hasta que `risk-profile.ts`, `review-policy.ts` y la política estén en la rama predeterminada, el clasificador falta",
+      "disposition": "accepted",
+      "reason": "Orden de integracion previsto: primero #179 lleva el clasificador a master; mientras tanto falla cerrado."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>HUB del ecosistema — 2026-11-30T17:57:16.185Z</title>
+<title>HUB del ecosistema — 2026-11-30T19:03:24.161Z</title>
 <style>
   body { font-family: -apple-system, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 24px; }
   h1 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
@@ -177,7 +177,7 @@
         <div class="empty">—</div>
       </div>
       <div class="column ">
-        <h2>doing <span class="count">1</span></h2>
+        <h2>doing <span class="count">2</span></h2>
 
         <div class="card  ">
           <div class="card-id">TSK-272</div>
@@ -185,6 +185,14 @@
           <div class="card-meta">
             <span class="tag tag-must">must</span>
             <span class="tag tag-tool">kiro-nativo</span>
+          </div>
+        </div>
+        <div class="card  ">
+          <div class="card-id">TSK-274</div>
+          <div class="card-title">V1: pipeline CI basado en riesgo, sin certificacion redundante</div>
+          <div class="card-meta">
+            <span class="tag tag-must">must</span>
+            <span class="tag tag-tool">claude-code</span>
           </div>
         </div>
       </div>
@@ -2239,12 +2247,12 @@
         <div class="stat-row">
           <div class="stat-name">build</div>
           <div class="stat-bar-track"><div class="stat-bar" style="width:100%"></div></div>
-          <div class="stat-nums">211× · 85% ok · 2 bloqueado · 3 falló</div>
+          <div class="stat-nums">213× · 84% ok · 2 bloqueado · 3 falló</div>
         </div>
         <div class="stat-row">
           <div class="stat-name">claude-code</div>
           <div class="stat-bar-track"><div class="stat-bar" style="width:61%"></div></div>
-          <div class="stat-nums">128× · 67% ok · 6 bloqueado </div>
+          <div class="stat-nums">129× · 67% ok · 6 bloqueado </div>
         </div>
         <div class="stat-row">
           <div class="stat-name">redteam</div>
@@ -2254,7 +2262,7 @@
         <div class="stat-row">
           <div class="stat-name">dispatch</div>
           <div class="stat-bar-track"><div class="stat-bar" style="width:26%"></div></div>
-          <div class="stat-nums">55× · 38% ok · 1 bloqueado </div>
+          <div class="stat-nums">56× · 39% ok · 1 bloqueado </div>
         </div>
         <div class="stat-row">
           <div class="stat-name">shipcheck</div>
@@ -2347,6 +2355,13 @@
       <h3>Feed de actividad</h3>
       <div class="panel">
         <div class="feed-card">
+          <div class="feed-icon">ℹ️</div>
+          <div class="feed-body">
+            <div class="feed-top"><strong>claude-code</strong> <span class="feed-ticket">TSK-272</span> <span class="feed-ts">2026-11-30T14:00</span></div>
+            <div class="feed-note">base release/mvp-beta aeafa3c1 incorporada por merge con autorizacion del propietario; apps/ sin cambios respecto de 239ee06f; colision conocida de identificadores: evt-20261129-291, 292 y 293 los usan a la vez entradas de TSK-270 o TSK-272 y de TSK-274 publicado en la base; no se reescriben (journal solo-anadir); sin push, PR, merge remoto ni deploy</div>
+          </div>
+        </div>
+        <div class="feed-card">
           <div class="feed-icon">✅</div>
           <div class="feed-body">
             <div class="feed-top"><strong>claude-code</strong> <span class="feed-ticket">TSK-272</span> <span class="feed-ts">2026-11-30T12:00</span></div>
@@ -2398,36 +2413,29 @@
         <div class="feed-card">
           <div class="feed-icon">ℹ️</div>
           <div class="feed-body">
+            <div class="feed-top"><strong>build</strong> <span class="feed-ticket">TSK-274</span> <span class="feed-ts">2026-11-29T18:47</span></div>
+            <div class="feed-note">primer commit abortado: la prueba nueva heredaba GIT_INDEX_FILE del hook y escribio fixtures en el indice del worktree (sin commits ni ramas afectadas); reproducido en rojo con indice senuelo, corregido limpiando GIT_*, indice reconstruido</div>
+          </div>
+        </div>
+        <div class="feed-card">
+          <div class="feed-icon">ℹ️</div>
+          <div class="feed-body">
+            <div class="feed-top"><strong>build</strong> <span class="feed-ticket">TSK-274</span> <span class="feed-ts">2026-11-29T18:32</span></div>
+            <div class="feed-note">implementado en local: scripts/ 1512/0, mutaciones en rojo; sin push, PR, merge ni deploy; sin ahorro hasta que el clasificador este en master; pendiente revision independiente de Codex</div>
+          </div>
+        </div>
+        <div class="feed-card">
+          <div class="feed-icon">✅</div>
+          <div class="feed-body">
+            <div class="feed-top"><strong>dispatch</strong> <span class="feed-ticket">TSK-274</span> <span class="feed-ts">2026-11-29T18:32</span></div>
+            <div class="feed-note">aprobada por el propietario; assigned_tool claude-code; sin conflicto de WIP (TSK-272 es kiro-nativo, alcance disjunto); worktree desde release/mvp-beta 8d03d4e4</div>
+          </div>
+        </div>
+        <div class="feed-card">
+          <div class="feed-icon">ℹ️</div>
+          <div class="feed-body">
             <div class="feed-top"><strong>claude-code</strong> <span class="feed-ticket">TSK-273</span> <span class="feed-ts">2026-11-29T14:19</span></div>
             <div class="feed-note">ficha creada en backlog, must, por autorizacion del propietario: secretos y bind sobre los cambios preparados para commit (riesgo MEDIA de TSK-270); ID verificado libre; write_scope propuesto, assigned_tool null; sin implementacion</div>
-          </div>
-        </div>
-        <div class="feed-card">
-          <div class="feed-icon">✅</div>
-          <div class="feed-body">
-            <div class="feed-top"><strong>owner</strong> <span class="feed-ticket">TSK-270</span> <span class="feed-ts">2026-11-29T14:19</span></div>
-            <div class="feed-note">doing a done: transicion manual realizada por el propietario fuera de Claude Code (comando preparado por Claude); verificado en la ficha que solo cambio la linea state; anotado por claude-code</div>
-          </div>
-        </div>
-        <div class="feed-card">
-          <div class="feed-icon">✅</div>
-          <div class="feed-body">
-            <div class="feed-top"><strong>castoff</strong> <span class="feed-ticket">TSK-270</span> <span class="feed-ts">2026-11-29T13:17</span></div>
-            <div class="feed-note">PR #177 fusionado 2026-11-29T17:39:30Z, merge dc83cbdd; CI de push run 46290823409 7/7; Railway Preview success y /healthz 200 sirviendo dc83cbdd; beta:verify 32/32; Preview publico antes de terminar el CI de push; sin rollback; produccion sin tocar</div>
-          </div>
-        </div>
-        <div class="feed-card">
-          <div class="feed-icon">✅</div>
-          <div class="feed-body">
-            <div class="feed-top"><strong>owner</strong> <span class="feed-ticket">TSK-270</span> <span class="feed-ts">2026-11-29T13:17</span></div>
-            <div class="feed-note">autorizada expresamente la integracion del PR #177 en release/mvp-beta aceptando el NOT_READY previsto y los riesgos residuales para esta integracion (ninguno corregido), sin saltarse controles de GitHub, y el despliegue automatico de Railway Preview; anotado por claude-code segun la instruccion del propietario</div>
-          </div>
-        </div>
-        <div class="feed-card">
-          <div class="feed-icon">🟡</div>
-          <div class="feed-body">
-            <div class="feed-top"><strong>castoff</strong> <span class="feed-ticket">TSK-270</span> <span class="feed-ts">2026-11-29T13:17</span></div>
-            <div class="feed-note">delivery-verdict NOT_READY sobre 038fc299, previsto: unico motivo, el cambio toca la definicion de las comprobaciones (gates NOT_RUN); decision remitida al propietario; comparacion de variables con Railway no ejecutada; sin migraciones</div>
           </div>
         </div></div>
     </div>

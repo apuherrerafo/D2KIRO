@@ -1,0 +1,31 @@
+Revisión de seguridad INTERNA de Claude (prompt interno: seguridad v1), con contexto nuevo. No es independiente del autor: comparte modelo y puntos ciegos con quien escribió el código.
+
+Head revisado: 989edff522774572b4527ff7ad05d10dc494a0c6
+Base: 8d03d4e4439dd7b1bd0033bfdb3eec4c31824e70
+Autoridad leída de origin/master (a36ccbead5966798f8201bfec7418c98d283fd65).
+
+Archivos mirados:
+- Del diff: .github/workflows/ci.yml, scripts/ci/risk-profile.ts, scripts/ci/risk-profile.test.ts, scripts/ci/ci-needs-semantics.test.ts, docs/agents/risk-pipeline-v1.md, docs/agents/tasks/TSK-274.md, docs/agents/journal.md, docs/agents/PROGRESS.md.
+- De origin/master: scripts/ci/review-policy.ts, docs/reviews/policy.json, docs/reviews/POLICY.md.
+- Contexto en el head: .github/workflows/release-gate.yml, visual-regression.yml, visual-runtime.yml, scripts/ci/check-independent-review.sh, docs/release-protection.md. No leí la copia de release-gate.yml de master.
+
+Hallazgos
+
+1. MEDIA — .github/workflows/ci.yml y scripts/ci/risk-profile.ts (decide, líneas 77-81): el NOT_APPLICABLE verde queda pegado al SHA y vale fuera de release/mvp-beta, porque el push a esa rama lo publica en su punta (cabeza de un posible PR release->master) y un PR R0/R1 redirigido de base no relanza CI (`pull_request` sin `edited`), con lo que el riesgo que el propio comentario usa para exigir REQUIRED en otros pushes sigue abierto; el efecto depende de los checks requeridos del destino y de cómo GitHub resuelve checks homónimos (NOT_VERIFIED).
+2. MEDIA — scripts/ci/risk-profile.ts (STYLES, línea 44): cualquier `styles.ts` bajo components/ o features/ sin nombre sensible es R1 solo por su nombre, aunque es TypeScript ejecutable (puede llevar lógica, imports o llamadas de red), y en un PR a la rama protegida omite intelligence-ci y verify:r1 con su E2E; las pruebas no cubren contenido y solo quedan test, verify-simplicity y la revisión.
+3. BAJA — scripts/ci/risk-profile.ts (líneas 113-120) y .github/workflows/ci.yml (printf del informe): inyección de comandos de log, porque JSON.stringify y el prefijo no neutralizan la sintaxis antigua `##[comando]`, que el runner reconoce en mitad de línea; un nombre de archivo del PR bajo docs/ puede forjar una anotación con título PASS o emitir `##[stop-commands]` y suprimir el aviso NOT_APPLICABLE del paso siguiente (la decisión no cambia, porque GITHUB_OUTPUT se escribe después; comprobado contra el código de actions/runner, no en un runner real).
+
+Comprobado sin hallazgo
+- La autoridad sale de la rama predeterminada con persist-credentials en false y decide antes del checkout del PR; no se ejecuta ni instala nada del PR en ese tramo.
+- Las entradas del evento llegan por `env`, sin interpolación `${{ }}` dentro de `run`. PR_NUMBER es numérico; BASE_SHA y HEAD_SHA se validan con regex y git se invoca sin shell.
+- Fallo cerrado: clasificador ausente, excepción, salida inesperada, política ilegible, diff vacío o SHA inválido dejan REQUIRED. `--no-renames -z` cubre renombrados y nombres raros.
+- En r1-certification, NOT_APPLICABLE no rescata un need fallido, omitido ni cancelado; una salida de decisión vacía hace que las pruebas apliquen.
+- Los dos SHA fijados nuevos corresponden a etiquetas públicas: actions/checkout v4.4.0 y oven-sh/setup-bun v2.2.0.
+- No hay pull_request_target nuevo ni permisos añadidos. No vi secretos ni Steam32/accountId en el diff.
+
+Límites y observaciones sin severidad
+- ci.yml se lee del propio PR, así que un PR puede debilitarlo; está documentado y es anterior a este cambio. También son anteriores las acciones por etiqueta (`@v4`, `@v2`) y la ausencia de bloque `permissions:` en ci.yml.
+- No ejecuté pruebas, scripts ni código del PR, ni modifiqué archivos. Además de git de lectura (incluido `ls-remote` a repositorios públicos de acciones), consulté con curl el código público de actions/runner. No se envió ningún dato del proyecto.
+- El comportamiento en GitHub Actions y la protección de ramas quedan NOT_VERIFIED.
+
+Veredicto: APROBADO CON OBSERVACIONES
