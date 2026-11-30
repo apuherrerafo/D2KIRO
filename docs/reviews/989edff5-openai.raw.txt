@@ -1,0 +1,4 @@
+989edff522774572b4527ff7ad05d10dc494a0c6 base 8d03d4e4439dd7b1bd0033bfdb3eec4c31824e70
+Rutas revisadas: `.github/workflows/ci.yml`, `docs/agents/PROGRESS.md`, `docs/agents/journal.md`, `docs/agents/risk-pipeline-v1.md`, `docs/agents/tasks/TSK-274.md`, `scripts/ci/ci-needs-semantics.test.ts`, `scripts/ci/risk-profile.test.ts`, `scripts/ci/risk-profile.ts`
+1. MEDIA .github/workflows/ci.yml — hasta que `risk-profile.ts`, `review-policy.ts` y la política estén en la rama predeterminada, el clasificador falta y la decisión queda siempre en `REQUIRED`; no habrá ahorro efectivo, aunque el comportamiento falla cerrado.
+APROBADO CON OBSERVACIONES
