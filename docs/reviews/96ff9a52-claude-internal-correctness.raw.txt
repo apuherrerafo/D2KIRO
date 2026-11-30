@@ -1,0 +1,20 @@
+# Revisión interna de correctitud — TSK-272
+
+**Aviso de independencia:** soy un revisor interno de Claude con contexto nuevo, no independiente del autor (comparto modelo con quien escribió/coescribió el código, incluida la remediación hecha por Claude Code). Esta pasada no sustituye a la certificación independiente pendiente de Codex.
+
+**HEAD revisado:** `96ff9a52544a6b48304ad8e33c31710690edf92a`
+**BASE:** `aeafa3c1ad75febcfdf43c919742488a691f384b`
+**Método:** lectura estática completa de `diff.patch` (sin ejecutar código del PR).
+
+**Archivos mirados:** los 24 archivos nuevos/modificados del diff (`apps/engine/src/esports/contracts/*.ts`, `apps/engine/src/esports/fixtures/*.ts`, `apps/engine/src/esports/tests/*.ts` + `TYPE-GUARANTEES.md`, `docs/agents/hub.html`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-272.md`) más `CONTEXTO.txt` para identificar BASE/HEAD.
+
+## Hallazgos
+
+1. MEDIA — docs/agents/journal.md: las líneas añadidas reutilizan los IDs de evento `evt-20261129-291`, `evt-20261129-292` y `evt-20261129-293` (ya usados por eventos de TSK-274 presentes en la base) para eventos distintos de TSK-270/TSK-272; el propio `docs/agents/tasks/TSK-272.md` declara la colisión como "conocida" y no la corrige por política de journal "solo-añadir". El resultado es un registro de auditoría con IDs no únicos: cualquier búsqueda o verificador automático por ID de evento puede resolver al evento equivocado, lo que es relevante en un proyecto donde ese journal sustenta decisiones de certificación.
+2. BAJA — apps/engine/src/esports/fixtures/steam-live.ts: `SNAPSHOT_WITH_OBSERVERS` (F09) trae `playerStats` completo para los diez participantes, todos con `netWorth` definido, pero omite el `netWorth` agregado por lado que, según el propio comentario de `live-snapshot.ts` ("sólo se informa un lado cuando todos los jugadores de ese lado traen netWorth; si no, se omite"), debería estar presente. Es una inconsistencia entre el fixture y la regla que el contrato documenta, aunque no rompe el tipo (el campo es opcional).
+3. BAJA — apps/engine/src/esports/tests/invariants.test.ts: el bloque "I09 — el retraso declarado no mide sincronización con el video" sólo comprueba que no existan campos con nombres alternativos (`streamDelaySeconds`, `videoSyncOffsetSeconds`, `effectiveLatencySeconds`); es una aserción trivialmente verdadera que no ejercitaría ningún caso real de violación de I09 en otra parte del código.
+4. BAJA — alcance del diff: no hay superficie de contrato hacia `apps/web` en este cambio (sólo `apps/engine/src/esports/**` y documentación de proceso), así que en esta pasada no es posible evaluar "espejos de tipos desalineados" entre `engine` y `web`; queda abierto para cuando exista el primer consumidor (adaptadores/Match Resolver, ya anotados como pendientes BAJA en la propia ficha).
+
+No encontré errores de lógica nuevos en los contratos, fixtures o pruebas de tipos (`ids.ts`, `timestamp.ts`, `data-availability.ts`, `provider-match-link.ts`, `type-guarantees.test.ts`): la codificación nominal de `PandaScoreId`/`SteamId`/`HeroId`/`UtcTimestamp`, la unión discriminada de `ProviderMatchLink` y la coherencia cruzada entre fixtures (series ↔ mapas ↔ vínculos ↔ snapshots) se sostienen con las aserciones existentes, y los puntos BAJA ya documentados en "Remediación 1" (pendientes 4, 5 y 6) siguen correctamente abiertos y no resueltos aquí, sin que eso constituya una regresión.
+
+**Veredicto: APROBADO CON OBSERVACIONES**

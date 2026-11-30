@@ -1,0 +1,14 @@
+BASE: `aeafa3c1ad75febcfdf43c919742488a691f384b`  
+HEAD: `96ff9a52544a6b48304ad8e33c31710690edf92a`
+
+Rutas revisadas: `apps/engine/src/esports/contracts/*.ts`, `apps/engine/src/esports/fixtures/*.ts`, `apps/engine/src/esports/tests/*`, `docs/agents/tasks/TSK-272.md`, `docs/agents/journal.md`, `docs/agents/hub.html`.
+
+1. BAJA — docs/agents/journal.md: conserva la colisión conocida de `evt-20261129-291/292/293`; no afecta el módulo, pero degrada la unicidad de trazabilidad del journal.
+
+Las tres observaciones diferidas están correctamente acotadas: no cambian el comportamiento actual ni contradicen los contratos; deben resolverse al incorporar adaptadores/Match Resolver.
+
+Verificado independientemente: hash del parche, limpieza de diff, alcance sin dependencias, ausencia de red/secretos/datos reales, igualdad de `apps/` con `239ee06f`, `bun test src/esports` (106/0, 788 aserciones) y `tsc --noEmit -p tsconfig.json` del motor.
+
+La matriz de 49 mutaciones, tsc web, lint web y la corrida verde histórica completa fueron leídos como evidencia del coautor, no se atribuyen como ejecución propia. `bun run test` se ejecutó aquí pero no certificó en verde: el entorno de solo lectura impide crear la BD de prueba y produce `SQLITE_CANTOPEN` fuera del diff. `verify-simplicity.sh` y `delivery-verdict` sobre HEAD: NOT_TESTED independientemente.
+
+APROBADO CON OBSERVACIONES
