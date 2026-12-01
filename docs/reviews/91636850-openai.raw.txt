@@ -1,0 +1,9 @@
+BASE: c7839267b51bceaa303c0e0ac099448eba43bafb  
+HEAD: 91636850b1907342a7426c86b0a9c968b97fa553  
+Rutas revisadas: `apps/engine/src/esports/adapters/**`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-275.md`.
+
+Revisión estática del diff: no encontré persistencia, publicación ni registro de valores `account_id`; permanecen únicamente en las entidades internas en memoria. Tampoco se emiten nombres de jugadores. Los adaptadores preservan enteros de 64 bits como texto, omiten datos ausentes en vez de inventar ceros, booleanos o listas, y manejan entradas JSON y estructuras proveedoras inválidas mediante rechazos sin incluir valores sensibles.
+
+NOT_TESTED: ejecución de la suite, TypeScript, hook pre-push, mutaciones, validación con proveedores reales, contenido de `r06c-encargo.md` y contratos no incluidos en el diff.
+
+APROBADO CON OBSERVACIONES

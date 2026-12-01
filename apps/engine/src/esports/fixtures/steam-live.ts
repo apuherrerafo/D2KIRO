@@ -14,7 +14,7 @@ import type {
   SteamTeam,
   UtcTimestamp,
 } from "../contracts";
-import { heroId, steamId, utcTimestamp } from "../contracts";
+import { AccountId, heroId, steamId, utcTimestamp } from "../contracts";
 
 const ALPHA_STEAM_TEAM: SteamTeam = {
   provider: "steam",
@@ -34,9 +34,9 @@ const AVAILABLE: DataAvailability = { status: "available" };
 
 // --- Constructores deterministas (sin aleatoriedad, sin reloj del sistema) ---
 
-function accountOf(side: Side, slot: number): SteamId {
+function accountOf(side: Side, slot: number): AccountId {
   const base = side === "radiant" ? 881000 : 882000;
-  return steamId(String(base + slot));
+  return AccountId.from(String(base + slot));
 }
 
 // Los héroes seleccionados se construyen con el constructor de dominio (rechaza 0 y valores inválidos).
@@ -204,8 +204,8 @@ export const SNAPSHOT_TEAMS_UNKNOWN: LiveSnapshot = {
 
 // F09: observadores mezclados con participantes. Los observadores no tienen lado ni estadísticas (I06).
 export const OBSERVERS_SYNTHETIC: readonly Observer[] = [
-  { accountId: steamId("883001"), name: "synthetic-observer-1" },
-  { accountId: steamId("883002"), name: "synthetic-observer-2" },
+  { accountId: AccountId.from("883001"), name: "synthetic-observer-1" },
+  { accountId: AccountId.from("883002"), name: "synthetic-observer-2" },
   { name: "synthetic-observer-without-account" },
 ];
 

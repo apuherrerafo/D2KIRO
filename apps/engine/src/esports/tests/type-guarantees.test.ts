@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type {
+  AccountId,
   AmbiguousLink,
   DataAvailability,
   Game,
@@ -45,6 +46,8 @@ type Item<List> = NonNullable<List> extends readonly (infer Element)[] ? Element
 type PandaField<Field> = All<[Rejects<string, Field>, Rejects<"930001", Field>, Rejects<number, Field>, Rejects<SteamId, Field>, Accepts<PandaScoreId, Field>]>;
 // I01 + I02: un campo de ID Steam rechaza string plano, number y PandaScoreId, y acepta SteamId.
 type SteamField<Field> = All<[Rejects<string, Field>, Rejects<"7770000001", Field>, Rejects<number, Field>, Rejects<PandaScoreId, Field>, Accepts<SteamId, Field>]>;
+// Dato personal: un campo de cuenta sólo acepta el tipo opaco AccountId; ningún string ni ID de entidad.
+type AccountField<Field> = All<[Rejects<string, Field>, Rejects<number, Field>, Rejects<SteamId, Field>, Rejects<PandaScoreId, Field>, Accepts<AccountId, Field>]>;
 // I07: un campo de héroe rechaza number plano, el literal 0 y string, y acepta HeroId.
 type HeroField<Field> = All<[Rejects<number, Field>, Rejects<0, Field>, Rejects<1, Field>, Rejects<string, Field>, Accepts<HeroId, Field>]>;
 // UtcTimestamp nominal: rechaza string plano y acepta UtcTimestamp.
@@ -71,10 +74,10 @@ export type UnmatchedPandaSeriesId = Expect<PandaField<UnmatchedLink["pandaScore
 export type SteamTeamExternalId = Expect<SteamField<NonNullable<SteamTeam["externalId"]>>>;
 export type SnapshotSteamMatchId = Expect<SteamField<LiveSnapshot["steamMatchId"]>>;
 export type SnapshotLobbyId = Expect<SteamField<NonNullable<LiveSnapshot["lobbyId"]>>>;
-export type ParticipantAccountId = Expect<SteamField<NonNullable<Participant["accountId"]>>>;
-export type ObserverAccountId = Expect<SteamField<NonNullable<Observer["accountId"]>>>;
-export type PlayerStatsAccountId = Expect<SteamField<NonNullable<PlayerStats["accountId"]>>>;
-export type AssignmentAccountId = Expect<SteamField<NonNullable<PlayerHeroAssignment["accountId"]>>>;
+export type ParticipantAccountId = Expect<AccountField<NonNullable<Participant["accountId"]>>>;
+export type ObserverAccountId = Expect<AccountField<NonNullable<Observer["accountId"]>>>;
+export type PlayerStatsAccountId = Expect<AccountField<NonNullable<PlayerStats["accountId"]>>>;
+export type AssignmentAccountId = Expect<AccountField<NonNullable<PlayerHeroAssignment["accountId"]>>>;
 export type MatchedSteamMatchId = Expect<SteamField<MatchedLink["steamMatchId"]>>;
 export type CandidateSteamMatchId = Expect<SteamField<LinkCandidate["steamMatchId"]>>;
 

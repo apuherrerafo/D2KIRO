@@ -1,0 +1,26 @@
+## Revisión interna — TSK-275
+
+**Aviso de independencia:** soy un revisor interno de Claude con contexto nuevo en esta conversación, pero no soy independiente del autor: comparto modelo (Claude) con quien probablemente generó o asistió este código. Esta revisión no sustituye una revisión humana o de una herramienta con otro proveedor.
+
+**BASE:** `c7839267b51bceaa303c0e0ac099448eba43bafb`
+**HEAD:** `a8d5c9f0f636f20946579fca911b9b3f338d8cc1`
+
+**Archivos revisados (diff completo + contratos relacionados en el repo en HEAD):**
+- `apps/engine/src/esports/adapters/{pandascore,steam-live,steam-draft,steam-players,values,raw-json,rejection,index}.ts` y sus `.test.ts`
+- `apps/engine/src/esports/adapters/raw/{pandascore,steam}.ts`
+- `apps/engine/src/esports/adapters/privacy-hygiene.test.ts`, `account-id.test.ts`
+- `apps/engine/src/esports/contracts/{account-id,draft,participants,player-stats,ids,side,team,series,live-snapshot,broadcast,data-availability,index}.ts`
+- `apps/engine/src/esports/fixtures/steam-live.ts`, `apps/engine/src/esports/tests/{invariants,type-guarantees,hero-id}.test.ts`, `TYPE-GUARANTEES.md`
+- `docs/agents/journal.md`, `docs/agents/tasks/TSK-275.md`
+- Confirmé por `Grep` que `apps/web` no importa nada de `esports` todavía, por lo que no hay contrato cruzado `engine`↔`web` expuesto en este PR.
+
+No ejecuté el código (sólo lectura/análisis estático), siguiendo la consigna.
+
+### Hallazgos
+
+1. BAJA — `apps/engine/src/esports/adapters/pandascore.ts`: `platformOf` siempre devuelve `"twitch" | "youtube" | "other"` (nunca omite el campo), mientras el comentario del contrato (`contracts/broadcast.ts`) dice "Sólo cuando la plataforma es identificable", sugiriendo que debería quedar ausente para hosts no reconocidos. No es un defecto funcional (`"other"` es un literal válido del tipo y está probado), pero el comentario del contrato queda desalineado con el comportamiento real.
+2. BAJA — `apps/engine/src/esports/adapters/account-id.test.ts` ("persistencia: SQLite no puede guardar el valor"): el test atrapa la excepción de `db.run(...)` con un `catch` vacío, así que pasa igual si la inserción falla (comportamiento esperado) o si, hipotéticamente, tuviera éxito insertando algo no numérico. No prueba con rigor lo que su nombre afirma; la garantía real contra fugas ya está cubierta por los tests de `toString`/plantilla/`format` en el mismo archivo, así que no es una laguna de cobertura real, sólo una aserción débil/engañosa por su título.
+
+No encontré errores de lógica, casos borde mal manejados, contratos rotos entre módulos, regresiones de comportamiento ni estados silenciosos no documentados: la correspondencia de campos entre `adapters/*` y `contracts/*` es consistente, la opacidad de `AccountId` (constructor privado, `toJSON`/`toString`/`inspect` redactados, brand-check en `equals`) está bien implementada y verificada desde varios ángulos (serialización, plantillas, SQLite, enumeración, clonado estructurado), y los casos de ambigüedad entre `players` y `scoreboard` (héroe 0, lado cruzado, `netWorth` completo/incompleto) están resueltos y probados explícitamente.
+
+### Veredicto: **APROBADO CON OBSERVACIONES**

@@ -1,0 +1,25 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "c7839267b51bceaa303c0e0ac099448eba43bafb",
+  "reviewedHead": "7c537adbf03e511691fa38df25c54a0766189199",
+  "diffSha256": "8b6e7c6b41196c7c787066443ee21962804fa7da86f1ba6cb70897ab598b0315",
+  "rawOutput": {
+    "file": "docs/reviews/7c537adb-openai.raw.txt",
+    "sha256": "5fa44d916ceaaafcf20bbc668667930f37e9308a753f0c8e451849f3c651cd42"
+  },
+  "findings": [
+    {
+      "severity": "BLOQUEANTE",
+      "file": "apps/engine/src/esports/adapters/steam-players.ts",
+      "summary": "`account_id` se emite como `accountId` en participantes, observadores, asignaciones de héroe y estadísticas; por tanto sale del procesamiento interno en `LiveSnapshot`, contradiciendo el encargo de no publicarlo.",
+      "disposition": "fixed",
+      "fixedIn": "a8d5c9f0f636f20946579fca911b9b3f338d8cc1"
+    }
+  ],
+  "verdict": "RECHAZADO"
+}
