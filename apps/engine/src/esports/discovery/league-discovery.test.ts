@@ -89,11 +89,11 @@ describe("adaptador de Valve", () => {
   ] as const)("respuesta inservible %p", (text, code, path) => {
     expect(adaptValveLeagueInfoList(text, AT)).toEqual({ acquiredAt: AT, leagues: [], received: 0, rejections: [{ code, path }] });
   });
-  test("ids inválidos o repetidos se rechazan y el resto se conserva", () => {
-    const text = JSON.stringify({ infos: [{ league_id: 0, tier: 1 }, { league_id: 5, tier: 2 }, { league_id: 5, tier: 1 }, 7] });
+  test("ids inválidos se rechazan; un id repetido se descarta entero (no gana el primero) y el resto se conserva", () => {
+    const text = JSON.stringify({ infos: [{ league_id: 0, tier: 1 }, { league_id: 5, tier: 2 }, { league_id: 5, tier: 1 }, { league_id: 9, tier: 2 }, 7] });
     const result = adaptValveLeagueInfoList(text, AT);
-    expect(result.leagues).toHaveLength(1);
-    expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_record", "invalid_id", "duplicate_id"]);
+    expect(result.leagues.map((league) => league.leagueId)).toEqual([9] as never);
+    expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_record", "invalid_id", "duplicate_id", "duplicate_id"]);
   });
 });
 
@@ -104,6 +104,12 @@ describe("adaptador de OpenDota", () => {
     expect(result.leagues.map((league) => "tier" in league)).toEqual([true, false, false]);
     expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_tier"]);
   });
+  test("un leagueid repetido se descarta entero", () => {
+    const result = adaptOpenDotaLeagues(odText([{ id: 3, tier: "professional" }, { id: 3, tier: "excluded" }, { id: 4, tier: "premium" }]), AT);
+    expect(result.leagues.map((league) => league.leagueId)).toEqual([4] as never);
+    expect(result.rejections.map((entry) => entry.code)).toEqual(["duplicate_id", "duplicate_id"]);
+  });
+
   test("forma inesperada", () => {
     expect(adaptOpenDotaLeagues(`{"a":1}`, AT).rejections).toEqual([{ code: "invalid_shape", path: "$" }]);
   });
@@ -252,6 +258,18 @@ describe("descubrimiento automático", () => {
     expect((await discovery.refreshIfDue()).discrepancies).toBe(2);
     expect(discovery.classify(L(101))).toMatchObject({ classification: "pending", basis: "discrepancy" });
     expect(discovery.classify(L(102))).toMatchObject({ classification: "pending", basis: "discrepancy" });
+    expect(discovery.classify(L(103)).classification).toBe("professional");
+  });
+});
+
+describe("fuentes que se contradicen", () => {
+  test("una liga repetida con tiers distintos en Valve queda pendiente, no profesional ni amateur", async () => {
+    // Un par repetido entre muchas ligas sanas (menos del 5 % rechazado) no tumba el catálogo.
+    const filler = Array.from({ length: 80 }, (_, index) => ({ id: 500 + index, tier: 1 }));
+    const rows = [{ id: 101, tier: 1 }, { id: 102, tier: 2 }, { id: 102, tier: 1 }, { id: 103, tier: 5 }, { id: 104, tier: 1 }, ...filler];
+    const discovery = new Harness(valveText(rows), odText([...OD_BASE, { id: 104, tier: "excluded" }])).discovery();
+    await discovery.refreshIfDue();
+    expect(discovery.classify(L(102))).toMatchObject({ classification: "pending", basis: "unknown_league" });
     expect(discovery.classify(L(103)).classification).toBe("professional");
   });
 });

@@ -121,6 +121,20 @@ export function unixTimestamp(source: Raw, key: string, path: string, reject: Re
   return utcTimestamp(date.toISOString().replace(".000Z", "Z"));
 }
 
+// Claves que aparecen más de una vez en una lista. Un identificador repetido es una contradicción de la fuente: ninguna de
+// sus apariciones se acepta (elegir "la primera" sería arbitrario) y lo que dependía de él queda sin clasificar.
+export function duplicatedKeys(items: readonly unknown[], read: (item: Raw) => string | undefined): Set<string> {
+  const seen = new Set<string>();
+  const duplicated = new Set<string>();
+  for (const item of items) {
+    const key = isRecord(item) ? read(item) : undefined;
+    if (key === undefined) continue;
+    if (seen.has(key)) duplicated.add(key);
+    seen.add(key);
+  }
+  return duplicated;
+}
+
 export interface Entry {
   readonly record: Raw;
   readonly path: string;

@@ -88,6 +88,8 @@ export function evaluateCandidate(
   return { fits: true, structural, weak, ...(gameId === undefined ? {} : { gameId }) };
 }
 
+// Una serie con marcadores duplicados nunca llega aquí desde el adaptador (lo rechaza entera, y por eso el resolver
+// tampoco puede heredarla por continuidad de plantel); esto protege a quien construya un Series por otro camino.
 // "conflict" = el mismo equipo con marcadores distintos: el proveedor se contradice y el candidato se descarta.
 function resultOf(series: Series, teamId: PandaScoreId | undefined): number | undefined | "conflict" {
   if (teamId === undefined) return undefined;

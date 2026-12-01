@@ -186,10 +186,12 @@ describe("asociaciones ambiguas no se resuelven", () => {
 describe("marcadores contradictorios del proveedor", () => {
   const conflicting = [{ team_id: 920001, score: 1 }, { team_id: 920001, score: 0 }, { team_id: 920002, score: 0 }];
 
-  test("el adaptador rechaza dos marcadores para el mismo equipo y no informa ninguno", () => {
-    const { series, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match({ results: conflicting })), AT);
+  test("el adaptador rechaza la serie entera, no la vuelve \"sin marcador\": el resolver nunca la ve", () => {
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match({ results: conflicting })), AT);
     expect(rejections).toEqual([{ code: "duplicate_id", path: "$[0].results" }]);
-    expect("results" in series[0]!).toBe(false);
+    expect([series, games]).toEqual([[], []]);
+    // Flujo completo adaptador → resolver, también con continuidad de plantel: no hay serie que heredar.
+    expect(only(resolve([steam(1)], { series, games }))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
   });
 
   test("aunque un catálogo llegue con ellos, el candidato se descarta en vez de elegir el primero", () => {

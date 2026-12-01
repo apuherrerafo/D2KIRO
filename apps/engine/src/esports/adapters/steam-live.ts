@@ -8,7 +8,7 @@ import type { Reject, Rejection } from "./rejection";
 import { steamDraft } from "./steam-draft";
 import type { Boards } from "./steam-draft";
 import { steamRoster, steamSideStats } from "./steam-players";
-import { amount, child, compact, count, externalId, flag, isRecord, nonEmpty, nonEmptyList, optionalId, positive, recordItems, text } from "./values";
+import { amount, child, compact, count, duplicatedKeys, externalId, flag, isRecord, nonEmpty, nonEmptyList, optionalId, positive, recordItems, text } from "./values";
 import type { Raw } from "./values";
 
 export interface SteamLiveAdaptation {
@@ -151,15 +151,14 @@ export function adaptSteamLiveLeagueGames(rawText: string, acquiredAt: UtcTimest
     reject("invalid_shape", "$.result.games");
     return done();
   }
-  const seen = new Set<string>();
+  const repeated = duplicatedKeys(games, (record) => externalId(record.match_id));
   for (const { record, path } of recordItems(games, "$.result.games", reject)) {
     const matchId = externalId(record.match_id);
     if (matchId === undefined) {
       reject("invalid_id", `${path}.match_id`);
-    } else if (seen.has(matchId)) {
+    } else if (repeated.has(matchId)) {
       reject("duplicate_id", `${path}.match_id`);
     } else {
-      seen.add(matchId);
       snapshots.push(snapshot(record, matchId, acquiredAt, path, reject));
     }
   }

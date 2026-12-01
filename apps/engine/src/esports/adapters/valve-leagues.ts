@@ -5,7 +5,7 @@ import { leagueId } from "../contracts";
 import type { UtcTimestamp, ValveLeague } from "../contracts";
 import { parseRawJson } from "./raw-json";
 import type { Reject, Rejection } from "./rejection";
-import { compact, count, isRecord, recordItems, text, unixTimestamp } from "./values";
+import { compact, count, duplicatedKeys, isRecord, recordItems, text, unixTimestamp } from "./values";
 
 export interface ValveLeaguesAdaptation {
   readonly acquiredAt: UtcTimestamp;
@@ -33,15 +33,14 @@ export function adaptValveLeagueInfoList(rawText: string, acquiredAt: UtcTimesta
     reject("invalid_shape", "$.infos");
     return done(0);
   }
-  const seen = new Set<number>();
+  const repeated = duplicatedKeys(infos, (record) => (typeof record.league_id === "number" && Number.isSafeInteger(record.league_id) && record.league_id > 0 ? String(record.league_id) : undefined));
   for (const { record, path } of recordItems(infos, "$.infos", reject)) {
     const id = record.league_id;
     if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
       reject("invalid_id", `${path}.league_id`);
-    } else if (seen.has(id)) {
+    } else if (repeated.has(String(id))) {
       reject("duplicate_id", `${path}.league_id`);
     } else {
-      seen.add(id);
       const tier = count(record, "tier", path, reject);
       if (tier === undefined) {
         if (record.tier === undefined || record.tier === null) reject("invalid_tier", `${path}.tier`);

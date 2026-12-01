@@ -160,6 +160,8 @@ export class LeagueDiscovery {
     return "updated";
   }
 
+  // Los ids repetidos y contradictorios llegan rechazados por el adaptador (ninguna aparición se acepta) y cuentan dentro
+  // del 5 % tolerado: la liga afectada queda desconocida y por tanto pendiente, nunca profesional ni amateur por azar.
   // Valida la forma completa antes de reemplazar el catálogo bueno: un catálogo roto no pisa uno sano.
   #plausible(received: number, accepted: number, rejected: number, previous: number | undefined): SourceFailure | undefined {
     // Sin entradas pero con rechazos: ni siquiera tenía la forma esperada (HTML, JSON truncado, otra estructura).

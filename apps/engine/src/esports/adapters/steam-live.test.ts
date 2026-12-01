@@ -214,9 +214,10 @@ describe("respuesta inservible", () => {
 describe("registro malformado: se rechaza con motivo y el resto se conserva", () => {
   test("partidas sin match_id válido, repetidas o que no son objeto", () => {
     const result = adapt(
-      `{"result":{"games":[7,{"match_id":0},{"match_id":-1},{"match_id":"x"},{"match_id":1.5},{"match_id":18446744073709551616},{"match_id":5,"stream_delay_s":1},{"match_id":5,"stream_delay_s":2}]}}`,
+      `{"result":{"games":[7,{"match_id":0},{"match_id":-1},{"match_id":"x"},{"match_id":1.5},{"match_id":18446744073709551616},{"match_id":5,"stream_delay_s":1},{"match_id":5,"stream_delay_s":2},{"match_id":6,"stream_delay_s":3}]}}`,
     );
-    expect(result.snapshots.map((game) => [game.steamMatchId as string, game.declaredStreamDelaySeconds])).toEqual([["5", 1]]);
+    // Un match_id repetido es una contradicción: ninguna de sus apariciones se acepta.
+    expect(result.snapshots.map((game) => [game.steamMatchId as string, game.declaredStreamDelaySeconds])).toEqual([["6", 3]]);
     expect(result.rejections.map((entry) => entry.code)).toEqual([
       "invalid_record",
       "invalid_id",
@@ -224,6 +225,7 @@ describe("registro malformado: se rechaza con motivo y el resto se conserva", ()
       "invalid_id",
       "invalid_id",
       "invalid_id",
+      "duplicate_id",
       "duplicate_id",
     ]);
   });

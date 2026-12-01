@@ -144,18 +144,18 @@ describe("entrada malformada", () => {
     expect(adaptPandaScoreTournaments(text, AT)).toEqual({ acquiredAt: AT, tournaments: [], rejections: [{ code, path: "$" }] });
   });
 
-  test("registros sin id, repetidos o no objeto se rechazan y el resto se conserva", () => {
-    const result = matches(raw.list(null, raw.match({ id: 0 }), raw.match(), raw.match()));
-    expect(result.series).toHaveLength(1);
-    expect(result.games).toHaveLength(3);
-    expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_record", "invalid_id", "duplicate_id"]);
+  test("registros sin id o no objeto se rechazan; un id repetido se descarta entero y el resto se conserva", () => {
+    const result = matches(raw.list(null, raw.match({ id: 0 }), raw.match(), raw.match(), raw.match({ id: 930555, games: [] })));
+    expect(result.series.map((series) => series.id as string)).toEqual(["930555"]);
+    expect(result.games).toEqual([]);
+    expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_record", "invalid_id", "duplicate_id", "duplicate_id"]);
   });
 
-  test("mapa repetido entre series se rechaza", () => {
+  test("un mapa repetido entre series se descarta en todas sus apariciones", () => {
     const result = matches(raw.list(raw.match(), raw.match({ id: 930009 })));
-    expect(result.games).toHaveLength(3);
-    expect("gameIds" in result.series[1]!).toBe(false);
-    expect(result.rejections.map((entry) => entry.code)).toEqual(Array(3).fill("duplicate_id"));
+    expect(result.games).toEqual([]);
+    expect(result.series.every((series) => !("gameIds" in series))).toBe(true);
+    expect(result.rejections.map((entry) => entry.code)).toEqual(Array(6).fill("duplicate_id"));
   });
 
   test("torneo sin nombre se rechaza; campos inválidos se omiten", () => {

@@ -17,7 +17,7 @@ import type {
 } from "../contracts";
 import { parseRawJson } from "./raw-json";
 import type { Reject, Rejection } from "./rejection";
-import { child, compact, count, externalId, flag, nonEmptyList, optionalId, positive, recordItems, records, text, timestamp } from "./values";
+import { child, compact, count, duplicatedKeys, externalId, isRecord, flag, nonEmptyList, optionalId, positive, recordItems, records, text, timestamp } from "./values";
 import type { Raw } from "./values";
 
 export interface PandaScoreTournamentsAdaptation {
@@ -58,13 +58,12 @@ function eachEntity(rawText: string, reject: Reject, build: (record: Raw, id: Pa
   const parsed = parseRawJson(rawText);
   if (!parsed.ok) return reject("invalid_json", "$");
   if (!Array.isArray(parsed.value)) return reject("invalid_shape", "$");
-  const seen = new Set<string>();
+  const repeated = duplicatedKeys(parsed.value, (record) => externalId(record.id));
   for (const { record, path } of recordItems(parsed.value, "$", reject)) {
     const id = externalId(record.id);
     if (id === undefined) reject("invalid_id", `${path}.id`);
-    else if (seen.has(id)) reject("duplicate_id", `${path}.id`);
+    else if (repeated.has(id)) reject("duplicate_id", `${path}.id`);
     else {
-      seen.add(id);
       build(record, pandaScoreId(id), path);
     }
   }
@@ -130,24 +129,22 @@ function resultsOf(match: Raw, path: string, reject: Reject): readonly SeriesTea
     const wins = count(record, "score", at, reject);
     if (teamId !== undefined && wins !== undefined) results.push({ teamId, wins });
   }
-  // Dos marcadores para el mismo equipo: el proveedor se contradice y no se informa ninguno.
-  const teams = new Set(results.map((result) => result.teamId));
-  if (teams.size !== results.length) {
-    reject("duplicate_id", `${path}.results`);
-    return undefined;
-  }
   const complete = Array.isArray(match.results) && results.length === match.results.length;
   return complete ? nonEmptyList(results) : undefined;
 }
 
-function gamesOf(match: Raw, seriesId: PandaScoreId, path: string, seen: Set<string>, reject: Reject): Game[] {
+function hasConflictingResults(match: Raw): boolean {
+  const results = Array.isArray(match.results) ? match.results : [];
+  return duplicatedKeys(results, (record) => externalId(record.team_id)).size > 0;
+}
+
+function gamesOf(match: Raw, seriesId: PandaScoreId, path: string, repeated: ReadonlySet<string>, reject: Reject): Game[] {
   const games: Game[] = [];
   for (const { record, path: at } of records(match, "games", path, reject)) {
     const id = externalId(record.id);
     if (id === undefined) reject("invalid_id", `${at}.id`);
-    else if (seen.has(id)) reject("duplicate_id", `${at}.id`);
+    else if (repeated.has(id)) reject("duplicate_id", `${at}.id`);
     else {
-      seen.add(id);
       games.push(
         compact<Game>({
           id: pandaScoreId(id),
@@ -210,9 +207,18 @@ export function adaptPandaScoreMatches(rawText: string, acquiredAt: UtcTimestamp
   const reject: Reject = (code, path) => {
     rejections.push({ code, path });
   };
-  const seenGames = new Set<string>();
+  // Un mapa repetido en cualquier serie es una contradicción: ninguna de sus apariciones se acepta.
+  const everyMatch = parseRawJson(rawText);
+  const allGames = everyMatch.ok && Array.isArray(everyMatch.value) ? everyMatch.value.flatMap((match) => (isRecord(match) && Array.isArray(match.games) ? match.games : [])) : [];
+  const repeatedGames = duplicatedKeys(allGames, (record) => externalId(record.id));
   eachEntity(rawText, reject, (record, id, path) => {
-    const maps = gamesOf(record, id, path, seenGames, reject);
+    // Dos marcadores para un mismo equipo: el proveedor se contradice y la serie entera se rechaza (no se vuelve "sin
+    // marcador", que dejaría pasar un vínculo sin poder contrastar el estado).
+    if (hasConflictingResults(record)) {
+      reject("duplicate_id", `${path}.results`);
+      return;
+    }
+    const maps = gamesOf(record, id, path, repeatedGames, reject);
     games.push(...maps);
     series.push(
       compact<Series>({

@@ -5,7 +5,7 @@ import { leagueId } from "../contracts";
 import type { OpenDotaLeague, OpenDotaLeagueTier, UtcTimestamp } from "../contracts";
 import { parseRawJson } from "./raw-json";
 import type { Reject, Rejection } from "./rejection";
-import { compact, recordItems, text } from "./values";
+import { compact, duplicatedKeys, recordItems, text } from "./values";
 
 export interface OpenDotaLeaguesAdaptation {
   readonly acquiredAt: UtcTimestamp;
@@ -33,15 +33,14 @@ export function adaptOpenDotaLeagues(rawText: string, acquiredAt: UtcTimestamp):
     reject("invalid_shape", "$");
     return done(0);
   }
-  const seen = new Set<number>();
+  const repeated = duplicatedKeys(parsed.value, (record) => (typeof record.leagueid === "number" && Number.isSafeInteger(record.leagueid) && record.leagueid > 0 ? String(record.leagueid) : undefined));
   for (const { record, path } of recordItems(parsed.value, "$", reject)) {
     const id = record.leagueid;
     if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
       reject("invalid_id", `${path}.leagueid`);
-    } else if (seen.has(id)) {
+    } else if (repeated.has(String(id))) {
       reject("duplicate_id", `${path}.leagueid`);
     } else {
-      seen.add(id);
       const tier = record.tier;
       const known = TIERS.has(tier);
       if (tier !== undefined && tier !== null && !known) reject("invalid_tier", `${path}.tier`);

@@ -21,7 +21,7 @@ const HOSTILE = envelope(
     players: PLAYERS,
     scoreboard: { radiant: { players: [...PLAYERS, { account_id: "987654323", kills: -1 }] }, dire: "987654321" },
   }),
-  game(1, { players: PLAYERS }),
+  game(2, { players: PLAYERS }),
 );
 
 describe("datos de cuenta", () => {
