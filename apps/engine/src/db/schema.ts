@@ -223,6 +223,8 @@ export const esportsSnapshots = sqliteTable("esports_snapshots", {
   direScore: integer("dire_score"),
   radiantNetWorth: integer("radiant_net_worth"),
   direNetWorth: integer("dire_net_worth"),
+  // Validated, public presentation fields from Steam; never a raw provider response.
+  presentationJson: text("presentation_json"),
 }, (table) => [primaryKey({ columns: [table.steamMatchId, table.acquiredAt] })]);
 
 export const esportsPlayerSnapshots = sqliteTable("esports_player_snapshots", {

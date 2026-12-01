@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { formatDateTime } from "./selectors";
-import { loadSyntheticSnapshot } from "./source";
+import { loadRealSnapshot, loadSyntheticSnapshot } from "./source";
 import type { LiveLoadState, LiveSnapshot, LiveSourceKind, MapDetail, SyntheticMode } from "./types";
 
 export type SnapshotLoader = (mode: SyntheticMode) => Promise<LiveSnapshot>;
@@ -26,7 +26,7 @@ export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loa
     async function run() {
       attempts.current += 1;
       try {
-        const data = await loader(mode === "stale" ? "ok" : mode);
+        const data = source === "real" ? await loadRealSnapshot() : await loader(mode === "stale" ? "ok" : mode);
         if (cancelled) return;
         if (mode === "stale") {
           setState({ phase: "ready", data, staleSince: formatDateTime(data.generatedAt, data.generatedAt) });

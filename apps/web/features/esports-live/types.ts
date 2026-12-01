@@ -115,7 +115,7 @@ export interface LiveSnapshot {
 export type SyntheticMode = "ok" | "empty" | "error" | "stale";
 
 /** Qué fuente atiende la página. `real-unavailable`: el flag pidió datos reales pero no hay fuente certificada. */
-export type LiveSourceKind = "synthetic" | "real-unavailable";
+export type LiveSourceKind = "synthetic" | "real" | "real-unavailable";
 
 export type LiveView = "live" | "upcoming" | "results" | "tournaments";
 

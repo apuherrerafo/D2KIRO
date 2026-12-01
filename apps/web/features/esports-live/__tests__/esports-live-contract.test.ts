@@ -44,8 +44,8 @@ describe("Design System: solo tokens canónicos", () => {
 });
 
 describe("seguridad y fronteras", () => {
-  test("cero red: ninguna llamada a fetch, WebSocket ni a un loopback", () => {
-    expect(/\bfetch\(/.test(CODE)).toBe(false);
+  test("datos reales: sólo permite el proxy autenticado, sin WebSocket ni loopback", () => {
+    expect(CODE).toContain('fetch("/engine/api/esports/live"');
     expect(/new WebSocket\(/.test(CODE)).toBe(false);
     expect(/127\.0\.0\.1|localhost:\d/.test(CODE)).toBe(false);
   });

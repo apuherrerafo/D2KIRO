@@ -7,7 +7,11 @@ export function createEsportsLiveRoutes(db: any) {
   return {
     list() {
       const matches = db.select().from(esportsMatches).orderBy(desc(esportsMatches.lastObservedAt)).all();
-      return Response.json({ status: matches.length ? "available" : "absent", tournaments: [...new Set(matches.map((m: any) => m.leagueId))].map((leagueId) => ({ leagueId })), matches: matches.map((m: any) => ({ ...m, dataStatus: freshness(m.lastObservedAt) })) });
+      const project = (match: any) => {
+        const latest = db.select().from(esportsSnapshots).where(eq(esportsSnapshots.steamMatchId, match.steamMatchId)).orderBy(desc(esportsSnapshots.acquiredAt)).get();
+        return { ...match, dataStatus: freshness(match.lastObservedAt), latest: latest ? { ...latest, presentation: parsePresentation(latest.presentationJson) } : null };
+      };
+      return Response.json({ status: matches.length ? "available" : "absent", tournaments: [...new Set(matches.map((m: any) => m.leagueId))].map((leagueId) => ({ leagueId })), matches: matches.map(project) });
     },
     match(id: string) {
       const match = db.select().from(esportsMatches).where(eq(esportsMatches.steamMatchId, id)).get();
@@ -16,7 +20,12 @@ export function createEsportsLiveRoutes(db: any) {
       const latest = snapshots[0];
       const players = latest ? db.select().from(esportsPlayerSnapshots).where(eq(esportsPlayerSnapshots.steamMatchId, id)).all().filter((p: any) => p.acquiredAt === latest.acquiredAt) : [];
       const absent = { status: "absent", data: null };
-      return Response.json({ status: freshness(match.lastObservedAt), match, latest: latest ? { ...latest, players } : null, timeline: snapshots.reverse(), teams: absent, picks: absent, bans: absent, calendar: absent, result: absent, streams: absent });
+      return Response.json({ status: freshness(match.lastObservedAt), match, latest: latest ? { ...latest, presentation: parsePresentation(latest.presentationJson), players } : null, timeline: snapshots.reverse(), teams: absent, picks: absent, bans: absent, calendar: absent, result: absent, streams: absent });
     },
   };
+}
+
+function parsePresentation(value: unknown): unknown {
+  if (typeof value !== "string") return null;
+  try { return JSON.parse(value); } catch { return null; }
 }
