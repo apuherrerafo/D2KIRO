@@ -142,6 +142,10 @@ function contradiction(match: Raw, path: string): { code: "duplicate_id" | "inco
   const opponents = Array.isArray(match.opponents) ? match.opponents : [];
   const sameTeam = duplicatedKeys(opponents, (record) => (isRecord(record.opponent) ? externalId(record.opponent.id) : undefined));
   if (sameTeam.size > 0) return { code: "duplicate_id", path: `${path}.opponents` };
+  // Un marcador de un equipo que no es ninguno de los dos oponentes contradice a la serie.
+  const opponentIds = new Set(opponents.flatMap((record) => (isRecord(record) && isRecord(record.opponent) ? [externalId(record.opponent.id)] : [])));
+  const strangers = results.some((record) => isRecord(record) && record.team_id !== undefined && record.team_id !== null && !opponentIds.has(externalId(record.team_id)));
+  if (strangers) return { code: "inconsistent_reference", path: `${path}.results` };
   const ownId = externalId(match.id);
   const games = Array.isArray(match.games) ? match.games : [];
   const foreign = games.some((game) => isRecord(game) && game.match_id !== undefined && game.match_id !== null && externalId(game.match_id) !== ownId);

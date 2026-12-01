@@ -33,6 +33,9 @@ export function evaluateCandidate(
   if (radiantTeam === undefined || direTeam === undefined) return NO_FIT;
   // Dos equipos con el mismo id: la serie se contradice (un equipo no juega contra sí mismo).
   if (radiantTeam.externalId !== undefined && radiantTeam.externalId === direTeam.externalId) return NO_FIT;
+  // Un marcador de un tercer equipo contradice a la serie: ninguno de sus resultados es de fiar.
+  const ownIds = new Set([radiantTeam.externalId, direTeam.externalId]);
+  if ((series.results ?? []).some((result) => !ownIds.has(result.teamId))) return NO_FIT;
   if (series.status === "finished" || series.status === "canceled") return NO_FIT;
 
   const weak: WeakEvidence[] = [{ kind: "team_name", detail: "both team names equal after normalization" }];

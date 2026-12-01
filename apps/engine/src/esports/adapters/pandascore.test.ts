@@ -94,7 +94,7 @@ describe("reglas", () => {
   });
 
   test("oponente que no es equipo o sin identidad no confirma equipo", () => {
-    const { series, rejections } = one({ opponents: [{ type: "Player", opponent: { id: 5 } }, { type: "Team", opponent: {} }] });
+    const { series, rejections } = one({ opponents: [{ type: "Player", opponent: { id: 5 } }, { type: "Team", opponent: {} }], results: [] });
     expect("teams" in series).toBe(false);
     expect(rejections.map((entry) => entry.code)).toEqual(["unsupported_opponent"]);
   });

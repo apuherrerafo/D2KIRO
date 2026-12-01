@@ -151,7 +151,7 @@ describe("vínculo con PandaScore por evidencia estructural", () => {
     ["la serie está cancelada", {}, { status: "canceled" }],
     ["horario programado muy anterior", {}, { scheduled_at: "2030-01-01T00:00:00Z" }],
     ["horario programado muy posterior", {}, { scheduled_at: "2030-01-02T18:00:00Z" }],
-    ["otros equipos", {}, { opponents: [pandaRaw.opponent(1, "Other One"), pandaRaw.opponent(2, "Other Two")] }],
+    ["otros equipos", {}, { opponents: [pandaRaw.opponent(1, "Other One"), pandaRaw.opponent(2, "Other Two")], results: [{ team_id: 1, score: 1 }, { team_id: 2, score: 0 }] }],
   ] as const)("contradicción descarta al candidato: %s", (_, steamFields, pandaFields) => {
     expect(only(resolve([steam(1, steamFields as Fields)], panda(pandaFields as Fields)))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
   });
@@ -225,6 +225,23 @@ describe("mapas que declaran otra serie", () => {
     const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(loose)), AT);
     expect(rejections).toEqual([]);
     expect([series.length, games.length]).toEqual([1, 2]);
+  });
+});
+
+describe("marcadores de equipos ajenos a la serie", () => {
+  const stranger = [{ team_id: 920001, score: 1 }, { team_id: 920002, score: 0 }, { team_id: 920999, score: 2 }];
+
+  test("el adaptador rechaza la serie entera si un marcador es de un equipo que no es oponente", () => {
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match({ results: stranger })), AT);
+    expect(rejections).toEqual([{ code: "inconsistent_reference", path: "$[0].results" }]);
+    expect([series, games]).toEqual([[], []]);
+  });
+
+  test("aunque un catálogo llegue con él, el candidato se descarta", () => {
+    const catalog = panda({});
+    const hostile = { ...catalog, series: [{ ...catalog.series[0]!, results: [...catalog.series[0]!.results!, { teamId: "920999" as never, wins: 2 }] }] };
+    expect(only(resolve([steam(1)], hostile))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
+    expect(only(resolve([steam(1)], panda({}))).status).toBe("matched");
   });
 });
 
