@@ -13,7 +13,10 @@ const USER_AGENT = "d2kiro-live/0.1 (league catalog, service-level polling)";
 
 async function readLimited(response: Response, maxBytes: number): Promise<string | undefined> {
   const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > maxBytes) return undefined;
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    return undefined;
+  }
   if (response.body === null) return "";
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];

@@ -52,6 +52,8 @@ function readLeague(game: Raw, path: string, reject: Reject): LeagueId | undefin
 
 function readSeries(game: Raw, path: string, reject: Reject): { bestOf?: 3 | 5; seriesWins?: BySide<number> } {
   const type = count(game, "series_type", path, reject);
+  // 0 = sin serie declarada. Un tipo que no conocemos (p. ej. 3) no se interpreta: se rechaza y no se vincula por serie.
+  if (type !== undefined && type > 2) reject("invalid_number", `${path}.series_type`);
   const bestOf = type === 1 ? 3 : type === 2 ? 5 : undefined;
   if (bestOf === undefined) return {};
   const radiant = count(game, "radiant_series_wins", path, reject);

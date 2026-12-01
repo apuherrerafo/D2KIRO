@@ -234,6 +234,12 @@ describe("registro malformado: se rechaza con motivo y el resto se conserva", ()
     );
   });
 
+  test("un series_type desconocido se rechaza y la partida queda sin serie declarada", () => {
+    const { game, rejections } = one({ series_type: 3, radiant_series_wins: 1, dire_series_wins: 0 });
+    expect(rejections).toEqual([{ code: "invalid_number", path: "$.result.games[0].series_type" }]);
+    expect("bestOf" in game || "seriesWins" in game).toBe(false);
+  });
+
   test("héroe 0 es ausencia; héroe inválido se rechaza", () => {
     const { game, rejections } = one({
       players: [

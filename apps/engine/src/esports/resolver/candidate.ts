@@ -4,7 +4,6 @@
 // Cualquier contradicción descarta al candidato.
 import type { Game, LiveSnapshot, PandaScoreId, Series, StructuralEvidence, WeakEvidence } from "../contracts";
 import { normalizeTeamName } from "./names";
-import { winsTotalOf } from "./memory";
 
 // Un mapa en vivo puede aparecer en Steam antes de la hora programada (lobby de draft) y una serie larga dura horas.
 const EARLY_TOLERANCE_MS = 2 * 60 * 60 * 1000;
@@ -46,9 +45,10 @@ export function evaluateCandidate(
   let gameId: PandaScoreId | undefined;
   const wins = snapshot.seriesWins;
   const bestOf = series.bestOf ?? snapshot.bestOf;
-  if (wins !== undefined) {
-    const total = winsTotalOf(snapshot)!;
-    if (bestOf !== undefined && Math.max(wins.radiant!, wins.dire!) >= Math.floor(bestOf / 2) + 1) return NO_FIT;
+  // BySide no garantiza que vengan los dos lados: sin ambos no hay marcador de serie que comparar.
+  if (wins?.radiant !== undefined && wins.dire !== undefined) {
+    const total = wins.radiant + wins.dire;
+    if (bestOf !== undefined && Math.max(wins.radiant, wins.dire) >= Math.floor(bestOf / 2) + 1) return NO_FIT;
     const radiantWins = resultOf(series, radiantTeam.externalId);
     const direWins = resultOf(series, direTeam.externalId);
     let stateEqual = false;
@@ -56,14 +56,19 @@ export function evaluateCandidate(
     if (radiantWins !== undefined && direWins !== undefined) {
       stateEqual = wins.radiant === radiantWins && wins.dire === direWins;
       // PandaScore puede ir un mapa por detrás de Steam: no contradice, pero tampoco prueba nada por sí solo.
-      lagging = wins.radiant! >= radiantWins && wins.dire! >= direWins && total === radiantWins + direWins + 1;
+      lagging = wins.radiant >= radiantWins && wins.dire >= direWins && total === radiantWins + direWins + 1;
       if (!stateEqual && !lagging) return NO_FIT;
     }
     // Con PandaScore atrasado su mapa "en curso" es el anterior: ni se compara ni se elige mapa.
     if (!lagging) {
-      const running = games.find((game) => game.status === "running");
-      if (running?.mapNumber !== undefined && running.mapNumber !== total + 1) return NO_FIT;
-      gameId = (running ?? games.find((game) => game.mapNumber === total + 1 && game.status !== "finished"))?.id;
+      const running = games.filter((game) => game.status === "running");
+      // Dos mapas en curso a la vez: el proveedor se contradice y no se sabe cuál es.
+      if (running.length > 1) return NO_FIT;
+      if (running[0]?.mapNumber !== undefined && running[0].mapNumber !== total + 1) return NO_FIT;
+      // El mapa sólo se nombra si es el único candidato coherente: ni cancelados, ni duplicados, ni sin número.
+      const current = games.filter((game) => game.mapNumber === total + 1 && game.status !== "canceled");
+      const only = current.length === 1 ? current[0] : undefined;
+      gameId = only !== undefined && (only.status === "running" || only.status === "not_started") ? only.id : undefined;
     }
     if (stateEqual && snapshot.bestOf !== undefined && series.bestOf !== undefined) {
       structural.push({

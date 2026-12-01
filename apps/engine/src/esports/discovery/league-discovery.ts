@@ -141,11 +141,12 @@ export class LeagueDiscovery {
     };
   }
 
-  #fail<T>(state: SourceState<T>, interval: number, code: SourceFailure): SourceReport {
+  #fail<T>(state: SourceState<T>, floorMs: number, code: SourceFailure): SourceReport {
     state.failures += 1;
     state.lastFailure = code;
-    // Espera creciente: nunca se martillea una fuente caída. El catálogo anterior sigue sirviendo hasta que venza.
-    state.nextDueMs = this.#options.nowMs() + Math.min(interval * 2 ** state.failures, Math.max(interval, MAX_BACKOFF_MS));
+    // Espera creciente desde el piso de la fuente (Valve 5 min, OpenDota 1 h) hasta 1 h: nunca se martillea una fuente
+    // caída y se reintenta antes que el intervalo normal. El catálogo anterior sigue sirviendo hasta que venza.
+    state.nextDueMs = this.#options.nowMs() + Math.min(floorMs * 2 ** state.failures, MAX_BACKOFF_MS);
     return { failed: code };
   }
 
@@ -172,10 +173,10 @@ export class LeagueDiscovery {
     const state = this.#valve;
     if (this.#options.nowMs() < state.nextDueMs) return { report: "not_due", newProfessional: [] };
     const outcome = await this.#options.fetchText(VALVE_LEAGUES_URL, { timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: VALVE_MAX_BYTES });
-    if (!outcome.ok) return { report: this.#fail(state, this.#valveInterval, outcome.code), newProfessional: [] };
+    if (!outcome.ok) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, outcome.code), newProfessional: [] };
     const adapted = adaptValveLeagueInfoList(outcome.text, utcTimestamp(new Date(this.#options.nowMs()).toISOString().replace(/\.\d+Z$/, "Z")));
     const problem = this.#plausible(adapted.received, adapted.leagues.length, adapted.rejections.length, state.catalog?.size);
-    if (problem !== undefined) return { report: this.#fail(state, this.#valveInterval, problem), newProfessional: [] };
+    if (problem !== undefined) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, problem), newProfessional: [] };
     const next = new Map(adapted.leagues.map((league) => [league.leagueId, league]));
     const previous = state.catalog;
     const newProfessional: LeagueId[] = [];
@@ -191,10 +192,10 @@ export class LeagueDiscovery {
     const state = this.#openDota;
     if (this.#options.nowMs() < state.nextDueMs) return "not_due";
     const outcome = await this.#options.fetchText(OPENDOTA_LEAGUES_URL, { timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: OPENDOTA_MAX_BYTES });
-    if (!outcome.ok) return this.#fail(state, this.#openDotaInterval, outcome.code);
+    if (!outcome.ok) return this.#fail(state, MIN_OPENDOTA_INTERVAL_MS, outcome.code);
     const adapted = adaptOpenDotaLeagues(outcome.text, utcTimestamp(new Date(this.#options.nowMs()).toISOString().replace(/\.\d+Z$/, "Z")));
     const problem = this.#plausible(adapted.received, adapted.leagues.length, adapted.rejections.length, state.catalog?.size);
-    if (problem !== undefined) return this.#fail(state, this.#openDotaInterval, problem);
+    if (problem !== undefined) return this.#fail(state, MIN_OPENDOTA_INTERVAL_MS, problem);
     return this.#succeed(state, this.#openDotaInterval, new Map(adapted.leagues.map((league) => [league.leagueId, league])));
   }
 
@@ -204,8 +205,9 @@ export class LeagueDiscovery {
   }
 
   #countDiscrepancies(): number {
-    const valve = this.#valve.catalog;
-    const openDota = this.#openDota.catalog;
+    // Sólo cuentan los catálogos usables: con Valve vencido classify() ya no produce discrepancias.
+    const valve = this.#usable(this.#valve, this.#valveMaxAge);
+    const openDota = this.#usable(this.#openDota, this.#openDotaMaxAge);
     if (valve === null || openDota === null) return 0;
     let total = 0;
     for (const id of valve.keys()) {

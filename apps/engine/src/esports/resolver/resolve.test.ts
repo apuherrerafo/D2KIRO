@@ -107,6 +107,22 @@ describe("vínculo con PandaScore por evidencia estructural", () => {
     } as never);
   });
 
+  test.each([
+    ["un mapa cancelado no se elige", [pandaRaw.mapGame(1, 2, "canceled", 930001), pandaRaw.mapGame(2, 3, "not_started", 930001)]],
+    ["dos mapas con el mismo número no se eligen", [pandaRaw.mapGame(1, 2, "not_started", 930001), pandaRaw.mapGame(2, 2, "not_started", 930001)]],
+    ["un mapa en curso sin número no se elige", [{ id: 1, status: "running", match_id: 930001 }]],
+    ["un mapa ya terminado no se elige", [pandaRaw.mapGame(1, 2, "finished", 930001)]],
+  ] as const)("la serie se vincula pero el mapa se omite: %s", (_, games) => {
+    const resolution = only(resolve([steam(1)], panda({ games: games as never })));
+    expect(resolution.status).toBe("matched");
+    if (resolution.status === "matched") expect("pandaScoreGameId" in resolution.link).toBe(false);
+  });
+
+  test("un mapa cancelado y otro programado con números distintos: se nombra el programado", () => {
+    const resolution = only(resolve([steam(1)], panda({ games: [pandaRaw.mapGame(1, 1, "canceled", 930001), pandaRaw.mapGame(2, 2, "not_started", 930001)] })));
+    expect(resolution.status === "matched" && resolution.link.pandaScoreGameId).toBe("2" as never);
+  });
+
   test("los lados pueden ir invertidos entre proveedores", () => {
     const swapped = steam(1, { radiant_team: { team_name: "Synthetic Beta", team_id: 2 }, dire_team: { team_name: "Synthetic Alpha", team_id: 1 }, radiant_series_wins: 0, dire_series_wins: 1 });
     expect(only(resolve([swapped], panda({}))).status).toBe("matched");
@@ -129,6 +145,7 @@ describe("vínculo con PandaScore por evidencia estructural", () => {
     ["marcador de serie distinto", { radiant_series_wins: 0, dire_series_wins: 1 }, {}],
     ["serie ya decidida según Steam", { radiant_series_wins: 2, dire_series_wins: 0 }, {}],
     ["mapa en curso de PandaScore no es el que juega Steam", {}, { games: [{ id: 1, position: 1, status: "running", match_id: 930001 }] }],
+    ["dos mapas en curso a la vez", {}, { games: [pandaRaw.mapGame(1, 2, "running", 930001), pandaRaw.mapGame(2, 2, "running", 930001)] }],
     ["la serie ya terminó", {}, { status: "finished" }],
     ["la serie está cancelada", {}, { status: "canceled" }],
     ["horario programado muy anterior", {}, { scheduled_at: "2030-01-01T00:00:00Z" }],
@@ -157,11 +174,10 @@ describe("asociaciones ambiguas no se resuelven", () => {
   test("dos lobbies de Steam reclaman la misma serie: ambos quedan ambiguos y ninguno recibe sus estadísticas", () => {
     const output = resolve([steam(1), steam(2)], panda({}));
     for (const match of output.professional) {
-      expect(match.pandaScore.status).toBe("ambiguous");
-      if (match.pandaScore.status === "ambiguous" && match.pandaScore.reason === "multiple_lobbies") {
-        expect(match.pandaScore.link.candidates.map((candidate) => candidate.steamMatchId as string)).toEqual(["1", "2"]);
-        expect("steamMatchId" in match.pandaScore.link).toBe(false);
-      }
+      expect(match.pandaScore).toMatchObject({ status: "ambiguous", reason: "multiple_lobbies" });
+      const resolution = match.pandaScore as Extract<typeof match.pandaScore, { reason: "multiple_lobbies" }>;
+      expect(resolution.link.candidates.map((candidate) => candidate.steamMatchId as string)).toEqual(["1", "2"]);
+      expect("steamMatchId" in resolution.link).toBe(false);
     }
     expect(output.memory.every((entry) => entry.linkedSeriesId === undefined)).toBe(true);
   });

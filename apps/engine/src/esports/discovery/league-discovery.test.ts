@@ -255,9 +255,35 @@ describe("caídas de proveedores", () => {
       h.nowMs += MIN;
     }
     const gaps = attempts.slice(1).map((at, index) => at - attempts[index]!);
-    expect(gaps.slice(0, 2)).toEqual([30, 60]);
-    expect(gaps.slice(1).every((gap, index) => gap >= gaps[index]!)).toBe(true);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(60);
+    expect(gaps.slice(0, 4)).toEqual([10, 20, 40, 60]);
+    expect(Math.max(...gaps)).toBe(60);
+  });
+
+  test("OpenDota caído se reintenta cada hora como máximo, no cada 6 h ni cada minuto", async () => {
+    const h = new Harness(valveText(VALVE_BASE), DOWN);
+    h.set(OPENDOTA_LEAGUES_URL, DOWN);
+    h.set(VALVE_LEAGUES_URL, valveText(VALVE_BASE));
+    const discovery = h.discovery();
+    const attempts: number[] = [];
+    for (let minute = 0; minute <= 400; minute += 1) {
+      const before = h.count(OPENDOTA_LEAGUES_URL);
+      await discovery.refreshIfDue();
+      if (h.count(OPENDOTA_LEAGUES_URL) > before) attempts.push(minute);
+      h.nowMs += MIN;
+    }
+    expect(attempts.slice(1).map((at, index) => at - attempts[index]!).every((gap) => gap === 60)).toBe(true);
+  });
+
+  test("con Valve vencido las discrepancias no se cuentan: classify ya no las produce", async () => {
+    const h = new Harness(valveText(VALVE_BASE), odText([{ id: 101, tier: "professional" }, { id: 102, tier: "excluded" }, { id: 103, tier: "premium" }]));
+    const discovery = h.discovery({ valveMaxAgeMs: 2 * HOUR });
+    expect((await discovery.refreshIfDue()).discrepancies).toBe(2);
+    h.set(VALVE_LEAGUES_URL, DOWN);
+    h.nowMs += 7 * HOUR;
+    const report = await discovery.refreshIfDue();
+    expect(report.openDota).toBe("updated");
+    expect(report.discrepancies).toBe(0);
+    expect(discovery.classify(L(101)).basis).toBe("opendota_fallback");
   });
 
   test.each([

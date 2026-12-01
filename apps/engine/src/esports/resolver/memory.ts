@@ -37,7 +37,8 @@ export function rosterOf(snapshot: LiveSnapshot): AccountId[] {
 }
 
 export function winsTotalOf(snapshot: LiveSnapshot): number | undefined {
-  return snapshot.seriesWins === undefined ? undefined : snapshot.seriesWins.radiant! + snapshot.seriesWins.dire!;
+  const wins = snapshot.seriesWins;
+  return wins?.radiant === undefined || wins.dire === undefined ? undefined : wins.radiant + wins.dire;
 }
 
 // Cuántos jugadores del plantel actual estaban en el anterior. Se admiten sustituciones.
