@@ -1,0 +1,28 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "7b0568bbdca74958e958f14c7d207308f0ffe3c1",
+  "diffSha256": "d0fea98978e74a2af39dd15eb2dd94a84806c604503967c675d754fdb1b8f354",
+  "rawOutput": {
+    "file": "docs/reviews/7b0568bb-claude-internal-correctness.raw.txt",
+    "sha256": "64213c6c08d7428ec7baafe0823bcd3dbc421e13555c1d2d2f24862522902d81"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "en `contradiction()`, si un `opponent.id` es inválido Y un `team_id` de `results` también es ilegible (no numérico), ambos producen `externalId() === undefined` y el `Set` de ids propios contiene `undefined`, por lo que ese marcador \"ajeno\" no dispara `inconsistent_reference`. En la práctica es inofensivo: `resultsOf()` exige que todas las entradas de `results` parseen con éxito o descarta el marcador entero (`complete`), así que la serie terminaría sin `results` en vez de ser rechazada — no hay fuga de un marcador falso, sólo una divergencia cosmética en qué código de rechazo se reporta, y requiere dos malformaciones simultáneas.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

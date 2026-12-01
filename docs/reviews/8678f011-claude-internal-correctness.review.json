@@ -1,0 +1,28 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "d4279cb6516380858d3bf1a0973112c4a1d338aa",
+  "reviewedHead": "8678f0115326bd5e485241cf3f2b94152f922442",
+  "diffSha256": "4a515b58a91b8dc43b539f9a14654cabc24171158aa8e95482effc40e95e1dff",
+  "rawOutput": {
+    "file": "docs/reviews/8678f011-claude-internal-correctness.raw.txt",
+    "sha256": "19a8de225f2c5d0055a082c5bae192b5d89e8a300066c7ed3b788372ba47f90c"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-276.md",
+      "summary": "la ficha afirma \"30 registros en `docs/reviews/`\", pero contando los archivos `*-openai*`, `*-claude-internal-correctness*` y `*-claude-internal-security*` asociados a los 16 SHA mencionados en el propio documento (9d08ade9 … 8678f011) hay 32 transcripciones (`.raw.txt`) y 32 `.review.json` equivalentes, no 30. El resto de la contabilidad (15 rondas, 14 rechazos de Codex, 1 rechazo de la pasada interna en la ronda sobre `c6dfd37a`) sí cuadra con la narrativa de \"Decisiones tomadas en la implementación\".",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

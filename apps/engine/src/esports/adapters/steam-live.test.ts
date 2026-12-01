@@ -214,9 +214,10 @@ describe("respuesta inservible", () => {
 describe("registro malformado: se rechaza con motivo y el resto se conserva", () => {
   test("partidas sin match_id válido, repetidas o que no son objeto", () => {
     const result = adapt(
-      `{"result":{"games":[7,{"match_id":0},{"match_id":-1},{"match_id":"x"},{"match_id":1.5},{"match_id":18446744073709551616},{"match_id":5,"stream_delay_s":1},{"match_id":5,"stream_delay_s":2}]}}`,
+      `{"result":{"games":[7,{"match_id":0},{"match_id":-1},{"match_id":"x"},{"match_id":1.5},{"match_id":18446744073709551616},{"match_id":5,"stream_delay_s":1},{"match_id":5,"stream_delay_s":2},{"match_id":6,"stream_delay_s":3}]}}`,
     );
-    expect(result.snapshots.map((game) => [game.steamMatchId as string, game.declaredStreamDelaySeconds])).toEqual([["5", 1]]);
+    // Un match_id repetido es una contradicción: ninguna de sus apariciones se acepta.
+    expect(result.snapshots.map((game) => [game.steamMatchId as string, game.declaredStreamDelaySeconds])).toEqual([["6", 3]]);
     expect(result.rejections.map((entry) => entry.code)).toEqual([
       "invalid_record",
       "invalid_id",
@@ -225,6 +226,7 @@ describe("registro malformado: se rechaza con motivo y el resto se conserva", ()
       "invalid_id",
       "invalid_id",
       "duplicate_id",
+      "duplicate_id",
     ]);
   });
 
@@ -232,6 +234,40 @@ describe("registro malformado: se rechaza con motivo y el resto se conserva", ()
     expect(adapt(`{"result":{"games":[{"match_id":18446744073709551001}]}}`).snapshots[0]?.steamMatchId as string).toBe(
       "18446744073709551001",
     );
+  });
+
+  test.each([
+    [1, 3],
+    [2, 5],
+  ] as const)("series_type %i es un mejor de %i con el marcador de serie de ambos lados", (type, bestOf) => {
+    const { game, rejections } = one({ league_id: 20208, series_type: type, radiant_series_wins: 1, dire_series_wins: 0 });
+    expect(rejections).toEqual([]);
+    expect([game.leagueId, game.bestOf, game.seriesWins]).toEqual([20208, bestOf, { radiant: 1, dire: 0 }] as never);
+  });
+
+  test("sin serie declarada (series_type 0) no hay mejor de N ni marcador, aunque la fuente traiga ceros", () => {
+    const { game, rejections } = one({ series_type: 0, radiant_series_wins: 0, dire_series_wins: 0 });
+    expect(rejections).toEqual([]);
+    expect(["bestOf" in game, "seriesWins" in game]).toEqual([false, false]);
+  });
+
+  test("con un solo lado del marcador se conserva el mejor de N y se omite el marcador", () => {
+    const { game, rejections } = one({ series_type: 1, radiant_series_wins: 1, dire_series_wins: undefined });
+    expect(rejections).toEqual([]);
+    expect([game.bestOf, "seriesWins" in game]).toEqual([3, false]);
+  });
+
+  test("league_id 0 es sin liga; uno inválido se rechaza y la partida queda sin liga", () => {
+    expect("leagueId" in one({ league_id: 0 }).game).toBe(false);
+    const invalid = one({ league_id: -5 });
+    expect("leagueId" in invalid.game).toBe(false);
+    expect(invalid.rejections).toEqual([{ code: "invalid_number", path: "$.result.games[0].league_id" }]);
+  });
+
+  test("un series_type desconocido se rechaza y la partida queda sin serie declarada", () => {
+    const { game, rejections } = one({ series_type: 3, radiant_series_wins: 1, dire_series_wins: 0 });
+    expect(rejections).toEqual([{ code: "invalid_number", path: "$.result.games[0].series_type" }]);
+    expect("bestOf" in game || "seriesWins" in game).toBe(false);
   });
 
   test("héroe 0 es ausencia; héroe inválido se rechaza", () => {

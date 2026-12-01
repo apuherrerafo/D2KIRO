@@ -108,6 +108,33 @@ export function timestamp(source: Raw, key: string, path: string, reject: Reject
   }
 }
 
+// Segundos Unix a UtcTimestamp. 0 significa "sin fecha" y se omite.
+export function unixTimestamp(source: Raw, key: string, path: string, reject: Reject): UtcTimestamp | undefined {
+  const value = source[key];
+  if (value === undefined || value === null || value === 0) return undefined;
+  const seconds = safeInteger(value, 1);
+  const date = seconds === undefined ? undefined : new Date(seconds * 1000);
+  if (date === undefined || Number.isNaN(date.getTime())) {
+    reject("invalid_number", `${path}.${key}`);
+    return undefined;
+  }
+  return utcTimestamp(date.toISOString().replace(".000Z", "Z"));
+}
+
+// Claves que aparecen más de una vez en una lista. Un identificador repetido es una contradicción de la fuente: ninguna de
+// sus apariciones se acepta (elegir "la primera" sería arbitrario) y lo que dependía de él queda sin clasificar.
+export function duplicatedKeys(items: readonly unknown[], read: (item: Raw) => string | undefined): Set<string> {
+  const seen = new Set<string>();
+  const duplicated = new Set<string>();
+  for (const item of items) {
+    const key = isRecord(item) ? read(item) : undefined;
+    if (key === undefined) continue;
+    if (seen.has(key)) duplicated.add(key);
+    seen.add(key);
+  }
+  return duplicated;
+}
+
 export interface Entry {
   readonly record: Raw;
   readonly path: string;

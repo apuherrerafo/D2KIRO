@@ -1,0 +1,17 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai-2",
+    "tool": "Codex collaborative reviewer",
+    "model": "GPT-5"
+  },
+  "reviewedBase": "8db92d51a770bd712d9eb8e0d1f6814be25eb1f8",
+  "reviewedHead": "08608496fa7b234dd495045b952f9bb916a047b3",
+  "diffSha256": "753c41c8da3db1790fc16d782035883b090e92c493a4def673b8a240b9c5337a",
+  "rawOutput": {
+    "file": "docs/reviews/08608496-openai-2-correctness.raw.txt",
+    "sha256": "03fc9f813ff6528b6d1893cc54132d2f1b0784a547174a2fb332b72963714e96"
+  },
+  "findings": [],
+  "verdict": "APROBADO"
+}

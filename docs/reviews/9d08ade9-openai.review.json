@@ -1,0 +1,34 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "9d08ade926b39c9e6f254f131be0591df3281311",
+  "diffSha256": "973fb05952446e44e4216706dd9c1dd6fc457142c2d7a7cba2e2459a0f6070ff",
+  "rawOutput": {
+    "file": "docs/reviews/9d08ade9-openai.raw.txt",
+    "sha256": "555e8af66254fbcb70a418edab593ba32ae75358fb5ab480d1029a5eb9c76b68"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/candidate.ts",
+      "summary": "elige arbitrariamente el primer juego PandaScore `running` y, si no existe, cualquier juego no finalizado, incluyendo uno cancelado; ante dos juegos activos/duplicados o un juego cancelado puede emitir un `pandaScoreGameId` incorrecto y vincular estadísticas al mapa equivocado. Debe exigir exactamente un candidato de mapa coherente y rechazar estados cancelados, duplicados o ambiguos.",
+      "disposition": "fixed",
+      "fixedIn": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "se modifica fuera del `write_scope` declarado por TSK-276 (`apps/engine/src/esports/**`); requiere justificar o separar este cambio de trazabilidad.",
+      "disposition": "fixed",
+      "fixedIn": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

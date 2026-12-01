@@ -94,7 +94,7 @@ describe("reglas", () => {
   });
 
   test("oponente que no es equipo o sin identidad no confirma equipo", () => {
-    const { series, rejections } = one({ opponents: [{ type: "Player", opponent: { id: 5 } }, { type: "Team", opponent: {} }] });
+    const { series, rejections } = one({ opponents: [{ type: "Player", opponent: { id: 5 } }, { type: "Team", opponent: {} }], results: [] });
     expect("teams" in series).toBe(false);
     expect(rejections.map((entry) => entry.code)).toEqual(["unsupported_opponent"]);
   });
@@ -144,18 +144,19 @@ describe("entrada malformada", () => {
     expect(adaptPandaScoreTournaments(text, AT)).toEqual({ acquiredAt: AT, tournaments: [], rejections: [{ code, path: "$" }] });
   });
 
-  test("registros sin id, repetidos o no objeto se rechazan y el resto se conserva", () => {
-    const result = matches(raw.list(null, raw.match({ id: 0 }), raw.match(), raw.match()));
-    expect(result.series).toHaveLength(1);
-    expect(result.games).toHaveLength(3);
-    expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_record", "invalid_id", "duplicate_id"]);
+  test("registros sin id o no objeto se rechazan; un id repetido se descarta entero y el resto se conserva", () => {
+    const result = matches(raw.list(null, raw.match({ id: 0 }), raw.match(), raw.match(), raw.match({ id: 930555, games: [] })));
+    expect(result.series.map((series) => series.id as string)).toEqual(["930555"]);
+    expect(result.games).toEqual([]);
+    expect(result.rejections.map((entry) => entry.code)).toEqual(["invalid_record", "invalid_id", "duplicate_id", "duplicate_id"]);
   });
 
-  test("mapa repetido entre series se rechaza", () => {
-    const result = matches(raw.list(raw.match(), raw.match({ id: 930009 })));
-    expect(result.games).toHaveLength(3);
-    expect("gameIds" in result.series[1]!).toBe(false);
-    expect(result.rejections.map((entry) => entry.code)).toEqual(Array(3).fill("duplicate_id"));
+  test("un mapa repetido entre series se descarta en todas sus apariciones", () => {
+    const second = { id: 930009, games: [raw.mapGame(940001, 1, "finished", 930009), raw.mapGame(940002, 2, "running", 930009), raw.mapGame(940003, 3, "not_started", 930009)] };
+    const result = matches(raw.list(raw.match(), raw.match(second)));
+    expect(result.games).toEqual([]);
+    expect(result.series.every((series) => !("gameIds" in series))).toBe(true);
+    expect(result.rejections.map((entry) => entry.code)).toEqual(Array(6).fill("duplicate_id"));
   });
 
   test("torneo sin nombre se rechaza; campos inválidos se omiten", () => {

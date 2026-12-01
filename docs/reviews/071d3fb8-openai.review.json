@@ -1,0 +1,34 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+  "diffSha256": "85bf1af440128b5e5eee75adeeed7c6260fa370c16a4ea926269aae7b5df4cca",
+  "rawOutput": {
+    "file": "docs/reviews/071d3fb8-openai.raw.txt",
+    "sha256": "6432cf60a16e53b5ce90248604ab072ed769d0db0d77c962f8274c78dffa0d75"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/candidate.ts",
+      "summary": "`resultOf` toma el primer resultado para un equipo e ignora duplicados contradictorios. Un catálogo hostil con dos marcadores distintos para el mismo equipo puede aparentar igualdad de serie y producir un vínculo inferido incorrecto, incumpliendo que toda contradicción descarte.",
+      "disposition": "fixed",
+      "fixedIn": "f4e1ff07182b5d7e88ec26cf23ca91c9618c2a1e",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "apps/engine/src/esports/adapters/privacy-hygiene.test.ts",
+      "summary": "la barrera de importación sólo reconoce especificadores relativos; un import o reexport mediante alias TypeScript no sería detectado, aunque la prueba afirma cubrir cualquier módulo fuera de `esports`.",
+      "disposition": "fixed",
+      "fixedIn": "f4e1ff07182b5d7e88ec26cf23ca91c9618c2a1e",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

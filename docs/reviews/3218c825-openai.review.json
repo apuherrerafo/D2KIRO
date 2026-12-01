@@ -1,0 +1,26 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "3218c825532aca20633bceb05821e1060d39730a",
+  "diffSha256": "77390e29b9c22e7641e1dbe9984d2fe126ccd8758b76f558267c117191c6187b",
+  "rawOutput": {
+    "file": "docs/reviews/3218c825-openai.raw.txt",
+    "sha256": "7ab0d13e3e6af043120f5db586a5aa61ec593583667094029722031e5a743d64"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/resolve.ts",
+      "summary": "las partidas amateur se excluyen antes de formar `contenders`; por tanto, un lobby amateur con los mismos equipos, marcador y serie que un lobby profesional no disputa la serie y éste puede quedar vinculado. Debe participar transitoriamente en la detección de ambigüedad, sin conservar ni publicar sus datos.",
+      "disposition": "fixed",
+      "fixedIn": "0118ac770ab896a9a0ab8e81d8fba267ec560307",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

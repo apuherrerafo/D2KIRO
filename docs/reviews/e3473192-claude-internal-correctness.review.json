@@ -1,0 +1,37 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "e347319207e4950e4feff624b3b7fc019efd648c",
+  "diffSha256": "17ba378b8c981377e6302e916457305daa7297394c589d968b650f86511be01d",
+  "rawOutput": {
+    "file": "docs/reviews/e3473192-claude-internal-correctness.raw.txt",
+    "sha256": "73593d9ea8cb968680e9a6e70bee8fc9ee1a7bce90f146d833d8c547c1617c03"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/discovery/league-discovery.ts",
+      "summary": "la conversión `new Date(nowMs).toISOString().replace(...)` se repite idéntica en `#refreshValve` y `#refreshOpenDota`; cosmético, ya aceptado como BAJA en una ronda anterior.",
+      "disposition": "fixed",
+      "fixedIn": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/privacy-hygiene.test.ts",
+      "summary": "el patrón de higiene pasó de `/new Date\\(/` a `/new Date\\(\\)/` para permitir `new Date(seconds*1000)` en `unixTimestamp`; es la relajación mínima necesaria y deliberada, pero reduce algo la red de seguridad estática contra un futuro `new Date(valorNoInyectado)` con argumento.",
+      "disposition": "fixed",
+      "fixedIn": "f4e1ff07182b5d7e88ec26cf23ca91c9618c2a1e",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

@@ -1,0 +1,10 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: 018a0e14547944c62e9b8feec40c6419755c70c2  
+Rutas revisadas: `apps/engine/src/esports/{adapters,contracts,discovery,resolver}/`, `docs/agents/{journal.md,tasks/TSK-276.md}`.
+
+1. ALTA — apps/engine/src/esports/discovery/league-discovery.ts: Valve y OpenDota se refrescan en paralelo; al detectar `newProfessional`, Valve consulta el catálogo OpenDota anterior, por lo que si OpenDota incorpora en esa misma corrida la clasificación opuesta, se anuncia erróneamente una liga como profesional aunque el estado final sea pendiente.
+2. ALTA — apps/engine/src/esports/resolver/resolve.ts: la memoria vencida se usa para resolver antes de que `nextMemory()` la descarte; tras más de seis horas sin lecturas, una partida nueva con liga, nombres, plantel y marcador coincidentes puede heredar una serie antigua y vincular estadísticas incorrectas.
+
+NOT_TESTED: no pude ejecutar `bun test src/esports`, `tsc`, mutaciones ni la validación real declarados; esta revisión es estática sobre el diff proporcionado.
+
+RECHAZADO

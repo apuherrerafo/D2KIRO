@@ -1,0 +1,10 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: 071d3fb8b18cbbb493aa73a14f678a5e59529a23  
+Rutas revisadas: `apps/engine/src/esports/adapters/`, `contracts/`, `discovery/`, `resolver/`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`.
+
+1. ALTA — apps/engine/src/esports/resolver/candidate.ts: `resultOf` toma el primer resultado para un equipo e ignora duplicados contradictorios. Un catálogo hostil con dos marcadores distintos para el mismo equipo puede aparentar igualdad de serie y producir un vínculo inferido incorrecto, incumpliendo que toda contradicción descarte.
+2. MEDIA — apps/engine/src/esports/adapters/privacy-hygiene.test.ts: la barrera de importación sólo reconoce especificadores relativos; un import o reexport mediante alias TypeScript no sería detectado, aunque la prueba afirma cubrir cualquier módulo fuera de `esports`.
+
+NOT_TESTED: no ejecuté la suite ni la comprobación de tipos; revisión estática del diff y código entregado.
+
+RECHAZADO

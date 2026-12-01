@@ -1,0 +1,45 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "2fcb0ea8fc7c311eac08ff04ecbafb42d53adb74",
+  "diffSha256": "c3305f20eee0138f7f33952bd2bc07e319e61f7520abe1b6cfc9ab171e96dd79",
+  "rawOutput": {
+    "file": "docs/reviews/2fcb0ea8-claude-internal-correctness.raw.txt",
+    "sha256": "eaffa727121a65242801fb26f96ad448a6849aa28f89a0c447b107df907f055d"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "`hasConflictingResults` rechaza la serie ante **cualquier** `team_id` repetido en `results`, no sólo cuando los marcadores difieren (el comentario de la línea 215 habla de \"contradicción\"). Es coherente con la política general de \"identificador repetido se descarta\", pero el comentario sugiere una condición más estrecha que la implementada; vale aclarar el comentario o dejar constancia de que es deliberado.",
+      "disposition": "fixed",
+      "fixedIn": "c6dfd37a89c97fe449b8fdb25809b028843d0aed",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "`repeatedGames` se calcula sobre **todos** los `match.games` del texto crudo, incluidos los de una serie que luego se descarta entera por `hasConflictingResults`. Un `game.id` de esa serie descartada que coincidiera por azar con el de un mapa de otra serie válida haría que ese mapa válido también se rechace como `duplicate_id`. Es un escenario improbable con ids reales de PandaScore, pero es una contaminación cruzada entre series que no participan realmente del mismo conflicto.",
+      "disposition": "fixed",
+      "fixedIn": "c6dfd37a89c97fe449b8fdb25809b028843d0aed",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/discovery/league-discovery.ts",
+      "summary": "con la política de \"descarta entero\", un glitch transitorio de un solo ciclo que duplique un `league_id` en el catálogo de Valve hace que esa liga desaparezca del mapa `valve` en ese refresco (pasa a `unknown_league`/pendiente) y, si el glitch se resuelve en el siguiente ciclo, se reanuncia como `newProfessional` aunque ya era conocida. Es consecuencia aceptada del diseño (y preferible a \"gana el primero\"), pero conviene que quede documentado como comportamiento esperado, no como bug latente.",
+      "disposition": "fixed",
+      "fixedIn": "c6dfd37a89c97fe449b8fdb25809b028843d0aed",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

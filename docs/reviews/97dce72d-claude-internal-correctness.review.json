@@ -1,0 +1,42 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+  "diffSha256": "a4c1f09f848c57660b76ef521562330144c76fc37a846f024328663782226dca",
+  "rawOutput": {
+    "file": "docs/reviews/97dce72d-claude-internal-correctness.raw.txt",
+    "sha256": "ee664dd37146dda8edce18ee957b1df0911ba76711f4d691b5a4c86300695329"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "discovery/league-discovery.ts",
+      "summary": "`newProfessional` se calcula comparando sólo el tier de Valve contra el catálogo anterior, sin mirar si hay discrepancia con OpenDota. Una liga puede aparecer en `newProfessional` en el mismo refresco en que `classify()` la devuelve `pending/discrepancy`. No hay prueba que combine ambos escenarios; si este reporte se conecta a notificaciones en R06-E, generaría una alerta de \"nueva liga profesional\" para algo que en realidad queda pendiente.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    },
+    {
+      "severity": "BAJA",
+      "file": "adapters/privacy-hygiene.test.ts",
+      "summary": "el patrón prohibido pasó de `new Date\\(` a `new Date\\(\\)` para permitir el `new Date(epochMs)` legítimo de `unixTimestamp` en `values.ts`. Es el cambio correcto para destrabar el adaptador, pero ahora cualquier `new Date(x)` con argumento no queda vigilado por esta prueba de higiene (antes sí).",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    },
+    {
+      "severity": "BAJA",
+      "file": "discovery/league-discovery.ts",
+      "summary": "la conversión de `nowMs()` a `UtcTimestamp` está duplicada literalmente en `#refreshValve` y `#refreshOpenDota`; sin impacto funcional, sólo repetición en un módulo por lo demás muy cuidado.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

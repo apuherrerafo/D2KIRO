@@ -39,6 +39,7 @@ import { createProtocolSessionRoutes } from "./routes/protocol-sessions";
 import { createSimulatorSessionRoutes } from "./routes/simulator-sessions";
 import { createTelemetryRoutes } from "./routes/telemetry";
 import { createTeamGroupRoutes } from "./routes/team-groups";
+import { createEsportsLiveRoutes } from "./routes/esports-live";
 import { ProtocolSessionStore } from "./protocol-session";
 import { withHeroPoolOverride } from "./hero-pool-override";
 import { SessionStore, buildServerMessage, type ClientMessage } from "./session";
@@ -183,6 +184,7 @@ export function createApp<TSchema extends Record<string, unknown>>(deps: AppDeps
   const heroPoolRoutes = createHeroPoolRoutes({ db: deps.db, openDotaClient: deps.openDotaClient });
   const accountRoutes = createAccountRoutes(deps.db);
   const teamGroupRoutes = createTeamGroupRoutes({ db: deps.db });
+  const esportsLiveRoutes = createEsportsLiveRoutes(deps.db);
   const simulatorRoutes = createSimulatorSessionRoutes({ db: deps.db });
   const metaRoutes = createMetaRoutes({ db: deps.db, openDotaClient: deps.openDotaClient, heroPositions: deps.heroPositions, metaSyncPolicy: deps.metaSyncPolicy });
   const draftPathsRoutes = createDraftPathsRoutes({
@@ -421,6 +423,15 @@ export function createApp<TSchema extends Record<string, unknown>>(deps: AppDeps
   }
 
   async function routeApiRequest(request: Request, url: URL): Promise<Response> {
+    if (request.method === "GET" && url.pathname === "/api/esports/live") {
+      const auth = requireHttpAccount(request);
+      return auth.ok ? esportsLiveRoutes.list() : auth.response;
+    }
+    const esportsMatch = /^\/api\/esports\/live\/([^/]+)$/.exec(url.pathname);
+    if (request.method === "GET" && esportsMatch) {
+      const auth = requireHttpAccount(request);
+      return auth.ok ? esportsLiveRoutes.match(esportsMatch[1]!) : auth.response;
+    }
     if (request.method === "GET" && url.pathname === "/api/health") {
       return Response.json({ ...getHealthStatus(sessionStore.size), authMode: deps.internalAuthSecret ? "multi_tenant" : "single_tenant_local" });
     }

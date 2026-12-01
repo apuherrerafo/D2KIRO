@@ -1,0 +1,25 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "7b0568bbdca74958e958f14c7d207308f0ffe3c1",
+  "diffSha256": "d0fea98978e74a2af39dd15eb2dd94a84806c604503967c675d754fdb1b8f354",
+  "rawOutput": {
+    "file": "docs/reviews/7b0568bb-openai.raw.txt",
+    "sha256": "245028011f0f40f0074f9902a0b3d74abe8674a5120df2f5653726d1e28fcef5"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "apps/engine/src/esports/adapters/privacy-hygiene.test.ts",
+      "summary": "la barrera sólo descarta alias de `tsconfig` y especificadores que contengan literalmente `esports`; un alias mediante `package.json#imports` o un paquete interno con otro nombre puede resolver hacia `src/esports` sin que ninguna de las dos pruebas lo detecte.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

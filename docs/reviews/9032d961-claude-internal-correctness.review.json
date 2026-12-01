@@ -1,0 +1,29 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "9032d9612a84bc2a622ffd60cd4762ebfb5e6811",
+  "diffSha256": "94fe51f7311b38f3fd18bb8451630d5ccbcc7d1f13d31d70dff215fa200c7cbf",
+  "rawOutput": {
+    "file": "docs/reviews/9032d961-claude-internal-correctness.raw.txt",
+    "sha256": "b900d390645eec64435b00832b8e6fb266fc6f4b43e23bdfa92044d4ef5427eb"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "`rawText` se sigue parseando dos veces (una vez para calcular `repeatedSeries`/`repeatedGames`, otra dentro de `eachEntity`). Es la misma BAJA ya aceptada en rondas anteriores (parseo determinista, sin efecto observable); no es un hallazgo nuevo.",
+      "disposition": "fixed",
+      "fixedIn": "a064c29f3ce2ab7610d5c5fc022976b1e85607c6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

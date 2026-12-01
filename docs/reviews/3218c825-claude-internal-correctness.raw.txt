@@ -1,0 +1,24 @@
+## Revisión interna — ronda décima (TSK-276)
+
+Nota de transparencia: esta revisión la realiza un modelo Claude sin independencia real del autor (comparte arquitectura/entrenamiento con quien escribió el código). Es una revisión interna, no un tercero independiente.
+
+**HEAD revisado:** `3218c825532aca20633bceb05821e1060d39730a`
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+**Archivos mirados:** `apps/engine/src/esports/adapters/{pandascore.ts,pandascore.test.ts,steam-live.ts,steam-live.test.ts,values.ts,opendota-leagues.ts,valve-leagues.ts,privacy-hygiene.test.ts,rejection.ts,index.ts}`, `apps/engine/src/esports/contracts/{league.ts,live-snapshot.ts,index.ts}`, `apps/engine/src/esports/discovery/*`, `apps/engine/src/esports/resolver/*` (`candidate.ts`, `memory.ts`, `memory.test.ts`, `names.ts`, `resolve.ts`, `resolve.test.ts`, `hygiene.test.ts`, `index.ts`), `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`. También confirmé por grep que `apps/web` no importa ningún tipo de `esports` (sin espejos que revisar) y que `tsconfig.json` de `apps/engine` no tiene `paths/baseUrl/rootDirs`.
+
+### Verificación de los dos hallazgos de la ronda anterior
+
+1. **Continuidad por marcador de cada equipo** (`resolver/memory.ts:1854-1861`, `followsScore`): ahora compara por nombre normalizado de equipo (no por total), exige que el delta de cada equipo sea 0 o 1 y que la suma de deltas sea ≤1 (nunca ambos avanzan, nunca retrocede). El intercambio de lados se tolera porque la clave es el nombre, no el lado. Confirmado con `resolve.test.ts:2289-2298` ("un 0-1 no continúa a un 1-0 aunque el total coincida") y la batería dedicada en `memory.test.ts:1717-1741`.
+2. **Mapas sólo de series aceptadas** (`adapters/pandascore.ts:166-196`): `repeatedGames` ahora se calcula únicamente sobre `games` de series que pasan el predicado `accepted` (id válido, no repetido, sin contradicción interna) — mismo criterio exacto que usa el bucle principal para aceptar una serie. Confirmado con `resolve.test.ts:2166-2182` ("series descartadas no contaminan a otras"), donde un mapa de una serie rechazada con el mismo id que uno de una serie válida ya no invalida a la válida.
+
+Repasé también los flujos de equipos con contradicciones (`contradictionPath`), clasificación (`classify.ts`), descubrimiento (`league-discovery.ts`) y cliente HTTP acotado (`fetch.ts`); no encontré regresiones introducidas por este cambio ni discrepancias entre el predicado `accepted()` y la lógica real del bucle de construcción.
+
+### Hallazgos
+
+1. BAJA — apps/engine/src/esports/adapters/pandascore.ts: `rawText` se parsea dos veces (una en `adaptPandaScoreMatches` para precalcular `accepted`/`repeatedGames`, otra dentro de `eachEntity`); es consistente hoy porque `parseRawJson` es puro y determinista sobre el mismo texto, pero es una duplicación de fuente de verdad que alguien podría romper al tocar sólo uno de los dos sitios en el futuro.
+
+No encontré hallazgos BLOQUEANTE, ALTA ni MEDIA en este diff.
+
+### Veredicto
+
+**APROBADO CON OBSERVACIONES** (una BAJA, no bloqueante).

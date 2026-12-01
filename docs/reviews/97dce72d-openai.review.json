@@ -1,0 +1,26 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+  "diffSha256": "a4c1f09f848c57660b76ef521562330144c76fc37a846f024328663782226dca",
+  "rawOutput": {
+    "file": "docs/reviews/97dce72d-openai.raw.txt",
+    "sha256": "bd56d1e6b4defdcd5f2913b97fdd01a3f8085612d846d3bdc124c3dcea53d3a3"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/memory.ts",
+      "summary": "`rosterOverlap` cuenta ocurrencias, no cuentas distintas; con planteles parcialmente ocultos, cuatro repeticiones del mismo `AccountId` actual frente a una predecesora de cuatro cuentas conocidas producen solapamiento 4/4 y heredan una serie ya vinculada, aunque sólo haya un jugador real en común. Esto puede crear un vínculo falso y asociar estadísticas de una partida errónea; hay que deduplicar por `equals` antes de medir el solapamiento y añadir la prueba hostil.",
+      "disposition": "fixed",
+      "fixedIn": "018a0e14547944c62e9b8feec40c6419755c70c2",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

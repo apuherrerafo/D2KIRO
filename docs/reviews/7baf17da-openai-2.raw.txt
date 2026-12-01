@@ -1,0 +1,23 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: 7baf17dab3f97936e4bae56a6b75841d6644040e  
+Rutas revisadas:  
+apps/engine/src/esports/adapters/pandascore.ts  
+apps/engine/src/esports/adapters/steam-live.ts  
+apps/engine/src/esports/adapters/valve-leagues.ts  
+apps/engine/src/esports/adapters/opendota-leagues.ts  
+apps/engine/src/esports/adapters/values.ts  
+apps/engine/src/esports/discovery/classify.ts  
+apps/engine/src/esports/discovery/fetch.ts  
+apps/engine/src/esports/discovery/league-discovery.ts  
+apps/engine/src/esports/resolver/candidate.ts  
+apps/engine/src/esports/resolver/memory.ts  
+apps/engine/src/esports/resolver/resolve.ts  
+apps/engine/src/esports/resolver/resolve.test.ts  
+apps/engine/src/esports/resolver/memory.test.ts  
+apps/engine/src/esports/discovery/league-discovery.test.ts  
+
+1. ALTA — apps/engine/src/esports/adapters/pandascore.ts: `contradiction()` detecta IDs duplicados en resultados, pero no rechaza un resultado cuyo `team_id` no pertenece a los dos oponentes; el resolver puede usar los marcadores de Alpha/Beta como coincidencia estructural e ignorar un tercer equipo contradictorio. Debe rechazarse la serie completa o verificarse que cada resultado refiera exactamente a uno de sus oponentes.
+
+NOT_TESTED: no pude ejecutar `bun test src/esports` ni `tsc`; el entorno rechazó los comandos de lectura/ejecución. La revisión se realizó sobre el diff proporcionado.
+
+RECHAZADO
