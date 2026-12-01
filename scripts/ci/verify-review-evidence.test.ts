@@ -508,22 +508,22 @@ const promptSha = (id: "security" | "correctness") => sha256(normalizeRaw(PROMPT
 const internal = (repo: Repo, base: string, code: string, id: "security" | "correctness", extra: Record<string, unknown> = {}) =>
   repo.evidence({ provider: "claude-internal", base, reviewedHead: code, name: `claude-internal-${id}`, reviewerExtra: { promptId: id, promptSha256: promptSha(id), isolation: "fresh-context", ...extra } });
 
-describe("política híbrida (INTERNA vs independiente)", () => {
-  test("cambio estándar: 2 pasadas internas con prompts distintos pasan, marcadas como SOLO internas", () => {
+describe("política Codex/OpenAI para cambios estándar", () => {
+  test("cambio estándar: una revisión OpenAI válida pasa", () => {
     const { repo, base, code } = scenario();
-    const head = repo.commit({ ...internal(repo, base, code, "security"), ...internal(repo, base, code, "correctness") }, "evidencia interna");
+    const head = repo.commit(repo.evidence({ provider: "openai", base, reviewedHead: code }), "evidencia OpenAI");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
     expect(verdict.problems).toEqual([]);
     expect(verdict.ok).toBe(true);
-    expect(verdict.internalOnly).toBe(true);
+    expect(verdict.internalOnly).toBe(false);
   });
 
-  test("una sola pasada interna no alcanza", () => {
+  test("cambio estándar: dos pasadas internas ya no sustituyen la revisión OpenAI", () => {
     const { repo, base, code } = scenario();
-    const head = repo.commit(internal(repo, base, code, "security"), "una pasada");
+    const head = repo.commit({ ...internal(repo, base, code, "security"), ...internal(repo, base, code, "correctness") }, "evidencia interna");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
     expect(verdict.ok).toBe(false);
-    expect(verdict.problems.join(" ")).toContain("pasadas INTERNAS");
+    expect(verdict.problems.join(" ")).toContain("Codex/OpenAI");
   });
 
   test("dos pasadas con el MISMO prompt no cuentan como dos", () => {
@@ -558,11 +558,12 @@ describe("política híbrida (INTERNA vs independiente)", () => {
     expect(verdict.problems.join(" ")).toContain("proveedor desconocido");
   });
 
-  test("anthropic + claude-internal son la MISMA familia: no suman independencia", () => {
+  test("cambio estándar: otra familia no sustituye OpenAI", () => {
     const { repo, base, code } = scenario();
     const head = repo.commit({ ...repo.evidence({ provider: "anthropic", base, reviewedHead: code }), ...internal(repo, base, code, "security") }, "misma familia");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
     expect(verdict.ok).toBe(false);
+    expect(verdict.problems.join(" ")).toContain("Codex/OpenAI");
   });
 
   test("CRÍTICO (CI): dos pasadas internas NO bastan, exige revisor externo", () => {
@@ -608,12 +609,13 @@ describe("review-policy (puro)", () => {
     expect(criticalMatches(["scripts/ci-other/x.ts"], policy)).toEqual([]);
   });
 
-  test("checkCoverage: crítico exige externo + otra pasada; estándar acepta 2 familias o 2 pasadas", () => {
+  test("checkCoverage: crítico exige externo + otra pasada; estándar exige OpenAI", () => {
     const policy = parsePolicy(POLICY_TEXT)!;
     expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, true, policy).problems.length).toBeGreaterThan(0);
     expect(checkCoverage({ providers: ["human:alice", "claude-internal"], internalPromptIds: ["security"] }, true, policy).problems).toEqual([]);
-    expect(checkCoverage({ providers: ["openai", "anthropic"], internalPromptIds: [] }, false, policy).problems).toEqual([]);
-    expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, false, policy).internalOnly).toBe(true);
+    expect(checkCoverage({ providers: ["openai"], internalPromptIds: [] }, false, policy).problems).toEqual([]);
+    expect(checkCoverage({ providers: ["google", "anthropic"], internalPromptIds: [] }, false, policy).problems.join(" ")).toContain("Codex/OpenAI");
+    expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, false, policy).internalOnly).toBe(false);
   });
 });
 
