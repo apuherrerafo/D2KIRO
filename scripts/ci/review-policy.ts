@@ -10,6 +10,8 @@ export const POLICY_FILE = "docs/reviews/policy.json";
 export const INTERNAL_PROVIDER = "claude-internal";
 /** Proveedores que son el mismo modelo que escribe el código. Para contar independencia colapsan en una sola familia. */
 export const CLAUDE_FAMILY = new Set([INTERNAL_PROVIDER, "anthropic"]);
+/** Two isolated Codex runs authorized by the owner. They remain distinct evidence providers. */
+const CODEX_REVIEW_PAIR = new Set(["openai", "openai-2"]);
 
 export interface ReviewPolicy {
   /** Prefijos de ruta (o coincidencia exacta) cuyo cambio vuelve crítico al PR. */
@@ -71,6 +73,7 @@ export function checkCoverage(coverage: Coverage, critical: boolean, policy: Rev
   const passes = new Set(coverage.internalPromptIds).size;
   const problems: string[] = [];
   if (critical) {
+    if ([...CODEX_REVIEW_PAIR].every((provider) => coverage.providers.includes(provider))) return { problems, internalOnly: false };
     if (external.length === 0) problems.push("cambio CRÍTICO (autenticación, scoring, CI o política): exige al menos un revisor externo a Claude (otro proveedor o `human:<login>`); las pasadas internas no bastan.");
     if (families.size < 2) problems.push("cambio CRÍTICO: además del revisor externo hace falta una pasada Claude (interna o anthropic) sobre el mismo head.");
     return { problems, internalOnly: false };

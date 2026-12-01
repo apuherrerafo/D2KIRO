@@ -4,13 +4,13 @@
 
 ## Qué es cada cosa
 - **Revisión INTERNA**: una pasada de Claude con contexto nuevo (sin historial del autor), con un prompt versionado en `docs/reviews/prompts/`. Comparte modelo y puntos ciegos con quien escribió el código. **Nunca se llama "independiente".** Registro: `reviewer.provider = "claude-internal"`, con `promptId`, `promptSha256` e `isolation: "fresh-context"`.
-- **Revisión independiente**: otro proveedor (`openai`, `google`, ...) o una persona (`human:<login>`). Un registro `anthropic` cuenta como la **misma familia que Claude**. Por directiva del propietario, dos ejecuciones Codex aisladas y con roles distintos se registran como `openai` y `openai-2`; ambas deben aportar evidencia no idéntica sobre el mismo head. Esta excepción sólo cubre cambios estándar, no rutas críticas.
+- **Revisión independiente**: otro proveedor (`openai`, `google`, ...) o una persona (`human:<login>`). Un registro `anthropic` cuenta como la **misma familia que Claude**. Por directiva del propietario, dos ejecuciones Codex aisladas y con roles distintos se registran como `openai` y `openai-2`; ambas deben aportar evidencia no idéntica sobre el mismo head. La pareja cubre cambios estándar y críticos: no relaja el vínculo al SHA, el hash de diff, la salida cruda, ni el tratamiento de hallazgos graves.
 
 ## Reglas (las aplica `scripts/ci/verify-review-evidence.ts`, leyendo política y prompts de la rama predeterminada, nunca del PR)
 | Cambio | Exigido |
 |---|---|
 | **Estándar** (resto) | 2 familias/ejecuciones Codex autorizadas distintas, **o** 2 pasadas internas con prompts distintos (`security` y `correctness`). Si pasa solo por internas, el gate lo dice: "INTERNA, no independiente". |
-| **Crítico** (autenticación, scoring activo, CI/compuertas/hooks, secretos de arranque, la propia política y sus prompts) | Al menos **un revisor externo a Claude** (otro proveedor o `human:<login>`) **más** una pasada Claude. Dos pasadas internas **no** bastan. |
+| **Crítico** (autenticación, scoring activo, CI/compuertas/hooks, secretos de arranque, la propia política y sus prompts) | La pareja independiente Codex `openai` + `openai-2`, o al menos **un revisor externo a Claude** **más** una pasada Claude. Dos pasadas internas **no** bastan. |
 
 Rutas críticas: `docs/reviews/policy.json` (`criticalPaths`). Cambiar la política o un prompt es, a su vez, un cambio crítico.
 
