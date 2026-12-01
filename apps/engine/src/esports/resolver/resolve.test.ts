@@ -225,6 +225,14 @@ describe("equipos que se contradicen", () => {
 });
 
 describe("series descartadas no contaminan a otras", () => {
+  test("una serie rechazada por id repetido o inválido tampoco aporta sus mapas al conteo de duplicados", () => {
+    const survivor = { id: 930009, games: [pandaRaw.mapGame(940001, 1, "running", 930009)] };
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(), pandaRaw.match(), pandaRaw.match({ id: 0 }), pandaRaw.match(survivor)), AT);
+    expect(series.map((entry) => entry.id as string)).toEqual(["930009"]);
+    expect(games.map((game) => game.id as string)).toEqual(["940001"]);
+    expect(rejections.map((entry) => entry.code)).toEqual(["duplicate_id", "duplicate_id", "invalid_id"]);
+  });
+
   test("un mapa de una serie rechazada con el mismo id que el de una serie válida no invalida a la válida", () => {
     const rejected = { id: 930888, opponents: [pandaRaw.opponent(920001, "Synthetic Alpha"), pandaRaw.opponent(920001, "Synthetic Beta")], games: [pandaRaw.mapGame(940002, 2, "running", 930888)] };
     const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(), pandaRaw.match(rejected)), AT);
@@ -337,6 +345,17 @@ describe("continuidad entre mapas y remakes", () => {
     const stale = resolve([map2()], panda(lagging), linkedMemory(), NOW + MEMORY_TTL_MS + 1);
     expect(only(stale).status).toBe("unlinked");
     expect(only(resolve([map2()], panda(lagging), linkedMemory(), NOW + MEMORY_TTL_MS - 1)).status).toBe("matched");
+  });
+
+  test("un 0-1 no continúa a un 1-0 aunque el total coincida: sin marcador de PandaScore no se hereda", () => {
+    const noResults = { results: [], games: [pandaRaw.mapGame(940002, 2, "running", 930001)] };
+    const alphaAhead = steam(1, { radiant_series_wins: 1, dire_series_wins: 0 });
+    const first = resolve([alphaAhead], panda({ results: [{ team_id: 920001, score: 1 }, { team_id: 920002, score: 0 }] }));
+    expect(only(first).status).toBe("matched");
+    const betaAhead = steam(2, { radiant_series_wins: 0, dire_series_wins: 1 });
+    expect(only(resolve([betaAhead], panda(noResults), first.memory)).status).toBe("unlinked");
+    const remake = steam(3, { radiant_series_wins: 1, dire_series_wins: 0 });
+    expect(only(resolve([remake], panda(noResults), first.memory)).status).toBe("matched");
   });
 
   test("la memoria olvida lo que no vuelve a aparecer", () => {

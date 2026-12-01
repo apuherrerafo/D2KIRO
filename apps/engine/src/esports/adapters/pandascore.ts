@@ -214,8 +214,16 @@ export function adaptPandaScoreMatches(rawText: string, acquiredAt: UtcTimestamp
   };
   // Un mapa repetido en cualquier serie es una contradicción: ninguna de sus apariciones se acepta. Las series que se
   // rechazan enteras no cuentan: sus mapas no existen y no pueden contaminar a otra serie.
+  // Sólo cuentan los mapas de series que SÍ se aceptan: id válido y no repetido, y sin contradicciones internas.
   const everyMatch = parseRawJson(rawText);
-  const allGames = everyMatch.ok && Array.isArray(everyMatch.value) ? everyMatch.value.flatMap((match) => (isRecord(match) && contradictionPath(match, "$") === undefined && Array.isArray(match.games) ? match.games : [])) : [];
+  const matchList = everyMatch.ok && Array.isArray(everyMatch.value) ? everyMatch.value : [];
+  const repeatedSeries = duplicatedKeys(matchList, (match) => externalId(match.id));
+  const accepted = (match: unknown): match is Raw => {
+    if (!isRecord(match)) return false;
+    const id = externalId(match.id);
+    return id !== undefined && !repeatedSeries.has(id) && contradictionPath(match, "$") === undefined;
+  };
+  const allGames = matchList.flatMap((match) => (accepted(match) && Array.isArray(match.games) ? match.games : []));
   const repeatedGames = duplicatedKeys(allGames, (record) => externalId(record.id));
   eachEntity(rawText, reject, (record, id, path) => {
     // Dos marcadores para un mismo equipo: el proveedor se contradice y la serie entera se rechaza (no se vuelve "sin

@@ -9,7 +9,8 @@ export interface TrackedMatch {
   readonly leagueId: LeagueId;
   readonly teamKey: string;
   readonly roster: readonly AccountId[];
-  readonly winsTotal?: number;
+  // Victorias de serie POR EQUIPO (nombre normalizado): un 1-0 y un 0-1 suman igual pero no son la misma serie.
+  readonly teamWins?: Readonly<Record<string, number>>;
   readonly bestOf?: 3 | 5;
   readonly linkedSeriesId?: PandaScoreId;
   readonly lastSeenMs: number;
@@ -48,9 +49,22 @@ export function rosterOf(snapshot: LiveSnapshot): AccountId[] {
   return distinctAccounts(roster);
 }
 
-export function winsTotalOf(snapshot: LiveSnapshot): number | undefined {
+// Victorias de serie por equipo, independientes del lado en que juegue cada uno. undefined sin marcador o sin nombres.
+export function teamWinsOf(snapshot: LiveSnapshot): Readonly<Record<string, number>> | undefined {
   const wins = snapshot.seriesWins;
-  return wins?.radiant === undefined || wins.dire === undefined ? undefined : wins.radiant + wins.dire;
+  const radiant = normalizeTeamName(snapshot.teams?.radiant?.name);
+  const dire = normalizeTeamName(snapshot.teams?.dire?.name);
+  if (wins?.radiant === undefined || wins.dire === undefined || radiant === undefined || dire === undefined || radiant === dire) return undefined;
+  return { [radiant]: wins.radiant, [dire]: wins.dire };
+}
+
+// El marcador de la partida actual sigue al de la predecesora: igual (remake) o un mapa más para UN equipo (siguiente
+// mapa). Cualquier otra diferencia, incluido el mismo total con otro equipo por delante, no es continuidad.
+function followsScore(previous: Readonly<Record<string, number>>, current: Readonly<Record<string, number>>): boolean {
+  const teams = Object.keys(current);
+  if (teams.length !== 2 || teams.some((team) => previous[team] === undefined)) return false;
+  const deltas = teams.map((team) => current[team]! - previous[team]!);
+  return deltas.every((delta) => delta === 0 || delta === 1) && deltas[0]! + deltas[1]! <= 1;
 }
 
 // Cuántos jugadores del plantel actual estaban en el anterior. Se admiten sustituciones.
@@ -78,14 +92,14 @@ export function continuationsOf(snapshot: LiveSnapshot, memory: ResolutionMemory
   const teamKey = teamKeyOf(snapshot);
   if (teamKey === undefined || snapshot.leagueId === undefined) return [];
   const roster = rosterOf(snapshot);
-  const wins = winsTotalOf(snapshot);
+  const wins = teamWinsOf(snapshot);
   const found = new Map<PandaScoreId, number>();
   for (const tracked of memory) {
     // Una partida que no se ve hace más de MEMORY_TTL_MS ya no es una predecesora: aunque nextMemory aún no la haya descartado.
     if (nowMs - tracked.lastSeenMs > MEMORY_TTL_MS) continue;
     if (tracked.linkedSeriesId === undefined || present.has(tracked.steamMatchId) || tracked.leagueId !== snapshot.leagueId || tracked.teamKey !== teamKey) continue;
     if (tracked.bestOf !== undefined && snapshot.bestOf !== undefined && tracked.bestOf !== snapshot.bestOf) continue;
-    if (wins === undefined || tracked.winsTotal === undefined || (wins !== tracked.winsTotal && wins !== tracked.winsTotal + 1)) continue;
+    if (wins === undefined || tracked.teamWins === undefined || !followsScore(tracked.teamWins, wins)) continue;
     const overlap = sameRoster(roster, tracked.roster);
     if (overlap !== undefined) found.set(tracked.linkedSeriesId, Math.max(found.get(tracked.linkedSeriesId) ?? 0, overlap));
   }

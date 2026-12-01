@@ -3,7 +3,7 @@ import { adaptSteamLiveLeagueGames } from "../adapters";
 import * as steamRaw from "../adapters/raw/steam";
 import { utcTimestamp } from "../contracts";
 import type { LiveSnapshot } from "../contracts";
-import { continuationsOf, MEMORY_TTL_MS, rosterOf, teamKeyOf, winsTotalOf } from "./memory";
+import { continuationsOf, MEMORY_TTL_MS, rosterOf, teamKeyOf, teamWinsOf } from "./memory";
 import type { TrackedMatch } from "./memory";
 
 type Fields = Record<string, unknown>;
@@ -29,7 +29,7 @@ function tracked(extra: Partial<TrackedMatch> = {}): TrackedMatch {
     leagueId: previous.leagueId!,
     teamKey: teamKeyOf(previous)!,
     roster: rosterOf(previous),
-    winsTotal: winsTotalOf(previous),
+    teamWins: teamWinsOf(previous),
     bestOf: 3,
     linkedSeriesId: "930001" as never,
     lastSeenMs: 0,
@@ -53,13 +53,30 @@ describe("continuidad: condiciones una por una", () => {
   });
   test("el marcador sólo puede quedarse igual o avanzar un mapa", () => {
     expect(found(steam(2, { radiant_series_wins: 2 }))).toEqual([]);
-    expect(found(steam(2), [tracked({ winsTotal: 1 })])).toHaveLength(1);
-    expect(found(steam(2), [tracked({ winsTotal: 2 })])).toEqual([]);
+    const ahead = { "synthetic alpha": 1, "synthetic beta": 0 };
+    expect(found(steam(2), [tracked({ teamWins: ahead })])).toHaveLength(1);
+    expect(found(steam(2), [tracked({ teamWins: { "synthetic alpha": 2, "synthetic beta": 0 } })])).toEqual([]);
   });
   test("sin marcador de serie en alguno de los dos no hay continuidad", () => {
     expect(found(steam(2, { series_type: 0 }))).toEqual([]);
-    expect(found(steam(2), [tracked({ winsTotal: undefined })])).toEqual([]);
+    expect(found(steam(2), [tracked({ teamWins: undefined })])).toEqual([]);
   });
+  test("el mismo total con otro equipo por delante no es continuidad (1-0 previo, 0-1 actual)", () => {
+    const alphaAhead = { "synthetic alpha": 1, "synthetic beta": 0 };
+    const betaAhead = steam(2, { radiant_series_wins: 0, dire_series_wins: 1 });
+    expect(found(betaAhead, [tracked({ teamWins: alphaAhead })])).toEqual([]);
+    // Con el mismo marcador por equipo, aunque los lados estén intercambiados, sí lo es.
+    const swapped = steam(2, { radiant_team: { team_name: "Synthetic Beta", team_id: 2 }, dire_team: { team_name: "Synthetic Alpha", team_id: 1 }, radiant_series_wins: 0, dire_series_wins: 1 });
+    expect(found(swapped, [tracked({ teamWins: alphaAhead })])).toHaveLength(1);
+  });
+
+  test("el marcador no puede retroceder ni avanzar dos mapas ni en los dos equipos a la vez", () => {
+    const base = { "synthetic alpha": 1, "synthetic beta": 1 };
+    expect(found(steam(2, { radiant_series_wins: 0, dire_series_wins: 1 }), [tracked({ teamWins: base })])).toEqual([]);
+    expect(found(steam(2, { radiant_series_wins: 2, dire_series_wins: 2 }), [tracked({ teamWins: base })])).toEqual([]);
+    expect(found(steam(2, { radiant_series_wins: 2, dire_series_wins: 1 }), [tracked({ teamWins: base })])).toHaveLength(1);
+  });
+
   test("el mejor de N debe coincidir", () => {
     expect(found(steam(2, { series_type: 2 }))).toEqual([]);
   });
