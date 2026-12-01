@@ -1,0 +1,3 @@
+REVISIÓN MÍNIMA DE SEGURIDAD — SHA 127b1aadbe3626476276f8107a77a74eca6845d8 contra beta. El único cambio en scripts/dev-mvp-db.test.ts actualiza la expectativa de 14 a 15 migraciones para incluir 0014_esports_live_presentation; no modifica migraciones, SQLite de runtime, rutas, autenticación, secretos ni límites de acceso.
+
+La prueba focal bun test ./scripts/dev-mvp-db.test.ts aprobó 1/1. Hallazgos: ninguno (BLOQUEANTE, ALTA, MEDIA, BAJA). Aprobado: no afecta seguridad.

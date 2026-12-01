@@ -1,0 +1,3 @@
+REVISIÓN MÍNIMA VIGENTE — SHA exacto 127b1aadbe3626476276f8107a77a74eca6845d8, comparado contra origin/release/mvp-beta. Alcance revisado: scripts/dev-mvp-db.test.ts. El diff ajusta la expectativa de 14 a 15 migraciones e incluye 0014_esports_live_presentation; coincide con la migración añadida al PR y no cambia código de ejecución ni el esquema.
+
+Prueba focal ejecutada: bun test scripts/dev-mvp-db.test.ts => 1 pass, 0 fail, 5 assertions; crea una SQLite fresca y confirma el esquema real. APROBADO: no hay BLOQUEANTE, ALTA, MEDIA ni BAJA; la corrección evita un falso fallo del gate y no introduce un bloqueo. Sin ediciones.
