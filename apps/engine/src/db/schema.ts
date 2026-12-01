@@ -205,3 +205,33 @@ export const liveGsiLinks = sqliteTable("live_gsi_links", {
   createdAt: integer("created_at").notNull(),
   expiresAt: integer("expires_at").notNull(),
 });
+
+// D2KIRO LIVE R06-E: public professional telemetry only. Account IDs and raw provider responses are deliberately
+// absent; snapshots are append-only observations, never a claim that a missing match has ended.
+export const esportsMatches = sqliteTable("esports_matches", {
+  steamMatchId: text("steam_match_id").primaryKey(),
+  leagueId: integer("league_id").notNull(),
+  firstObservedAt: text("first_observed_at").notNull(),
+  lastObservedAt: text("last_observed_at").notNull(),
+});
+
+export const esportsSnapshots = sqliteTable("esports_snapshots", {
+  steamMatchId: text("steam_match_id").notNull().references(() => esportsMatches.steamMatchId),
+  acquiredAt: text("acquired_at").notNull(),
+  gameTimeSeconds: real("game_time_seconds"),
+  radiantScore: integer("radiant_score"),
+  direScore: integer("dire_score"),
+  radiantNetWorth: integer("radiant_net_worth"),
+  direNetWorth: integer("dire_net_worth"),
+}, (table) => [primaryKey({ columns: [table.steamMatchId, table.acquiredAt] })]);
+
+export const esportsPlayerSnapshots = sqliteTable("esports_player_snapshots", {
+  steamMatchId: text("steam_match_id").notNull(),
+  acquiredAt: text("acquired_at").notNull(),
+  side: text("side").notNull().$type<"radiant" | "dire">(),
+  playerSlot: integer("player_slot").notNull(),
+  heroId: integer("hero_id"),
+  kills: integer("kills"), deaths: integer("deaths"), assists: integer("assists"),
+  lastHits: integer("last_hits"), denies: integer("denies"), level: integer("level"),
+  goldPerMin: integer("gold_per_min"), xpPerMin: integer("xp_per_min"), netWorth: integer("net_worth"), gold: integer("gold"),
+}, (table) => [primaryKey({ columns: [table.steamMatchId, table.acquiredAt, table.side, table.playerSlot] })]);

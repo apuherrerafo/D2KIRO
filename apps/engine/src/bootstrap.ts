@@ -8,6 +8,7 @@ import { createApp } from "./server/app";
 import { createTokenRateLimiter } from "./server/edge";
 import { CURRENT_PATCH } from "./server/routes/meta";
 import { hasActiveSync } from "./meta/sync-lock";
+import { startLiveCollector } from "./esports/collector/runtime";
 
 // R1 S7 (final blocker repair, Blocker 1) -- the real process startup, factored out of index.ts so
 // it has exactly ONE caller-supplied seam for TEST-ONLY capabilities, instead of index.ts reading
@@ -79,6 +80,9 @@ export function runEngine(testOverrides: EngineTestOverrides = {}): void {
   else if (testOverrides.disableGlobalMetaRefresh !== true) {
     console.warn(`[dota2coach] sincronización de meta con OpenDota desactivada: ${resolveMetaSyncPolicy().reason}.`);
   }
+
+  // R06-E is dark by default. It is a background service, never part of the draft hot path.
+  startLiveCollector();
 
   const app = createApp({
     db,

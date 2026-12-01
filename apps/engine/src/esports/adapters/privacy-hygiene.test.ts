@@ -119,6 +119,10 @@ describe("barrera de salida pendiente", () => {
         (match) => `${resolve(dirname(path), match[1] ?? "")}${sep}`.startsWith(`${esports}${sep}`),
       ),
     );
-    expect(consumers).toEqual([]);
+    // R06-E allows exactly the process bootstrap to start the background collector. No request route,
+    // scorer, or other engine module may gain access to esports data.
+    expect(consumers.map((path) => path.replaceAll("\\", "/")).sort()).toEqual([
+      resolve(root, "bootstrap.ts").replaceAll("\\", "/"),
+    ]);
   });
 });
