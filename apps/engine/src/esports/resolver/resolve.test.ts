@@ -213,6 +213,13 @@ describe("mapas que declaran otra serie", () => {
     expect(only(resolve([steam(1)], { series, games }))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
   });
 
+  test.each(["x", -4, 0, 1.5])("un match_id ilegible (%p) también contradice a la serie: nunca se adivina", (matchId) => {
+    const broken = { games: [{ id: 940002, position: 2, status: "running", match_id: matchId }] };
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(broken)), AT);
+    expect(rejections).toEqual([{ code: "inconsistent_reference", path: "$[0].games" }]);
+    expect([series, games]).toEqual([[], []]);
+  });
+
   test("un mapa sin match_id declarado se acepta (el dato no es obligatorio), uno coherente también", () => {
     const loose = { games: [{ id: 940002, position: 2, status: "running" }, pandaRaw.mapGame(940003, 3, "not_started", 930001)] };
     const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(loose)), AT);
@@ -408,7 +415,7 @@ describe("identificadores privados", () => {
     const output = resolve([snapshot], panda({}));
     const everything = [JSON.stringify(output), inspect(output, { depth: 12 }), JSON.stringify(output.memory), inspect(output.memory, { depth: 6 })].join("\n");
     for (const id of snapshot.participants!.map((entry) => entry.accountId!.reveal())) expect(everything).not.toContain(id);
-    expect(output.memory[0]!.roster).toHaveLength(10);
+    expect(Object.values(output.memory[0]!.rosters).flat()).toHaveLength(10);
   });
 
   test("lo excluido no retiene identificadores", () => {

@@ -20,7 +20,7 @@ import type {
 } from "../contracts";
 import { evaluateCandidate } from "./candidate";
 import type { Evaluation } from "./candidate";
-import { continuationsOf, nextMemory, rosterOf, teamKeyOf, teamWinsOf } from "./memory";
+import { continuationsOf, nextMemory, rostersOf, teamKeyOf, teamWinsOf } from "./memory";
 import type { ResolutionMemory, TrackedMatch } from "./memory";
 
 export interface PandaScoreCatalog {
@@ -130,12 +130,14 @@ export function resolveLiveMatches(input: ResolverInput): ResolverOutput {
     const teamKey = teamKeyOf(snapshot);
     if (teamKey === undefined || snapshot.leagueId === undefined) return [];
     const wins = teamWinsOf(snapshot);
+    const rosters = rostersOf(snapshot);
+    if (rosters === undefined) return [];
     return [
       {
         steamMatchId: snapshot.steamMatchId,
         leagueId: snapshot.leagueId,
         teamKey,
-        roster: rosterOf(snapshot),
+        rosters,
         ...(wins === undefined ? {} : { teamWins: wins }),
         ...(snapshot.bestOf === undefined ? {} : { bestOf: snapshot.bestOf }),
         ...(pandaScore.status === "matched" ? { linkedSeriesId: pandaScore.link.pandaScoreSeriesId } : {}),
