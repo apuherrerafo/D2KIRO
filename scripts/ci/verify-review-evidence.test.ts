@@ -613,6 +613,7 @@ describe("review-policy (puro)", () => {
     const policy = parsePolicy(POLICY_TEXT)!;
     expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, true, policy).problems.length).toBeGreaterThan(0);
     expect(checkCoverage({ providers: ["human:alice", "claude-internal"], internalPromptIds: ["security"] }, true, policy).problems).toEqual([]);
+    expect(checkCoverage({ providers: ["openai", "google"], internalPromptIds: [] }, true, policy).problems.join(" ")).toContain("pasada Claude");
     expect(checkCoverage({ providers: ["openai"], internalPromptIds: [] }, false, policy).problems).toEqual([]);
     expect(checkCoverage({ providers: ["google", "anthropic"], internalPromptIds: [] }, false, policy).problems.join(" ")).toContain("Codex/OpenAI");
     expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, false, policy).internalOnly).toBe(false);

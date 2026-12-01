@@ -67,12 +67,12 @@ export interface Coverage {
 
 /** Cobertura exigida. Devuelve los motivos de rechazo (vacío = cumple) y si el visto bueno es SOLO interno. */
 export function checkCoverage(coverage: Coverage, critical: boolean, policy: ReviewPolicy): { problems: string[]; internalOnly: boolean } {
-  const families = new Set(coverage.providers.map(familyOf));
   const external = coverage.providers.filter(isExternal);
+  const hasClaudeReview = coverage.providers.some((provider) => CLAUDE_FAMILY.has(provider));
   const problems: string[] = [];
   if (critical) {
     if (external.length === 0) problems.push("cambio CRÍTICO (autenticación, scoring, CI o política): exige al menos un revisor externo a Claude (otro proveedor o `human:<login>`); las pasadas internas no bastan.");
-    if (families.size < 2) problems.push("cambio CRÍTICO: además del revisor externo hace falta una pasada Claude (interna o anthropic) sobre el mismo head.");
+    if (!hasClaudeReview) problems.push("cambio CRÍTICO: además del revisor externo hace falta una pasada Claude (interna o anthropic) sobre el mismo head.");
     return { problems, internalOnly: false };
   }
   if (coverage.providers.includes("openai")) return { problems, internalOnly: false };
