@@ -1,5 +1,6 @@
 import { betaAccessFilePath, isInvited } from "./beta-access-store";
 import { isSteamIdAllowed, parseBetaAllowedSteamIds } from "./beta-allowlist";
+import { betaAdmissionFilePath, isAdmissionAllowed } from "./beta-admission-store";
 
 // Reglas de acceso de la beta privada, en un solo lugar:
 //   · lista fija BETA_ALLOWED_STEAM_IDS (la maneja el dueño con Railway) — sigue siendo obligatoria y sigue mandando;
@@ -20,6 +21,7 @@ export function isAccountAllowedNow(accountId: number, env: Env = process.env): 
   if (fixed.configured && fixed.malformed) return false;
   if (isSteamIdAllowed(accountId, env.BETA_ALLOWED_STEAM_IDS)) return true;
   if (isBetaAdmin(accountId, env)) return true;
+  if (isAdmissionAllowed(betaAdmissionFilePath(env), accountId)) return true;
   return isInvited(betaAccessFilePath(env), accountId);
 }
 

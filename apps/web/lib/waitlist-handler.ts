@@ -3,6 +3,7 @@ import { clientKeys, createSignupLimits, taggedMailboxKey, type SignupLimits } f
 import { alreadyListedEmail, verificationEmail, welcomeEmail } from "./waitlist-emails";
 import type { OutgoingEmail, WaitlistMailer } from "./waitlist-mailer";
 import { confirmToken, keepOnlyToken, markWelcomeSent, planSignup, releaseSend, waitlistFilePath, type ConfirmResult, type SignupPlan } from "./waitlist-store";
+import { betaAdmissionFilePath, ensureApplicant } from "./beta-admission-store";
 
 // Puertas públicas de la waitlist. Ninguna abre sesión, pone cookies ni toca la beta. La respuesta del registro es la misma exista o no
 // el correo (no se puede preguntar quién está en la lista): por eso el correo sale sin que la respuesta lo espere y su resultado no
@@ -185,6 +186,13 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       }
       if (result.kind === "expired") return json({ error: "expired_link" }, 410);
       if (result.kind === "invalid") return json({ error: "invalid_link" }, 400);
+      const admissionFile = betaAdmissionFilePath(dependencies.env);
+      if (admissionFile === null) return json({ error: "unavailable" }, 503);
+      try {
+        ensureApplicant(admissionFile, result.id, result.email, now);
+      } catch {
+        return json({ error: "unavailable" }, 503);
+      }
       const sent = await sendWelcome(file, result.id, result.email);
       return json({ status: "waitlisted", welcomeEmail: sent ? "sent" : "pending" });
     },
