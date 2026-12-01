@@ -183,6 +183,41 @@ describe("asociaciones ambiguas no se resuelven", () => {
   });
 });
 
+describe("exclusividad global entre series y lobbies", () => {
+  test("un lobby que duda entre dos series las disputa: la que reclama otro lobby tampoco se le asigna", () => {
+    // Serie X: mejor de 3. Serie Y: mejor de 5, mismos equipos. A declara mejor de 3 y encaja sólo con X; B no declara
+    // serie y encaja con X y con Y (sólo evidencia débil).
+    const catalog = panda({}, { id: 930777, number_of_games: 5, games: [pandaRaw.mapGame(941001, 2, "running", 930777)] });
+    const a = steam(1);
+    const b = steam(2, { series_type: 0 });
+    expect(only(resolve([a], catalog)).status).toBe("matched");
+    const output = resolve([a, b], catalog);
+    const [first, second] = output.professional.map((match) => match.pandaScore);
+    expect(first).toMatchObject({ status: "ambiguous", reason: "multiple_lobbies" });
+    expect(first?.status === "ambiguous" && first.reason === "multiple_lobbies" && first.link.candidates.map((candidate) => candidate.steamMatchId as string)).toEqual(["1", "2"]);
+    expect(second).toEqual({ status: "ambiguous", reason: "multiple_series", seriesIds: ["930001", "930777"] } as never);
+    expect(output.memory.every((entry) => entry.linkedSeriesId === undefined)).toBe(true);
+  });
+});
+
+describe("una partida de liga pendiente también disputa la serie", () => {
+  test("el lobby profesional no se vincula si otro, de una liga sin clasificar, encaja con la misma serie", () => {
+    const real = steam(1);
+    const unclassified = steam(2, { league_id: UNKNOWN });
+    expect(only(resolve([real], panda({}))).status).toBe("matched");
+    const output = resolve([real, unclassified], panda({}));
+    const resolution = only(output);
+    expect(resolution).toMatchObject({ status: "ambiguous", reason: "multiple_lobbies" });
+    expect(resolution.status === "ambiguous" && resolution.reason === "multiple_lobbies" && resolution.link.candidates.map((candidate) => candidate.steamMatchId as string)).toEqual(["1", "2"]);
+    expect(output.pending).toHaveLength(1);
+  });
+
+  test("una partida amateur con equipos distintos no disputa nada", () => {
+    const amateur = steam(2, { league_id: AMATEUR, radiant_team: { team_name: "Other One", team_id: 7 }, dire_team: { team_name: "Other Two", team_id: 8 } });
+    expect(only(resolve([steam(1), amateur], panda({}))).status).toBe("matched");
+  });
+});
+
 describe("continuidad entre mapas y remakes", () => {
   const lagging = { results: [{ team_id: 920001, score: 0 }, { team_id: 920002, score: 0 }], games: [pandaRaw.mapGame(940001, 1, "running", 930001)] };
   // Mapa 1: marcador 0-0, vinculado por evidencia estructural.

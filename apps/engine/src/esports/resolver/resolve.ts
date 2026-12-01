@@ -98,18 +98,25 @@ export function resolveLiveMatches(input: ResolverInput): ResolverOutput {
 
   const present = new Set(input.snapshots.map((snapshot) => snapshot.steamMatchId as string));
   const slots = new Map<LiveSnapshot, Slot>();
-  const claims = new Map<PandaScoreId, Claim[]>();
+  // TODOS los lobbies compatibles con cada serie, también los que dudan entre varias series o sólo tienen evidencia
+  // débil: una serie disputada no se asigna a ningún lobby, aunque otro encaje con ella sin competencia aparente.
+  const contenders = new Map<PandaScoreId, Claim[]>();
   for (const snapshot of professional) {
-    const slot = evaluateSnapshot(snapshot, input, present);
+    const { slot, fits } = evaluateSnapshot(snapshot, input, present);
     slots.set(snapshot, slot);
-    if ("claim" in slot) claims.set(slot.claim.series.id, [...(claims.get(slot.claim.series.id) ?? []), slot.claim]);
+    for (const fit of fits) contenders.set(fit.series.id, [...(contenders.get(fit.series.id) ?? []), fit]);
+  }
+  // Una partida de liga sin clasificar (pendiente) con los mismos equipos puede ser la real: también disputa la serie,
+  // aunque ella misma no se resuelva.
+  for (const { snapshot } of pending) {
+    for (const fit of evaluateSnapshot(snapshot, input, present).fits) contenders.set(fit.series.id, [...(contenders.get(fit.series.id) ?? []), fit]);
   }
 
   const resolved: ResolvedMatch[] = professional.map((snapshot) => {
     const slot = slots.get(snapshot)!;
     const league = verdicts.get(snapshot)!;
     if ("resolution" in slot) return { snapshot, league, pandaScore: slot.resolution };
-    const competing = claims.get(slot.claim.series.id)!;
+    const competing = contenders.get(slot.claim.series.id)!;
     if (competing.length === 1) return { snapshot, league, pandaScore: { status: "matched", link: matchedLink(slot.claim) } };
     return { snapshot, league, pandaScore: { status: "ambiguous", reason: "multiple_lobbies", link: ambiguousLink(slot.claim.series.id, competing) } };
   });
@@ -134,9 +141,10 @@ export function resolveLiveMatches(input: ResolverInput): ResolverOutput {
   return { professional: resolved, pending, excluded, memory: nextMemory(input.memory, tracked, input.nowMs) };
 }
 
-function evaluateSnapshot(snapshot: LiveSnapshot, input: ResolverInput, present: ReadonlySet<string>): Slot {
-  const unlinked = (reason: UnlinkedReason, evidence: readonly WeakEvidence[] = []): Slot => ({
-    resolution: { status: "unlinked", reason, evidence },
+function evaluateSnapshot(snapshot: LiveSnapshot, input: ResolverInput, present: ReadonlySet<string>): { slot: Slot; fits: Claim[] } {
+  const unlinked = (reason: UnlinkedReason, evidence: readonly WeakEvidence[] = [], fits: Claim[] = []) => ({
+    slot: { resolution: { status: "unlinked", reason, evidence } } as Slot,
+    fits,
   });
   if (input.pandaScore === null) return unlinked("pandascore_unavailable");
   if (teamKeyOf(snapshot) === undefined) return unlinked("teams_unknown");
@@ -151,11 +159,11 @@ function evaluateSnapshot(snapshot: LiveSnapshot, input: ResolverInput, present:
   }
   if (fits.length === 0) return unlinked("no_candidate");
   if (fits.length > 1) {
-    return { resolution: { status: "ambiguous", reason: "multiple_series", seriesIds: fits.map((fit) => fit.series.id) } };
+    return { slot: { resolution: { status: "ambiguous", reason: "multiple_series", seriesIds: fits.map((fit) => fit.series.id) } }, fits };
   }
   const only = fits[0]!;
-  if (only.evaluation.structural.length === 0) return unlinked("insufficient_evidence", only.evaluation.weak);
-  return { claim: only };
+  if (only.evaluation.structural.length === 0) return unlinked("insufficient_evidence", only.evaluation.weak, fits);
+  return { slot: { claim: only }, fits };
 }
 
 function matchedLink(claim: Claim): MatchedLink {
