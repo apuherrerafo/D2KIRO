@@ -1,5 +1,0 @@
-BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0
-HEAD: 7a53474a291046932638c8a746243c6172fc9743
-Rutas revisadas: proxy.ts, next.config.ts, app/esports-live/**, features/esports-live/**, features/landing/**, NavBar.tsx, tests y e2e/esports-live.spec.ts
-1. BAJA — apps/web/features/landing/LandingPage.tsx: las dos líneas añadidas tienen espacios finales; `git diff --check` las reporta. No afecta el comportamiento, pero incumple la higiene del diff.
-APROBADO CON OBSERVACIONES

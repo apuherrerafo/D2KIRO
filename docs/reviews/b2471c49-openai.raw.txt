@@ -1,7 +1,0 @@
-BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0
-HEAD: b2471c495fc43722d17a9474663d02d218907685
-Rutas revisadas: proxy.ts, next.config.ts, app/esports-live/**, features/esports-live/**, features/landing/**, NavBar.tsx, tests y E2E del diff.
-1. MEDIA — apps/web/app/esports-live/error.tsx: el boundary espera `unstable_retry`, pero Next 16 entrega `reset` y `retry`; al ocurrir un error, `ErrorState` recibe un callback indefinido y el botón “Reintentar” falla.
-2. BAJA — suite de pruebas: NOT_TESTED: no ejecuté pruebas ni E2E para mantener la revisión estrictamente de solo lectura.
-
-APROBADO CON OBSERVACIONES

@@ -44,8 +44,8 @@ describe("flag de datos reales (apagado por defecto)", () => {
     expect(resolveSourceKind(readRealDataFlag({}))).toBe("synthetic");
   });
 
-  test("encenderlo no conecta nada: no hay fuente real certificada, la página dice «no conectada»", () => {
-    expect(resolveSourceKind(readRealDataFlag({ [REAL_DATA_FLAG]: "true" }))).toBe("real-unavailable");
+  test("encenderlo selecciona exclusivamente la proyección real autenticada", () => {
+    expect(resolveSourceKind(readRealDataFlag({ [REAL_DATA_FLAG]: "true" }))).toBe("real");
   });
 
   test("el flag no es público: no lleva prefijo NEXT_PUBLIC_", () => {

@@ -1,9 +1,9 @@
-// D2KIRO LIVE · de dónde salen los datos. Hoy hay una sola fuente: el fixture sintético, siempre rotulado.
+// D2KIRO LIVE · de dónde salen los datos.
 //
 // El flag `ENABLE_ESPORTS_LIVE_REAL_DATA` lo lee SOLO el servidor (app/esports-live/*/page.tsx), nunca el navegador
 // (no lleva prefijo NEXT_PUBLIC_). Apagado por defecto: cualquier valor distinto de "true" exacto es «apagado».
-// Encenderlo no conecta nada: no existe todavía una fuente real certificada (depende de TSK-275 y de su backend), así
-// que la página muestra «fuente no conectada» en vez de presentar el ejemplo como si fuera real.
+// Con el flag encendido, el servidor entrega la proyección autenticada del collector. Los fixtures siguen siendo
+// únicamente una herramienta de desarrollo: una respuesta real vacía se conserva vacía.
 import { SYNTHETIC_SNAPSHOT } from "./fixtures";
 import type { LiveSnapshot, LiveSourceKind, SyntheticMode } from "./types";
 
@@ -52,9 +52,7 @@ export async function loadRealSnapshot(): Promise<LiveSnapshot> {
   const payload: unknown = await response.json();
   if (!isRecord(payload) || !Array.isArray(payload.matches)) throw new Error("live_projection_invalid");
   const matches = payload.matches.flatMap(toSeries);
-  const tournaments = [...new Set(matches.map((series) => series.tournamentId).filter((id): id is string => id !== null))]
-    .map((id) => ({ id, name: `Liga #${id}` }));
-  return { generatedAt: new Date().toISOString(), origin: "real", tournaments, series: matches };
+  return { generatedAt: new Date().toISOString(), origin: "real", tournaments: [], series: matches };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -69,31 +67,15 @@ function toSeries(value: unknown): import("./types").Series[] {
   const side = (name: "radiant" | "dire", index: 0 | 1) => {
     const team = teams[name];
     if (!isRecord(team) || typeof team.name !== "string") return null;
-    return { id: typeof team.externalId === "string" ? team.externalId : `${value.steamMatchId}-${index}`, name: team.name, tag: team.name.slice(0, 3).toUpperCase() };
+    return { id: typeof team.externalId === "string" ? team.externalId : `${value.steamMatchId}-${index}`, name: team.name, tag: "" };
   };
-  const draft = draftSteps(presentation.draft);
   const score = numberPair(latest.radiantScore, latest.direScore);
   const netWorth = numberPair(latest.radiantNetWorth, latest.direNetWorth);
   const seriesScore = isRecord(presentation.seriesWins) ? numberPair(presentation.seriesWins.radiant, presentation.seriesWins.dire) : null;
   const bestOf = presentation.bestOf === 3 || presentation.bestOf === 5 ? presentation.bestOf : null;
-  const leagueId = typeof value.leagueId === "number" ? String(value.leagueId) : null;
-  return [{ id: value.steamMatchId, status: "LIVE", tournamentId: leagueId, teams: [side("radiant", 0), side("dire", 1)], bestOf, scheduledAt: null, startedAt: null, score: seriesScore, currentMap: 1, mapClockSec: typeof latest.gameTimeSeconds === "number" ? latest.gameTimeSeconds : null, verification: "PROVIDER_REPORTED", sources: [{ provider: "steam", originalId: value.steamMatchId }], review: [], flags: value.dataStatus === "stale" ? ["STALE_LIVE"] : [], maps: [{ number: 1, status: "LIVE", winner: null, durationSec: null, kills: score, netWorthLead: netWorth === null ? null : netWorth[0] - netWorth[1], draft, draftComplete: false, players: null }], streamUrl: null, sidesKnown: true }];
+  return [{ id: value.steamMatchId, status: "LIVE", tournamentId: null, teams: [side("radiant", 0), side("dire", 1)], bestOf, scheduledAt: null, startedAt: null, score: seriesScore, currentMap: null, mapClockSec: typeof latest.gameTimeSeconds === "number" ? latest.gameTimeSeconds : null, verification: "PROVIDER_REPORTED", sources: [{ provider: "steam", originalId: value.steamMatchId }], review: [], flags: value.dataStatus === "stale" ? ["STALE_LIVE"] : [], maps: [], streamUrl: null, sidesKnown: true }];
 }
 
 function numberPair(left: unknown, right: unknown): [number, number] | null {
   return typeof left === "number" && typeof right === "number" ? [left, right] : null;
-}
-
-function draftSteps(value: unknown): import("./types").DraftStep[] | null {
-  if (!isRecord(value) || !isRecord(value.scoreboard)) return null;
-  const board = value.scoreboard;
-  const steps: import("./types").DraftStep[] = [];
-  let order = 1;
-  for (const action of ["bans", "picks"] as const) for (const side of ["radiant", "dire"] as const) {
-    const bySide = board[action];
-    const heroes = isRecord(bySide) ? bySide[side] : undefined;
-    if (!Array.isArray(heroes)) continue;
-    for (const heroId of heroes) if (typeof heroId === "number") steps.push({ order: order++, side: side === "radiant" ? 0 : 1, action: action === "bans" ? "ban" : "pick", heroId, hero: `Héroe #${heroId}` });
-  }
-  return steps;
 }

@@ -14,11 +14,14 @@ export interface LiveSnapshotHandle {
   retry: () => void;
 }
 
+const REAL_REFRESH_MS = 30_000;
+
 /** `stale`: la demostración entrega la lectura correcta y luego simula que el refresco falla. */
 export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loader: SnapshotLoader = loadSyntheticSnapshot): LiveSnapshotHandle {
   const [state, setState] = useState<LiveLoadState>(initialState(source));
   const [attempt, setAttempt] = useState(0);
   const attempts = useRef(0);
+  const lastReady = useRef<LiveSnapshot | null>(null);
 
   useEffect(() => {
     if (source === "real-unavailable") return;
@@ -28,6 +31,7 @@ export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loa
       try {
         const data = source === "real" ? await loadRealSnapshot() : await loader(mode === "stale" ? "ok" : mode);
         if (cancelled) return;
+        lastReady.current = data;
         if (mode === "stale") {
           setState({ phase: "ready", data, staleSince: formatDateTime(data.generatedAt, data.generatedAt) });
           return;
@@ -35,12 +39,19 @@ export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loa
         setState({ phase: "ready", data, staleSince: null });
       } catch {
         if (cancelled) return;
+        const previous = lastReady.current;
+        if (source === "real" && previous !== null) {
+          setState({ phase: "ready", data: previous, staleSince: formatDateTime(previous.generatedAt, previous.generatedAt) });
+          return;
+        }
         setState({ phase: "error", attempts: attempts.current });
       }
     }
     void run();
+    const refresh = source === "real" ? window.setInterval(() => setAttempt((value) => value + 1), REAL_REFRESH_MS) : null;
     return () => {
       cancelled = true;
+      if (refresh !== null) window.clearInterval(refresh);
     };
   }, [source, mode, loader, attempt]);
 
