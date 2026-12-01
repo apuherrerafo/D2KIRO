@@ -99,6 +99,16 @@ describe("higiene de los adaptadores", () => {
 // apps/engine/src/esports puede importar adaptadores, descubrimiento ni resolver. Quien añada el primer consumidor
 // tiene que decidir aquí qué pasa con esos identificadores y con los permisos.
 describe("barrera de salida pendiente", () => {
+  test("no existe ningún alias de rutas que esquive la prueba de importaciones relativas", () => {
+    const config = readFileSync(resolve(import.meta.dir, "../../../tsconfig.json"), "utf8");
+    expect(config).not.toMatch(/"(paths|baseUrl|rootDirs)"/);
+    const root = resolve(import.meta.dir, "../..");
+    const bare = sources(root)
+      .filter((path) => !path.startsWith(resolve(import.meta.dir, "..")))
+      .filter((path) => /(?:\bfrom|\bimport\s*\(?|\brequire\s*\()\s*["'](?!\.)[^"']*esports[^"']*["']/.test(readFileSync(path, "utf8")));
+    expect(bare).toEqual([]);
+  });
+
   test("ningún módulo del motor fuera de esports los importa", () => {
     const root = resolve(import.meta.dir, "../..");
     const esports = resolve(import.meta.dir, "..");

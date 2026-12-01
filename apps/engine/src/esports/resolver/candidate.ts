@@ -51,6 +51,7 @@ export function evaluateCandidate(
     if (bestOf !== undefined && Math.max(wins.radiant, wins.dire) >= Math.floor(bestOf / 2) + 1) return NO_FIT;
     const radiantWins = resultOf(series, radiantTeam.externalId);
     const direWins = resultOf(series, direTeam.externalId);
+    if (radiantWins === "conflict" || direWins === "conflict") return NO_FIT;
     let stateEqual = false;
     let lagging = false;
     if (radiantWins !== undefined && direWins !== undefined) {
@@ -87,7 +88,10 @@ export function evaluateCandidate(
   return { fits: true, structural, weak, ...(gameId === undefined ? {} : { gameId }) };
 }
 
-function resultOf(series: Series, teamId: PandaScoreId | undefined): number | undefined {
+// "conflict" = el mismo equipo con marcadores distintos: el proveedor se contradice y el candidato se descarta.
+function resultOf(series: Series, teamId: PandaScoreId | undefined): number | undefined | "conflict" {
   if (teamId === undefined) return undefined;
-  return series.results?.find((result) => result.teamId === teamId)?.wins;
+  const all = (series.results ?? []).filter((result) => result.teamId === teamId).map((result) => result.wins);
+  if (all.some((wins) => wins !== all[0])) return "conflict";
+  return all[0];
 }

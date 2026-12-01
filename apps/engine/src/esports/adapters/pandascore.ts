@@ -130,6 +130,12 @@ function resultsOf(match: Raw, path: string, reject: Reject): readonly SeriesTea
     const wins = count(record, "score", at, reject);
     if (teamId !== undefined && wins !== undefined) results.push({ teamId, wins });
   }
+  // Dos marcadores para el mismo equipo: el proveedor se contradice y no se informa ninguno.
+  const teams = new Set(results.map((result) => result.teamId));
+  if (teams.size !== results.length) {
+    reject("duplicate_id", `${path}.results`);
+    return undefined;
+  }
   const complete = Array.isArray(match.results) && results.length === match.results.length;
   return complete ? nonEmptyList(results) : undefined;
 }

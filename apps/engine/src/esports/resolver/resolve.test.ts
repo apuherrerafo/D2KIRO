@@ -183,6 +183,24 @@ describe("asociaciones ambiguas no se resuelven", () => {
   });
 });
 
+describe("marcadores contradictorios del proveedor", () => {
+  const conflicting = [{ team_id: 920001, score: 1 }, { team_id: 920001, score: 0 }, { team_id: 920002, score: 0 }];
+
+  test("el adaptador rechaza dos marcadores para el mismo equipo y no informa ninguno", () => {
+    const { series, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match({ results: conflicting })), AT);
+    expect(rejections).toEqual([{ code: "duplicate_id", path: "$[0].results" }]);
+    expect("results" in series[0]!).toBe(false);
+  });
+
+  test("aunque un catálogo llegue con ellos, el candidato se descarta en vez de elegir el primero", () => {
+    const catalog = panda({});
+    const hostile = { ...catalog, series: [{ ...catalog.series[0]!, results: conflicting.map((entry) => ({ teamId: String(entry.team_id) as never, wins: entry.score })) }] };
+    expect(only(resolve([steam(1)], hostile))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
+    // Mismos datos sin la contradicción: se vincula.
+    expect(only(resolve([steam(1)], panda({}))).status).toBe("matched");
+  });
+});
+
 describe("exclusividad global entre series y lobbies", () => {
   test("un lobby que duda entre dos series las disputa: la que reclama otro lobby tampoco se le asigna", () => {
     // Serie X: mejor de 3. Serie Y: mejor de 5, mismos equipos. A declara mejor de 3 y encaja sólo con X; B no declara
@@ -210,6 +228,8 @@ describe("una partida de liga pendiente también disputa la serie", () => {
     expect(resolution).toMatchObject({ status: "ambiguous", reason: "multiple_lobbies" });
     expect(resolution.status === "ambiguous" && resolution.reason === "multiple_lobbies" && resolution.link.candidates.map((candidate) => candidate.steamMatchId as string)).toEqual(["1", "2"]);
     expect(output.pending).toHaveLength(1);
+    // La partida pendiente disputa la serie pero no se recuerda: sólo las profesionales alimentan la memoria.
+    expect(output.memory.map((entry) => entry.steamMatchId as string)).toEqual(["1"]);
   });
 
   test("una partida amateur con equipos distintos no disputa nada", () => {
