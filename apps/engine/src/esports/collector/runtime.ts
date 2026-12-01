@@ -7,6 +7,10 @@ const STEAM_LIVE_ENDPOINT = "https://api.steampowered.com/IDOTA2Match_570/GetLiv
 
 export interface LiveCollectorRuntime { stop(): void; }
 
+// The engine bootstrap can be invoked more than once by tests or a host reload. Keep the
+// background worker process-wide: LiveCollector's poll mutex is intentionally per worker.
+let activeRuntime: LiveCollectorRuntime | undefined;
+
 function retentionDays(value: string | undefined): number {
   const parsed = Number(value ?? 14);
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 365 ? parsed : 14;
@@ -15,6 +19,7 @@ function retentionDays(value: string | undefined): number {
 /** Starts only with an explicit opt-in and a server-side Steam key. No request path or public API can start it. */
 export function startLiveCollector(env: Record<string, string | undefined> = process.env): LiveCollectorRuntime | undefined {
   if (env.D2KIRO_LIVE_COLLECTOR !== "on" || !env.STEAM_WEB_API_KEY) return undefined;
+  if (activeRuntime) return activeRuntime;
   const fetchText = createFetchText();
   const query = new URLSearchParams({ key: env.STEAM_WEB_API_KEY });
   const steamUrl = `${STEAM_LIVE_ENDPOINT}?${query}`;
@@ -39,5 +44,13 @@ export function startLiveCollector(env: Record<string, string | undefined> = pro
   };
   void discovery.start();
   void run();
-  return { stop: () => { stopped = true; if (timer) clearTimeout(timer); discovery.stop(); } };
+  activeRuntime = {
+    stop: () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      discovery.stop();
+      activeRuntime = undefined;
+    },
+  };
+  return activeRuntime;
 }
