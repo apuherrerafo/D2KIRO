@@ -1,0 +1,88 @@
+import { describe, expect, test } from "bun:test";
+import { adaptSteamLiveLeagueGames } from "../adapters";
+import * as steamRaw from "../adapters/raw/steam";
+import { utcTimestamp } from "../contracts";
+import type { LiveSnapshot } from "../contracts";
+import { continuationsOf, rosterOf, teamKeyOf, winsTotalOf } from "./memory";
+import type { TrackedMatch } from "./memory";
+
+type Fields = Record<string, unknown>;
+const AT = utcTimestamp("2030-01-02T12:20:00Z");
+
+function steam(matchId: number, fields: Fields = {}, replaced = 0, hidden = 0): LiveSnapshot {
+  // `replaced` jugadores distintos (sustituciones) y `hidden` cuentas ocultas (sin account_id).
+  const players = steamRaw.roster(5).map((player, index) => {
+    if (index < replaced) return { ...player, account_id: 770000 + index };
+    return index >= 10 - hidden ? { team: player.team, hero_id: player.hero_id } : player;
+  });
+  const result = adaptSteamLiveLeagueGames(
+    steamRaw.envelope(steamRaw.game(matchId, { ...steamRaw.teams(), players, radiant_series_wins: 1, dire_series_wins: 0, ...fields })),
+    AT,
+  );
+  return result.snapshots[0]!;
+}
+
+const previous = steam(1, { radiant_series_wins: 0 });
+function tracked(extra: Partial<TrackedMatch> = {}): TrackedMatch {
+  return {
+    steamMatchId: "1" as never,
+    leagueId: previous.leagueId!,
+    teamKey: teamKeyOf(previous)!,
+    roster: rosterOf(previous),
+    winsTotal: winsTotalOf(previous),
+    bestOf: 3,
+    linkedSeriesId: "930001" as never,
+    lastSeenMs: 0,
+    ...extra,
+  };
+}
+const found = (current: LiveSnapshot, entries: TrackedMatch[] = [tracked()], present: string[] = ["2"]) => continuationsOf(current, entries, new Set(present));
+
+describe("continuidad: condiciones una por una", () => {
+  test("el siguiente mapa (un mapa más) y el remake (mismo marcador) continúan", () => {
+    expect(found(steam(2))).toEqual([{ seriesId: "930001", overlap: 10 }] as never);
+    expect(found(steam(2, { radiant_series_wins: 0 }))).toHaveLength(1);
+  });
+  test("otra liga no continúa", () => expect(found(steam(2, { league_id: 9990009 }))).toEqual([]));
+  test("otra pareja de equipos no continúa", () => {
+    expect(found(steam(2, { radiant_team: { team_name: "Synthetic Gamma", team_id: 9 } }))).toEqual([]);
+  });
+  test("la pareja se reconoce sin importar el lado", () => {
+    const swapped = steam(2, { radiant_team: { team_name: "Synthetic Beta", team_id: 2 }, dire_team: { team_name: "Synthetic Alpha", team_id: 1 } });
+    expect(found(swapped)).toHaveLength(1);
+  });
+  test("el marcador sólo puede quedarse igual o avanzar un mapa", () => {
+    expect(found(steam(2, { radiant_series_wins: 2 }))).toEqual([]);
+    expect(found(steam(2), [tracked({ winsTotal: 1 })])).toHaveLength(1);
+    expect(found(steam(2), [tracked({ winsTotal: 2 })])).toEqual([]);
+  });
+  test("sin marcador de serie en alguno de los dos no hay continuidad", () => {
+    expect(found(steam(2, { series_type: 0 }))).toEqual([]);
+    expect(found(steam(2), [tracked({ winsTotal: undefined })])).toEqual([]);
+  });
+  test("el mejor de N debe coincidir", () => {
+    expect(found(steam(2, { series_type: 2 }))).toEqual([]);
+  });
+  test("plantel: se admiten dos sustituciones, tres no", () => {
+    expect(found(steam(2, {}, 2))[0]?.overlap).toBe(8);
+    expect(found(steam(2, {}, 3))).toEqual([]);
+    expect(found(steam(2, {}, 6))).toEqual([]);
+  });
+  test("con cuentas ocultas se exige el mismo porcentaje sobre las conocidas", () => {
+    expect(found(steam(2, {}, 0, 2), [tracked({ roster: rosterOf(steam(2, {}, 0, 2)) })])).toHaveLength(1);
+    expect(found(steam(2, {}, 3, 4), [tracked({ roster: rosterOf(steam(2, {}, 0, 4)) })])).toEqual([]);
+  });
+  test("con muy pocas cuentas conocidas no hay evidencia suficiente aunque coincidan todas", () => {
+    const few = steam(2, {}, 0, 7);
+    expect(rosterOf(few)).toHaveLength(3);
+    expect(found(few, [tracked({ roster: rosterOf(few) })])).toEqual([]);
+  });
+  test("una predecesora sin vínculo o todavía presente no cuenta", () => {
+    expect(found(steam(2), [tracked({ linkedSeriesId: undefined })])).toEqual([]);
+    expect(found(steam(2), [tracked()], ["1", "2"])).toEqual([]);
+  });
+  test("una partida sin liga o con equipos sin nombre no tiene continuidad", () => {
+    expect(found(steam(2, { league_id: 0 }))).toEqual([]);
+    expect(found(steam(2, { radiant_team: { team_id: 0 } }))).toEqual([]);
+  });
+});

@@ -1,5 +1,6 @@
 import type { DataAvailability } from "./data-availability";
 import type { Draft } from "./draft";
+import type { LeagueId } from "./league";
 import type { SteamId } from "./ids";
 import type { Observer, Participant } from "./participants";
 import type { PlayerStats } from "./player-stats";
@@ -13,6 +14,8 @@ export interface LiveSnapshot {
   readonly steamMatchId: SteamId;
   // lobby_id puede superar Number.MAX_SAFE_INTEGER: string.
   readonly lobbyId?: SteamId;
+  // Liga de Valve (league_id). Su clasificación vive en el descubrimiento, no aquí.
+  readonly leagueId?: LeagueId;
   // Timestamp UTC normalizado de adquisición.
   readonly acquiredAt: UtcTimestamp;
   readonly availability: DataAvailability;
@@ -22,6 +25,10 @@ export interface LiveSnapshot {
   readonly declaredStreamDelaySeconds?: number;
   readonly teams?: BySide<SteamTeam>;
   readonly score?: BySide<number>;
+  // Mejor de N declarado por la fuente (series_type 1 = 3, 2 = 5). Con series_type 0 la fuente no declara serie: se
+  // omite, y con él las victorias de serie (un 0-0 sin serie declarada no es un marcador observado).
+  readonly bestOf?: 3 | 5;
+  readonly seriesWins?: BySide<number>;
   readonly draft?: Draft;
   readonly participants?: readonly Participant[];
   // Observadores vistos en players, separados de los participantes (I06).

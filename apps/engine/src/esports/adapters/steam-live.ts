@@ -1,14 +1,14 @@
 // Adaptador puro de Steam GetLiveLeagueGames: texto crudo + hora de adquisición → LiveSnapshot[] y rechazos.
 // No emite estado "en vivo" ni de fin de partida: que una partida deje de aparecer no la termina (I10).
 // El contrato no tiene liga, serie ni espectadores: esos campos de la fuente no se leen.
-import { steamId } from "../contracts";
-import type { BySide, DataAvailability, LiveSnapshot, PlayerStats, SteamTeam, UtcTimestamp } from "../contracts";
+import { leagueId, steamId } from "../contracts";
+import type { BySide, DataAvailability, LeagueId, LiveSnapshot, PlayerStats, SteamTeam, UtcTimestamp } from "../contracts";
 import { parseRawJson } from "./raw-json";
 import type { Reject, Rejection } from "./rejection";
 import { steamDraft } from "./steam-draft";
 import type { Boards } from "./steam-draft";
 import { steamRoster, steamSideStats } from "./steam-players";
-import { amount, child, compact, count, externalId, flag, isRecord, nonEmpty, nonEmptyList, optionalId, recordItems, text } from "./values";
+import { amount, child, compact, count, externalId, flag, isRecord, nonEmpty, nonEmptyList, optionalId, positive, recordItems, text } from "./values";
 import type { Raw } from "./values";
 
 export interface SteamLiveAdaptation {
@@ -43,6 +43,22 @@ function sideNumbers(boards: Boards | undefined, key: string, path: string, reje
   return nonEmpty(compact<BySide<number>>({ radiant: read("radiant"), dire: read("dire") }));
 }
 
+// league_id 0 = sin liga. Un id inválido se rechaza y la partida sigue sin liga (pendiente de clasificar).
+function readLeague(game: Raw, path: string, reject: Reject): LeagueId | undefined {
+  if (game.league_id === 0) return undefined;
+  const id = positive(game, "league_id", path, reject);
+  return id === undefined ? undefined : leagueId(id);
+}
+
+function readSeries(game: Raw, path: string, reject: Reject): { bestOf?: 3 | 5; seriesWins?: BySide<number> } {
+  const type = count(game, "series_type", path, reject);
+  const bestOf = type === 1 ? 3 : type === 2 ? 5 : undefined;
+  if (bestOf === undefined) return {};
+  const radiant = count(game, "radiant_series_wins", path, reject);
+  const dire = count(game, "dire_series_wins", path, reject);
+  return radiant === undefined || dire === undefined ? { bestOf } : { bestOf, seriesWins: { radiant, dire } };
+}
+
 function availabilityOf(
   teams: BySide<SteamTeam> | undefined,
   hasScoreboard: boolean,
@@ -68,6 +84,7 @@ function snapshot(game: Raw, matchId: string, acquiredAt: UtcTimestamp, path: st
     }),
   );
   const roster = steamRoster(game, path, reject);
+  const series = readSeries(game, path, reject);
 
   const board = child(game, "scoreboard", path, reject);
   const boardPath = `${path}.scoreboard`;
@@ -84,12 +101,15 @@ function snapshot(game: Raw, matchId: string, acquiredAt: UtcTimestamp, path: st
   return compact<LiveSnapshot>({
     steamMatchId: steamId(matchId),
     lobbyId: lobby === undefined ? undefined : steamId(lobby),
+    leagueId: readLeague(game, path, reject),
     acquiredAt,
     availability: availabilityOf(teams, board !== undefined, stats),
     gameTimeSeconds: board && amount(board, "duration", boardPath, reject),
     declaredStreamDelaySeconds: amount(game, "stream_delay_s", path, reject),
     teams,
     score: sideNumbers(boards, "score", boardPath, reject),
+    bestOf: series.bestOf,
+    seriesWins: series.seriesWins,
     draft: steamDraft(boards, roster.playerHeroes, boardPath, reject),
     participants: nonEmptyList(roster.participants),
     observers: nonEmptyList(roster.observers),

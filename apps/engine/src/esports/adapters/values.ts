@@ -108,6 +108,19 @@ export function timestamp(source: Raw, key: string, path: string, reject: Reject
   }
 }
 
+// Segundos Unix a UtcTimestamp. 0 significa "sin fecha" y se omite.
+export function unixTimestamp(source: Raw, key: string, path: string, reject: Reject): UtcTimestamp | undefined {
+  const value = source[key];
+  if (value === undefined || value === null || value === 0) return undefined;
+  const seconds = safeInteger(value, 1);
+  const date = seconds === undefined ? undefined : new Date(seconds * 1000);
+  if (date === undefined || Number.isNaN(date.getTime())) {
+    reject("invalid_number", `${path}.${key}`);
+    return undefined;
+  }
+  return utcTimestamp(date.toISOString().replace(".000Z", "Z"));
+}
+
 export interface Entry {
   readonly record: Raw;
   readonly path: string;

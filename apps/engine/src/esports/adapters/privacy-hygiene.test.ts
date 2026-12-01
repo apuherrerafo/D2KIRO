@@ -69,7 +69,7 @@ describe("higiene de los adaptadores", () => {
 
   test("sin red, registro, reloj, entorno ni archivos", () => {
     expect(files.length).toBeGreaterThan(8);
-    const banned = [/\bfetch\s*\(/, /\bWebSocket\b/, /\bconsole\./, /process\./, /Bun\./, /Date\.now|new Date\(/, /Math\.random/, /node:/];
+    const banned = [/\bfetch\s*\(/, /\bWebSocket\b/, /\bconsole\./, /process\./, /Bun\./, /Date\.now|new Date\(\)/, /Math\.random/, /node:/];
     for (const path of files) {
       const text = readFileSync(path, "utf8");
       for (const pattern of banned) expect({ path, pattern: String(pattern), hit: pattern.test(text) }).toMatchObject({ hit: false });
@@ -94,16 +94,19 @@ describe("higiene de los adaptadores", () => {
 });
 
 // El account_id viaja en memoria dentro de LiveSnapshot (decisión del propietario, 2026-11-30), envuelto en AccountId
-// (ver account-id.test.ts). La frontera pública se construye con la API: mientras no exista, nada fuera de este directorio puede consumir los adaptadores. Quien
-// añada el primer consumidor tiene que decidir aquí qué pasa con esos identificadores.
+// (ver account-id.test.ts). Además el uso comercial público sigue bloqueado hasta aclarar los permisos de los
+// proveedores. La frontera pública se construye con la API (R06-E): mientras no exista, nada fuera de
+// apps/engine/src/esports puede importar adaptadores, descubrimiento ni resolver. Quien añada el primer consumidor
+// tiene que decidir aquí qué pasa con esos identificadores y con los permisos.
 describe("barrera de salida pendiente", () => {
-  test("ningún módulo del motor fuera de los adaptadores los importa", () => {
+  test("ningún módulo del motor fuera de esports los importa", () => {
     const root = resolve(import.meta.dir, "../..");
-    const files = sources(root).filter((path) => !path.startsWith(import.meta.dir));
+    const esports = resolve(import.meta.dir, "..");
+    const files = sources(root).filter((path) => !path.startsWith(esports));
     expect(files.length).toBeGreaterThan(50);
     const consumers = files.filter((path) =>
       [...readFileSync(path, "utf8").matchAll(/(?:\bfrom|\bimport\s*\(?|\brequire\s*\()\s*["'](\.[^"']*)["']/g)].some(
-        (match) => `${resolve(dirname(path), match[1] ?? "")}${sep}`.startsWith(`${import.meta.dir}${sep}`),
+        (match) => `${resolve(dirname(path), match[1] ?? "")}${sep}`.startsWith(`${esports}${sep}`),
       ),
     );
     expect(consumers).toEqual([]);

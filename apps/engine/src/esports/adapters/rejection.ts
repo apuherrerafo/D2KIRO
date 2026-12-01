@@ -14,6 +14,7 @@ export type RejectionCode =
   | "invalid_boolean"
   | "invalid_timestamp"
   | "invalid_url"
+  | "invalid_tier"
   | "unsupported_opponent";
 
 export interface Rejection {
