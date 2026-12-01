@@ -273,6 +273,18 @@ describe("una partida de liga pendiente también disputa la serie", () => {
     expect(output.memory.map((entry) => entry.steamMatchId as string)).toEqual(["1"]);
   });
 
+  test("un lobby amateur con los mismos equipos y marcador también disputa la serie, sin que se conserve nada de él", () => {
+    const real = steam(1);
+    const amateur = steam(2, { league_id: AMATEUR });
+    const output = resolve([real, amateur], panda({}));
+    const resolution = only(output);
+    expect(resolution).toMatchObject({ status: "ambiguous", reason: "multiple_lobbies" });
+    expect(resolution.status === "ambiguous" && resolution.reason === "multiple_lobbies" && resolution.link.candidates.map((candidate) => candidate.steamMatchId as string)).toEqual(["1", "2"]);
+    expect(output.excluded).toEqual([{ steamMatchId: "2", leagueId: AMATEUR, reason: "amateur" }] as never);
+    expect(output.memory.map((entry) => entry.steamMatchId as string)).toEqual(["1"]);
+    expect(output.professional).toHaveLength(1);
+  });
+
   test("una partida amateur con equipos distintos no disputa nada", () => {
     const amateur = steam(2, { league_id: AMATEUR, radiant_team: { team_name: "Other One", team_id: 7 }, dire_team: { team_name: "Other Two", team_id: 8 } });
     expect(only(resolve([steam(1), amateur], panda({}))).status).toBe("matched");

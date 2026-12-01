@@ -83,6 +83,8 @@ export function resolveLiveMatches(input: ResolverInput): ResolverOutput {
   const verdicts = new Map<LiveSnapshot, LeagueVerdict>();
   const pending: PendingMatch[] = [];
   const excluded: ExcludedMatch[] = [];
+  // Partidas amateur: sólo se usan, de forma transitoria, para detectar disputas; nada de ellas se conserva ni se publica.
+  const transient: LiveSnapshot[] = [];
   for (const snapshot of input.snapshots) {
     if (snapshot.leagueId === undefined) {
       pending.push({ snapshot });
@@ -93,7 +95,10 @@ export function resolveLiveMatches(input: ResolverInput): ResolverOutput {
       professional.push(snapshot);
       verdicts.set(snapshot, verdict);
     } else if (verdict.classification === "pending") pending.push({ snapshot, league: verdict });
-    else excluded.push({ steamMatchId: snapshot.steamMatchId, leagueId: snapshot.leagueId, reason: "amateur" });
+    else {
+      excluded.push({ steamMatchId: snapshot.steamMatchId, leagueId: snapshot.leagueId, reason: "amateur" });
+      transient.push(snapshot);
+    }
   }
 
   const present = new Set(input.snapshots.map((snapshot) => snapshot.steamMatchId as string));
@@ -106,9 +111,9 @@ export function resolveLiveMatches(input: ResolverInput): ResolverOutput {
     slots.set(snapshot, slot);
     for (const fit of fits) contenders.set(fit.series.id, [...(contenders.get(fit.series.id) ?? []), fit]);
   }
-  // Una partida de liga sin clasificar (pendiente) con los mismos equipos puede ser la real: también disputa la serie,
-  // aunque ella misma no se resuelva.
-  for (const { snapshot } of pending) {
+  // Una partida de liga sin clasificar (pendiente) o amateur con los mismos equipos puede ser la real (la clasificación de
+  // la liga puede estar equivocada): también disputa la serie, aunque ella misma no se resuelva ni se conserve.
+  for (const snapshot of [...pending.map((entry) => entry.snapshot), ...transient]) {
     for (const fit of evaluateSnapshot(snapshot, input, present).fits) contenders.set(fit.series.id, [...(contenders.get(fit.series.id) ?? []), fit]);
   }
 
