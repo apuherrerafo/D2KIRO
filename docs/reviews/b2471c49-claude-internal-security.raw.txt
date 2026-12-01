@@ -1,0 +1,79 @@
+INTERNAL SECURITY REVIEW — PR #185
+Claude 3.7 Sonnet (same model family as the author)
+
+HEAD: b2471c495fc43722d17a9474663d02d218907685
+BASE (merge-base): 7f8d347590d0586b9558a7655aa9c66a7c74cee0
+
+FILES REVIEWED:
+- apps/web/app/esports-live/page.tsx
+- apps/web/app/esports-live/series/[id]/page.tsx
+- apps/web/features/esports-live/**/*.{ts,tsx} (all feature files)
+- apps/web/features/esports-live/__tests__/**/*.test.{ts,tsx}
+- apps/web/features/landing/components/LiveSection.tsx
+- apps/web/proxy-esports-live.test.ts
+- e2e/esports-live.spec.ts
+- apps/web/proxy.ts (existing, unchanged — verified LIVE routes are not in public paths)
+
+SCOPE: PR #185 adds D2KIRO LIVE feature (esports live series tracking with synthetic data) integrated into the existing authenticated product and landing page showcase.
+
+FINDINGS:
+
+1. BAJA — apps/web/app/esports-live/series/[id]/page.tsx: URL parameter `id` is decoded and truncated before use (safeId function) but only used for in-memory comparison against current snapshot, never sent to external API or used in SQL/command construction. The 64-char limit and try-catch on decodeURIComponent are appropriate defense-in-depth. No injection vector confirmed.
+
+2. BAJA — apps/web/features/esports-live/media.ts: Team logo URLs are validated against a hardcoded allowlist of Steam CDN hosts (TEAM_LOGO_HOSTS) and require https. The function safeTeamLogo returns null for any URL outside the allowlist, preventing arbitrary external image loading. Implementation is correct.
+
+3. BAJA — apps/web/features/esports-live/selectors.ts: External URLs (stream links) are validated by safeExternalUrl which requires https protocol and rejects reserved/example domains. No SSRF vector confirmed — the function correctly prevents javascript:, data:, http:, and test domains.
+
+4. BAJA — apps/web/features/esports-live/retention.ts: sessionStorage is used to cache series details client-side. The implementation includes TTL (30min), size limit (5 series), and re-validation on read including logo URL sanitization through safeTeamLogo. No sensitive data (account IDs, tokens) is stored. Appropriate for client-side caching.
+
+5. BAJA — apps/web/features/esports-live/source.ts: The REAL_DATA_FLAG constant is "ENABLE_ESPORTS_LIVE_REAL_DATA" without NEXT_PUBLIC_ prefix (confirmed: server-only). The flag is read only in server components (page.tsx files verified with no "use client" directive). When enabled, it returns "real-unavailable" source kind (no actual data source exists yet per TSK-275 dependency). Default is synthetic data, always labeled. Implementation matches security requirement.
+
+6. BAJA — apps/web/features/esports-live/__tests__/esports-live-contract.test.ts: Contract test enforces zero network calls (no fetch, WebSocket, localhost), no dangerouslySetInnerHTML, no NEXT_PUBLIC_ESPORTS flag, server-only flag reading, and Design System compliance. This is defense-in-depth against future regressions. Test is appropriate.
+
+7. BAJA — apps/web/proxy-esports-live.test.ts: Tests confirm /esports-live routes require session + beta access via proxy.ts. Unauthenticated requests redirect to /login, non-beta members redirect to /access-denied with session destruction. Landing page (/) remains public. Test coverage is appropriate.
+
+8. BAJA — e2e/esports-live.spec.ts: E2E tests confirm authentication gate (unauthenticated redirects to /login), synthetic data labeling, and third-party network blocking. The test explicitly notes ENABLE_ESPORTS_LIVE_REAL_DATA is not set in E2E runtime, verifying default-off behavior. Coverage is appropriate.
+
+AUTHENTICATION & AUTHORIZATION:
+- Confirmed (by reading apps/web/proxy.ts): /esports-live routes are NOT in WAITLIST_PUBLIC_PATHS or any other public path list. The proxy.ts middleware enforces session + beta access for all non-public paths. This gate runs server-side before page rendering.
+- Landing page (/) remains public and shows only synthetic showcase (no authentication required to view demo).
+- Tests confirm: no session → redirect to /login; session without beta access → redirect to /access-denied with session destruction.
+
+NO SECRETS IN DIFF:
+- Searched diff for literal secrets, API keys, tokens, hardcoded credentials: none found.
+- All external URLs in fixtures use .invalid TLD (synthetic data, never real endpoints).
+- Steam account IDs are not logged or exposed in any new code.
+
+INPUT VALIDATION:
+- URL parameters: id (series detail) validated and truncated, never used in commands or external calls.
+- Query params: tournament filter, view type, synthetic mode — all validated with safe defaults.
+- No SQL construction, no shell command construction, no template injection vectors in feature code.
+
+NO NEW DEPENDENCIES:
+- Diff adds no new production dependencies to package.json (confirmed by reviewing all changed files).
+- Uses existing Design System, canonical hero media, and framework utilities.
+
+NO SSRF OR PATH TRAVERSAL:
+- All external URL validation uses allowlists (Steam CDN hosts for logos, https requirement for streams).
+- No file system operations, no path construction from user input.
+- Synthetic fixture uses .invalid domains (RFC 2606 reserved, never resolve).
+
+NO DANGEROUSL
+Y SET INNER HTML:
+- Contract test enforces this (apps/web/features/esports-live/__tests__/esports-live-contract.test.ts line 59).
+- Reviewed all .tsx files in feature: no dangerouslySetInnerHTML usage confirmed.
+
+GITHUB ACTIONS / WORKFLOWS:
+- No new or modified workflow files in this diff.
+- No pull_request_target, no dynamic action versions, no workflow changes.
+
+POSITIVE OBSERVATIONS:
+- Defense-in-depth: contract tests enforce security invariants (no network, no HTML injection, server-only flag reading).
+- Clear separation: synthetic data always labeled, real data flag server-only, authentication gate at proxy level.
+- Appropriate use of allowlists for external resources (Steam CDN only).
+- sessionStorage use is bounded (TTL, size limit, no sensitive data).
+- E2E tests verify authentication gate with real browser.
+
+VERDICT: APROBADO
+
+No blocking security issues. All eight findings are BAJA severity and represent appropriate implementations with defense-in-depth. The authentication gate (session + beta access via proxy.ts) is correctly enforced server-side for all /esports-live routes. Synthetic data is always labeled. No secrets, no SSRF, no injection vectors, no dangerous HTML rendering.

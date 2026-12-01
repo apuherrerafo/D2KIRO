@@ -1,0 +1,65 @@
+REVISIÓN INTERNA DE SEGURIDAD — PR #185 (apuherrerafo/D2KIRO)
+Claude Sonnet 4 (revisor INTERNO, no independiente: comparte modelo con quien escribió el código)
+Fecha: 2026-09-14
+HEAD: 7a53474a291046932638c8a746243c6172fc9743
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0
+
+Archivos revisados en el diff:
+- apps/web/app/esports-live/error.tsx
+- apps/web/app/esports-live/loading.tsx
+- apps/web/app/esports-live/page.tsx
+- apps/web/app/esports-live/series/[id]/page.tsx
+- apps/web/components/nav-bar/NavBar.tsx, NavBar.test.ts
+- apps/web/design/stories/Landing01B.test.tsx
+- apps/web/features/esports-live/* (todos los componentes, hooks, selectores, constantes, estilos, tests)
+- apps/web/features/landing/components/LiveSection.tsx
+
+Archivos del worktree leídos para contexto:
+- apps/web/proxy.ts (NO modificado por el diff)
+- apps/web/features/esports-live/source.ts
+- apps/web/features/esports-live/retention.ts
+- apps/web/features/esports-live/media.ts
+- apps/web/features/esports-live/selectors.ts
+- apps/web/features/esports-live/hooks.ts
+- apps/web/features/esports-live/index.ts
+
+HALLAZGOS:
+
+1. BAJA — apps/web/app/esports-live/series/[id]/page.tsx: El parámetro `id` de la URL se acota a 64 caracteres con `safeId()` antes de usarse, pero la única operación es `series.id === id` contra memoria (fixture sintético). No hay path traversal, SQL ni red. Sin riesgo práctico.
+
+2. BAJA — apps/web/features/esports-live/retention.ts: El uso de sessionStorage valida forma, TTL, origen y sanea logos con allowlist antes de cualquier lectura. El código (líneas 60-85) rechaza JSON corrupto, timestamps futuros y limpia logoUrl con `safeTeamLogo()`. Comportamiento correcto observado.
+
+3. BAJA — apps/web/features/esports-live/selectors.ts: `safeExternalUrl()` (líneas 183-193) permite solo https y bloquea dominios reservados (RFC 2606/6761). `resolveTournamentFilter()` (líneas 135-138) devuelve null si el valor de la URL no existe en la lista de torneos. Validación de input correcta.
+
+4. BAJA — apps/web/features/esports-live/media.ts: `safeTeamLogo()` permite solo https y hosts explícitos del CDN de Steam (allowlist de 4 dominios). No hay riesgo de SSRF ni inyección de imagen.
+
+5. BAJA — apps/web/features/esports-live/source.ts: El flag `ENABLE_ESPORTS_LIVE_REAL_DATA` (a) no lleva prefijo NEXT_PUBLIC_, (b) se lee solo en el servidor (page.tsx), (c) solo el valor exacto "true" lo activa, y (d) activarlo no conecta nada (devuelve `real-unavailable`). Sin exposición de secretos.
+
+6. BAJA — Puerta de acceso (proxy.ts, NO modificado): `/esports-live` no aparece en `isPublicPath()`. La ruta exige sesión de Steam + beta. El diff no debilita ningún guard.
+
+PUNTOS VERIFICADOS SIN HALLAZGOS:
+
+- Inyección shell: no hay spawn, exec ni child_process en el diff.
+- Inyección SQL: no hay SQLite, Drizzle ni queries en el diff.
+- Inyección de plantillas: no hay dangerouslySetInnerHTML (verificado en esports-live-contract.test.ts línea 68).
+- SSRF: cero fetch, cero WebSocket en la feature (verificado en esports-live-contract.test.ts línea 55-56). Datos solo del fixture sintético.
+- Path traversal: el único id externo se compara en memoria, nunca accede a filesystem.
+- Secretos en el diff: sin literales de API key, tokens ni credenciales.
+- PII (Steam32/accountId) en logs o respuestas: la feature no recibe ni expone el accountId del usuario.
+- Permisos de más en workflows: no hay cambios en .github/workflows/ en este diff.
+- pull_request_target con checkout del PR: N/A, no hay workflows modificados.
+- Acciones sin fijar por SHA: N/A.
+- Falsificación de checks: N/A.
+
+OBSERVACIONES POSITIVAS:
+
+- El contrato de la feature (esports-live-contract.test.ts) verifica explícitamente: cero red, cero fetch, cero WebSocket, solo tokens CSS canónicos, sin dangerouslySetInnerHTML, sin flag público, sin segunda autenticación, flag de datos reales leído solo en servidor.
+- La retención en sessionStorage tiene TTL de 30 min, máximo 5 entradas, valida forma del objeto, sanea logos y nunca presenta datos retenidos como "en vivo".
+- Los enlaces externos pasan por safeExternalUrl (solo https, sin dominios reservados).
+- Los logos de equipo pasan por safeTeamLogo (allowlist de CDNs de Steam).
+- El fixture sintético marca streamUrl con dominios .invalid, que el validador rechaza correctamente.
+
+TOTAL: 0 hallazgos de severidad bloqueante, alta o media. 6 hallazgos de severidad baja (observaciones de código correcto, sin acción requerida).
+
+VEREDICTO: APROBADO
+

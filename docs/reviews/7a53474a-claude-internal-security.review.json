@@ -1,0 +1,63 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "kiro-semantic_reviewer-fresh-context",
+    "model": "claude-opus-4.5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "7a53474a291046932638c8a746243c6172fc9743",
+  "diffSha256": "46f755c3197d7b4d42ece38842c0c0996550bd0e039c64d3f0b666ad76e6dacf",
+  "rawOutput": {
+    "file": "docs/reviews/7a53474a-claude-internal-security.raw.txt",
+    "sha256": "9fdf6899b32bc9452a2abde12c4ea11cd6af908dd7709e4537fb81d3c8c16feb"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/web/app/esports-live/series",
+      "summary": "El parámetro `id` de la URL se acota a 64 caracteres con `safeId()` antes de usarse, pero la única operación es `series.id === id` contra memoria (fixture sintético). No hay path traversal, SQL ni red. Sin riesgo práctico.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: describe un control correcto (defensa en profundidad), sin defecto que corregir."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/esports-live/retention.ts",
+      "summary": "El uso de sessionStorage valida forma, TTL, origen y sanea logos con allowlist antes de cualquier lectura. El código (líneas 60-85) rechaza JSON corrupto, timestamps futuros y limpia logoUrl con `safeTeamLogo()`. Comportamiento correcto observado.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: describe un control correcto (defensa en profundidad), sin defecto que corregir."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/esports-live/selectors.ts",
+      "summary": "`safeExternalUrl()` (líneas 183-193) permite solo https y bloquea dominios reservados (RFC 2606/6761). `resolveTournamentFilter()` (líneas 135-138) devuelve null si el valor de la URL no existe en la lista de torneos. Validación de input correcta.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: describe un control correcto (defensa en profundidad), sin defecto que corregir."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/esports-live/media.ts",
+      "summary": "`safeTeamLogo()` permite solo https y hosts explícitos del CDN de Steam (allowlist de 4 dominios). No hay riesgo de SSRF ni inyección de imagen.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: describe un control correcto (defensa en profundidad), sin defecto que corregir."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/esports-live/source.ts",
+      "summary": "El flag `ENABLE_ESPORTS_LIVE_REAL_DATA` (a) no lleva prefijo NEXT_PUBLIC_, (b) se lee solo en el servidor (page.tsx), (c) solo el valor exacto \"true\" lo activa, y (d) activarlo no conecta nada (devuelve `real-unavailable`). Sin exposición de secretos.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: describe un control correcto (defensa en profundidad), sin defecto que corregir."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/proxy.ts",
+      "summary": "`/esports-live` no aparece en `isPublicPath()`. La ruta exige sesión de Steam + beta. El diff no debilita ningún guard.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante: describe un control correcto (defensa en profundidad), sin defecto que corregir."
+    }
+  ],
+  "verdict": "APROBADO"
+}
