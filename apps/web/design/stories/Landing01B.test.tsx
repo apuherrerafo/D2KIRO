@@ -30,7 +30,8 @@ describe("Landing 01B structure", () => {
   it("ends the story in two blocks after the Counterfactual: the proposition, then the close; one h1", () => {
     const { page } = renderPage();
     const ids = [...page.querySelectorAll("[data-section]")].map((node) => node.getAttribute("data-section"));
-    expect(ids).toEqual(["hero", "memory", "counterfactual", "proposition", "entry"]);
+    // D2KIRO LIVE (the companion product) sits between the Coach proposition and the close; it never opens the page.
+    expect(ids).toEqual(["hero", "memory", "counterfactual", "proposition", "live", "entry"]);
     expect(page.querySelectorAll("h1")).toHaveLength(1);
   });
 
@@ -47,7 +48,7 @@ describe("Landing 01B structure", () => {
     levels.forEach((level, index) => {
       if (index > 0) expect(level - levels[index - 1]).toBeLessThanOrEqual(1);
     });
-    for (const id of ["counterfactual", "proposition", "entry"]) expect(page.querySelectorAll(`[data-section="${id}"] h2`)).toHaveLength(1);
+    for (const id of ["counterfactual", "proposition", "live", "entry"]) expect(page.querySelectorAll(`[data-section="${id}"] h2`)).toHaveLength(1);
   });
 
   it("makes no forbidden claim in the rendered text", () => {

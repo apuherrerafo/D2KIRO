@@ -21,6 +21,7 @@ import { LandingNav } from "./components/LandingNav";
 import { MemorySection } from "./components/MemorySection";
 import { PropositionSection } from "./components/PropositionSection";
 import { EntrySection } from "./components/EntrySection";
+import { LiveSection } from "./components/LiveSection";
 import { FAKE_PRODUCT_STATE } from "./product-state/fake-scenario";
 import type { LandingProductState } from "./product-state/types";
 
@@ -52,6 +53,7 @@ function LandingBody({ coach, productState, showCoachPlaceholder }: Required<Pic
           <MemorySection onBridge={setDeparting} reducedMotion={reduced} />
           <CounterfactualSection reducedMotion={reduced} />
           <PropositionSection character={character} productState={productState} reducedMotion={reduced} showCoachPlaceholder={showCoachPlaceholder} />
+          <LiveSection />
           <EntrySection />
         </main>
         <LandingFooter />

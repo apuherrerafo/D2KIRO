@@ -3,15 +3,17 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { accountLabel, buildNavLinks, isActiveLink, isHiddenForVisitor } from "./NavBar";
 
-// El recorrido del MVP: las cinco rutas de trabajo del jugador. La cuenta vive en el chip de la derecha (/settings).
+// El recorrido del MVP: las cinco rutas de trabajo del jugador (COACH) y, al final, D2KIRO LIVE, el producto
+// complementario. La cuenta vive en el chip de la derecha (/settings).
 describe("buildNavLinks", () => {
-  test("expone exactamente 5 links: Simulador, Draft en vivo, Mi pool, Equipos, Meta", () => {
+  test("expone exactamente 6 links: las 5 de COACH en su orden y LIVE al final", () => {
     expect(buildNavLinks()).toEqual([
       { href: "/simulator", label: "Simulador" },
       { href: "/live-draft", label: "Draft en vivo" },
       { href: "/hero-pool", label: "Mi pool" },
       { href: "/team-groups", label: "Equipos" },
       { href: "/meta", label: "Meta" },
+      { href: "/esports-live", label: "LIVE" },
     ]);
   });
 
