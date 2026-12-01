@@ -1,0 +1,9 @@
+BASE: c7839267b51bceaa303c0e0ac099448eba43bafb  
+HEAD: 7c537adbf03e511691fa38df25c54a0766189199  
+Rutas revisadas: `apps/engine/src/esports/adapters/**`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-275.md`.
+
+1. BLOQUEANTE — apps/engine/src/esports/adapters/steam-players.ts: `account_id` se emite como `accountId` en participantes, observadores, asignaciones de héroe y estadísticas; por tanto sale del procesamiento interno en `LiveSnapshot`, contradiciendo el encargo de no publicarlo.
+
+NOT_TESTED: ejecución de suites, `tsc`, mutaciones, SHA-256 declarado y validación real en memoria.
+
+RECHAZADO

@@ -1,0 +1,9 @@
+BASE: c7839267b51bceaa303c0e0ac099448eba43bafb  
+HEAD: a8d5c9f0f636f20946579fca911b9b3f338d8cc1
+
+Rutas revisadas: `apps/engine/src/esports/adapters/**`, `apps/engine/src/esports/contracts/account-id.ts`, `apps/engine/src/esports/contracts/{draft,index,participants,player-stats}.ts`, `apps/engine/src/esports/fixtures/steam-live.ts`, `apps/engine/src/esports/tests/**`, `docs/agents/tasks/TSK-275.md`.
+
+1. BAJA — apps/engine/src/esports/adapters/account-id.test.ts: NOT_TESTED: no pude ejecutar la suite, tsc ni las mutaciones declaradas; la revisión estática confirma que las pruebas cubren serialización, inspección, clonación, SQLite y fugas por `reveal()` dentro de esports.
+2. BAJA — docs/agents/tasks/TSK-275.md: NOT_TESTED: las validaciones reales del 2026-11-30, incluido el dato de `-1` y los conteos declarados, no son reproducibles desde el diff sin capturas deliberadamente no persistidas.
+
+APROBADO CON OBSERVACIONES
