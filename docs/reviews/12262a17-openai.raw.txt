@@ -1,0 +1,8 @@
+HEAD REVISADO: 12262a17cec32dc6ce59e90aa36f2eb82dbe2df1
+BASE REVISADA: 32851871f6592299a8e1e9691ee896b03589865e
+
+Revisión Codex/OpenAI focalizada del diff de gobernanza. `scripts/ci/review-policy.ts` cambia solamente la cobertura estándar: exige el proveedor registrado `openai` y mantiene, sin relajarlo, el requisito crítico de una familia externa a Claude más una pasada Claude. `scripts/ci/verify-review-evidence.test.ts` cubre una única evidencia OpenAI válida y rechaza tanto dos pasadas internas como una combinación de otras familias.
+
+`docs/reviews/policy.json` conserva CI, hooks, política y rutas de scoring como críticas, y añade despliegue (`railway.json`, `Dockerfile`), superficies API/servidor y pagos. `docs/reviews/POLICY.md` documenta que el cambio no elimina trazabilidad, hash de diff, head exacto ni R1. No se modifican autenticación, autorización, datos de usuarios, pagos operativos ni despliegues.
+
+Resultado: APROBADO. Riesgo residual: este mismo diff sigue siendo crítico bajo la política vigente y necesita la segunda familia actual antes de fusionarse; la nueva regla no puede autocertificar este PR.
