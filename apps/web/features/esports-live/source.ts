@@ -5,9 +5,13 @@
 // Encenderlo no conecta nada: no existe todavía una fuente real certificada (depende de TSK-275 y de su backend), así
 // que la página muestra «fuente no conectada» en vez de presentar el ejemplo como si fuera real.
 import { SYNTHETIC_SNAPSHOT } from "./fixtures";
+import type { LiveDataGateway } from "./gateway-adapter";
 import type { LiveSnapshot, LiveSourceKind, SyntheticMode } from "./types";
 
 export const REAL_DATA_FLAG = "ENABLE_ESPORTS_LIVE_REAL_DATA";
+
+/** Costura inyectable para el gateway certificado futuro; no se instancia mientras el flag real esté apagado. */
+export type CertifiedLiveGateway = LiveDataGateway;
 
 export function isRealDataEnabled(value: string | undefined): boolean {
   return value === "true";
