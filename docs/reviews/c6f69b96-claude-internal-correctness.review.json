@@ -1,0 +1,35 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "bc4df55abaf795044e2b9238d3146f89e405c22c",
+  "reviewedHead": "c6f69b9670cb70d6b6cc389ccb165a832e5e4692",
+  "diffSha256": "db8828b814c0add9349d577f69626faa7b780e58241127cc9931d1edac8ec15a",
+  "rawOutput": {
+    "file": "docs/reviews/c6f69b96-claude-internal-correctness.raw.txt",
+    "sha256": "6a73992afd63f9fe317f117e3ce24e24d98c8bd1fde63d0ce47dba502b1fbd82"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-275.md",
+      "summary": "la frase \"Esa pasada citó el head abreviado y no se registra\" (línea sobre `91636850`) deja constancia de una revisión sin evidencia archivada; no bloquea el cierre pero es una laguna de trazabilidad que queda documentada tal cual, sin plan de remediación.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "el evento evt-20261130-313 marca la comparación de variables de Railway como `NOT_TESTED`; el cierre se declara igualmente \"done\" sin condicionar el estado a esa verificación pendiente.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

@@ -44,10 +44,10 @@ Mutación = reemplazo en una copia del contrato (fuera del repositorio) que debe
 | F13 | I01 | `contracts/team.ts`: SteamTeam.logoId | `TeamLogoId` | `tsc --noEmit` | `readonly logoId?: string;` → `readonly logoId?: number;` |
 | F14 | I01/I02 | `contracts/live-snapshot.ts`: LiveSnapshot.steamMatchId | `SnapshotSteamMatchId` | `tsc --noEmit` | `readonly steamMatchId: SteamId;` → `readonly steamMatchId: string;` |
 | F15 | I01/I02 | `contracts/live-snapshot.ts`: LiveSnapshot.lobbyId | `SnapshotLobbyId` | `tsc --noEmit` | `readonly lobbyId?: SteamId;` → `readonly lobbyId?: string;` |
-| F16 | I01/I02 | `contracts/participants.ts`: Participant.accountId | `ParticipantAccountId` | `tsc --noEmit` | `readonly accountId?: SteamId;` → `readonly accountId?: string;` |
-| F17 | I01/I02 | `contracts/participants.ts`: Observer.accountId | `ObserverAccountId` | `tsc --noEmit` | `readonly accountId?: SteamId;` → `readonly accountId?: string;` |
-| F18 | I01/I02 | `contracts/player-stats.ts`: PlayerStats.accountId | `PlayerStatsAccountId` | `tsc --noEmit` | `readonly accountId?: SteamId;` → `readonly accountId?: string;` |
-| F19 | I01/I02 | `contracts/draft.ts`: PlayerHeroAssignment.accountId | `AssignmentAccountId` | `tsc --noEmit` | `readonly accountId?: SteamId;` → `readonly accountId?: string;` |
+| F16 | I01/I02 | `contracts/participants.ts`: Participant.accountId | `ParticipantAccountId` | `tsc --noEmit` | `readonly accountId?: AccountId;` → `readonly accountId?: string;` |
+| F17 | I01/I02 | `contracts/participants.ts`: Observer.accountId | `ObserverAccountId` | `tsc --noEmit` | `readonly accountId?: AccountId;` → `readonly accountId?: string;` |
+| F18 | I01/I02 | `contracts/player-stats.ts`: PlayerStats.accountId | `PlayerStatsAccountId` | `tsc --noEmit` | `readonly accountId?: AccountId;` → `readonly accountId?: string;` |
+| F19 | I01/I02 | `contracts/draft.ts`: PlayerHeroAssignment.accountId | `AssignmentAccountId` | `tsc --noEmit` | `readonly accountId?: AccountId;` → `readonly accountId?: string;` |
 | F20 | I01/I02 | `contracts/provider-match-link.ts`: MatchedLink.steamMatchId | `MatchedSteamMatchId` | `tsc --noEmit` | `readonly steamMatchId: SteamId;` → `readonly steamMatchId: string;` |
 | F21 | I01/I02 | `contracts/provider-match-link.ts`: LinkCandidate.steamMatchId | `CandidateSteamMatchId` | `tsc --noEmit` | `readonly steamMatchId: SteamId;` → `readonly steamMatchId: string;` |
 | F22 | I07 | `contracts/draft.ts`: ScoreboardDraft.picks (radiant y dire) | `PicksRadiant`, `PicksDire` | `tsc --noEmit` | `readonly picks?: BySide<readonly HeroId[]>;` → `readonly picks?: BySide<readonly number[]>;` |

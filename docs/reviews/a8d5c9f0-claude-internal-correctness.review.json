@@ -1,0 +1,35 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "c7839267b51bceaa303c0e0ac099448eba43bafb",
+  "reviewedHead": "a8d5c9f0f636f20946579fca911b9b3f338d8cc1",
+  "diffSha256": "d2df295db9ea81eee00f897d5d9d69c5e519ef867eacd637b6c9d02a8e763766",
+  "rawOutput": {
+    "file": "docs/reviews/a8d5c9f0-claude-internal-correctness.raw.txt",
+    "sha256": "b741da42999a086727fa88b3e30e7a90e8355e0d0ec9b35f0a6a2f65202da860"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "`platformOf` siempre devuelve `\"twitch\" | \"youtube\" | \"other\"` (nunca omite el campo), mientras el comentario del contrato (`contracts/broadcast.ts`) dice \"Sólo cuando la plataforma es identificable\", sugiriendo que debería quedar ausente para hosts no reconocidos. No es un defecto funcional (`\"other\"` es un literal válido del tipo y está probado), pero el comentario del contrato queda desalineado con el comportamiento real.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documentada en la ficha TSK-275."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/account-id.test.ts",
+      "summary": "SQLite no puede guardar el valor\"): el test atrapa la excepción de `db.run(...)` con un `catch` vacío, así que pasa igual si la inserción falla (comportamiento esperado) o si, hipotéticamente, tuviera éxito insertando algo no numérico. No prueba con rigor lo que su nombre afirma; la garantía real contra fugas ya está cubierta por los tests de `toString`/plantilla/`format` en el mismo archivo, así que no es una laguna de cobertura real, sólo una aserción débil/engañosa por su título.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documentada en la ficha TSK-275."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

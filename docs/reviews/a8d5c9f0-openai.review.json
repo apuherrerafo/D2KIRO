@@ -1,0 +1,32 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "c7839267b51bceaa303c0e0ac099448eba43bafb",
+  "reviewedHead": "a8d5c9f0f636f20946579fca911b9b3f338d8cc1",
+  "diffSha256": "d2df295db9ea81eee00f897d5d9d69c5e519ef867eacd637b6c9d02a8e763766",
+  "rawOutput": {
+    "file": "docs/reviews/a8d5c9f0-openai.raw.txt",
+    "sha256": "f3e83ac2b7dd8577c1cdb0990f5ed4e3d2e0ae16d68999d667b98f5f85b021b5"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/account-id.test.ts",
+      "summary": "NOT_TESTED: no pude ejecutar la suite, tsc ni las mutaciones declaradas; la revisión estática confirma que las pruebas cubren serialización, inspección, clonación, SQLite y fugas por `reveal()` dentro de esports.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documentada en la ficha TSK-275."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-275.md",
+      "summary": "NOT_TESTED: las validaciones reales del 2026-11-30, incluido el dato de `-1` y los conteos declarados, no son reproducibles desde el diff sin capturas deliberadamente no persistidas.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documentada en la ficha TSK-275."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
