@@ -1,0 +1,30 @@
+# Revisión interna — TSK-276, sexta ronda
+
+Nota de transparencia: esta revisión la hace Claude con contexto nuevo sobre código que también escribió Claude (mismo modelo que el autor). No es una revisión independiente de otra fuente.
+
+**HEAD revisado:** `071d3fb8b18cbbb493aa73a14f678a5e59529a23`
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+
+Archivos revisados (diff completo, 2320 líneas, más contratos referenciados no modificados en este diff para validar contratos):
+`apps/engine/src/esports/adapters/{opendota-leagues,valve-leagues,values,rejection,steam-live,steam-live.test,privacy-hygiene.test,index}.ts`, `apps/engine/src/esports/contracts/{league,live-snapshot,index}.ts`, `apps/engine/src/esports/discovery/{classify,fetch,league-discovery,league-discovery.test,index}.ts`, `apps/engine/src/esports/resolver/{candidate,memory,memory.test,names,resolve,resolve.test,hygiene.test,index}.ts`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`; y como referencia (sin diff, para validar tipos ya existentes): `contracts/{series,game,provider-match-link,team,participants}.ts`.
+
+Foco de esta ronda (según `TSK-276.md`): exigir 8 jugadores en común para la continuidad y corregir el nombrado de mapa sin marcador confirmado, más el manejo de un cliente inyectado defectuoso.
+
+## Verificación de los tres cambios declarados
+
+1. **Umbral de plantel (`resolver/memory.ts`, `sameRoster`)**: ahora exige `overlap >= MIN_COMMON_PLAYERS(8)` **y** `overlap >= ceil(0.8·largest)`. Tracé los casos límite (2, 3, 4, 6, 7, 8 cuentas ocultas) y confirmo que cierra el hueco que Codex encontró en la ronda 5 (cuatro cuentas conocidas ya no bastan): con cualquier combinación de cuentas ocultas en uno u otro lado, el máximo solapamiento posible queda acotado por el número de cuentas conocidas del lado más escaso, así que `overlap>=8` nunca se alcanza salvo con evidencia real suficiente.
+2. **Mapa sólo con marcador confirmado (`resolver/candidate.ts`)**: `gameId` ahora depende de `stateEqual` (el marcador de PandaScore iguala el total de Steam); sin resultados de serie o con PandaScore atrasado (`lagging`), nunca se nombra mapa, verificado contra `resolve.test.ts` ("con continuidad pero sin marcador de PandaScore... ningún mapa se nombra").
+3. **Cliente inyectado defectuoso (`discovery/league-discovery.ts`, `#get`)**: el `try/catch` alrededor de `fetchText` convierte cualquier excepción en `{ok:false, code:"network"}` sin filtrar el mensaje del error (ni en el `catch` de `#get` ni en `createFetchText`), consistente con la prueba que exige que el reporte no contenga la cadena del error lanzado.
+
+Los tres cambios están bien dirigidos y las pruebas asociadas realmente ejercitan la condición que afirman probar (no son pruebas falsas-positivas).
+
+## Hallazgos
+
+1. BAJA — `apps/engine/src/esports/resolver/memory.ts`: el umbral porcentual `overlap >= Math.ceil(largest * 0.8)` es matemáticamente redundante dado el tope de 10 jugadores por partida (5v5): para cualquier `largest <= 10`, `ceil(0.8·largest) <= 8`, así que el umbral absoluto `MIN_COMMON_PLAYERS` siempre domina y la fracción nunca decide nada en la práctica. No debilita la protección (al contrario, es inofensivo), pero es lógica que no hace lo que su comentario sugiere y puede confundir a quien la mantenga si algún día el roster reportado pudiera superar 10 entradas.
+2. BAJA — `apps/engine/src/esports/resolver/resolve.test.ts`: no hay una prueba explícita que confirme que una partida "pendiente" que disputa una serie (vía `contenders`) nunca aparece en `ResolutionMemory`; el comportamiento es correcto por construcción (sólo `resolved`, es decir las profesionales, alimentan `tracked`), pero a diferencia del caso amateur (sí probado) este caso queda sin cobertura directa.
+
+No encontré hallazgos ALTA ni BLOQUEANTE en el diff para esta ronda: los contratos entre `apps/engine` (único consumidor, ya que `apps/web` no importa nada de `esports/` por diseño y la prueba de higiene lo sigue vigilando) permanecen coherentes, no detecté estados silenciosos nuevos ni regresiones de comportamiento respecto a lo documentado.
+
+## Veredicto: APROBADO CON OBSERVACIONES
+
+Las dos observaciones son BAJA, no bloquean el merge; quedan a criterio del propietario aceptarlas o pedir limpieza cosmética.

@@ -1,0 +1,9 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: f4e1ff07182b5d7e88ec26cf23ca91c9618c2a1e  
+Rutas revisadas: `apps/engine/src/esports/{adapters,contracts,discovery,resolver}/`, `docs/agents/tasks/TSK-276.md`, `docs/agents/journal.md`.  
+NOT_TESTED: no pude ejecutar pruebas ni inspeccionar el árbol local; revisión estática del diff proporcionado.
+
+1. ALTA — apps/engine/src/esports/resolver/candidate.ts: un marcador PandaScore duplicado contradictorio adaptado normalmente se convierte en ausencia de `results`; una continuación por plantel puede entonces vincular esa serie sin que el resolver conozca la contradicción. La prueba hostil inyecta los duplicados directamente en el catálogo y no cubre el flujo adaptador→resolver.
+2. ALTA — apps/engine/src/esports/discovery/league-discovery.ts: un catálogo Valve con una duplicación contradictoria de un `league_id` puede seguir siendo aceptado si los rechazos no superan 5%; el adaptador conserva arbitrariamente la primera entrada y la clasificación resultante puede declarar profesional o amateur una liga cuya fuente se contradijo.
+
+RECHAZADO

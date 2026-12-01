@@ -1,0 +1,20 @@
+## Revisión interna — aviso de independencia
+
+Esta revisión la hace Claude (yo), el mismo modelo que escribió el código bajo revisión. No soy una fuente independiente del autor; trátese como una segunda pasada del mismo modelo, no como un auditor externo.
+
+**HEAD revisado:** `f0f73633c86eadaeb3be11f43c8d6a43df8d700f`
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+
+**Archivos mirados:** `adapters/{index,opendota-leagues,valve-leagues,steam-live,steam-live.test,values,rejection,privacy-hygiene.test}.ts`, `contracts/{index,league,live-snapshot,provider-match-link}.ts`, `discovery/{classify,fetch,index,league-discovery,league-discovery.test}.ts`, `resolver/{candidate,hygiene.test,index,memory,memory.test,names,resolve,resolve.test}.ts`, `docs/agents/{journal.md,tasks/TSK-276.md}`.
+
+El diff entregado es el acumulado de las 5 rondas (BASE es anterior a toda la ficha), así que revisé el conjunto completo, con foco específico en el cambio declarado de esta ronda: exclusividad global serie-lobby en `resolver/resolve.ts`, incluidas ligas pendientes. Repasé a mano la lógica de `contenders`/`competing` en `resolve.ts` contra los casos de prueba (lobby que duda entre series, dos lobbies por la misma serie, liga pendiente que disputa) y la encontré consistente con lo documentado y con `provider-match-link.ts` (tipos `MatchedLink`/`AmbiguousLink`/`LinkCandidate` bien alineados, sin desajuste de contrato).
+
+Hallazgos:
+
+1. MEDIA — `apps/engine/src/esports/resolver/hygiene.test.ts`: el test "sólo importan contratos, adaptadores y su propio módulo" sólo matchea líneas `^import ... from`; nunca `export { } from "..."`. Hoy `discovery/index.ts` y `resolver/index.ts` sólo reexportan de su propio directorio (nada indebido), pero el test no probaría un reexport fuera de lo permitido si apareciera: el nombre promete más cobertura de la que da.
+2. MEDIA — `apps/engine/src/esports/resolver/candidate.ts`: cuando `series.results` viene ausente (no 0-0, sino sin dato en absoluto) y existe `continuation` por plantel, el camino `lagging` nunca se activa (exige `radiantWins`/`direWins` definidos), así que el `gameId` se elige con el total de serie que declara sólo Steam, sin contrastarlo con PandaScore. El vínculo de serie sigue siendo correcto (la evidencia estructural es el solapamiento de plantel), pero el mapa señalado (`pandaScoreGameId`) podría no ser el real. No hay prueba que cubra ese cruce (resultados ausentes + continuidad).
+3. BAJA — `apps/engine/src/esports/adapters/steam-live.test.ts`: los campos nuevos (`leagueId`, `bestOf`, `seriesWins`) sólo tienen prueba directa para el caso de rechazo (`series_type` desconocido); el camino feliz (id válido, bestOf 3/5, marcador asignado) y el rechazo de un `league_id` inválido no tienen prueba unitaria propia del adaptador — se ejercitan indirectamente a través de `resolver/*.test.ts`, lo cual da cobertura pero no aísla el adaptador si algo falla ahí.
+
+Ningún hallazgo es BLOQUEANTE ni ALTA; los tres son observaciones de robustez/cobertura, no errores de lógica que rompan el comportamiento descrito para esta ronda.
+
+**Veredicto: APROBADO CON OBSERVACIONES.**

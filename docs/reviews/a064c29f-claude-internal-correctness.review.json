@@ -1,0 +1,28 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "a064c29f3ce2ab7610d5c5fc022976b1e85607c6",
+  "diffSha256": "735a92ec333e635b2514b330f95346b23824885c8960ba65d864fa3018c27cf8",
+  "rawOutput": {
+    "file": "docs/reviews/a064c29f-claude-internal-correctness.raw.txt",
+    "sha256": "27137c143e95580500773fb59a0f478db9f9221eba792627b3c09a9b1998a035"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "un `match_id` anidado malformado (no numérico, negativo, `0`) se trata igual que una referencia foránea válida (`externalId` devuelve `undefined`, que es `!== ownId`) y tumba la serie entera con `inconsistent_reference`, en vez de un código más específico como `invalid_id` sobre ese campo. Es defendible bajo la política \"nunca se adivina\" del proyecto, pero no está probado explícitamente y mezcla dos semántica distintas (dato roto vs. referencia a otra serie) bajo un mismo código.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

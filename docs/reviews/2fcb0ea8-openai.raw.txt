@@ -1,0 +1,8 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: 2fcb0ea8fc7c311eac08ff04ecbafb42d53adb74  
+Rutas revisadas: `apps/engine/src/esports/{adapters,contracts,discovery,resolver}/` y `docs/agents/{journal.md,tasks/TSK-276.md}`.  
+NOT_TESTED: no fue posible ejecutar pruebas ni verificar el SHA localmente por bloqueo del entorno de sólo lectura.
+
+1. ALTA — D:\JULIO\apuherrerafoprojects\dota2coach-wt\tsk-276-review\apps\engine\src\esports\resolver\candidate.ts: no se rechaza que los dos equipos de una serie PandaScore tengan el mismo `externalId`; con Alpha y Beta de IDs iguales y un único resultado 1, `resultOf` devuelve 1 para ambos, puede igualar un 1-1 de Steam y producir un vínculo estructural falso. Debe rechazarse esa contradicción en el adaptador y defenderse en el resolver.
+
+RECHAZADO

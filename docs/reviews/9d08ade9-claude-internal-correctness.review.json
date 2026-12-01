@@ -1,0 +1,68 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "9d08ade926b39c9e6f254f131be0591df3281311",
+  "diffSha256": "973fb05952446e44e4216706dd9c1dd6fc457142c2d7a7cba2e2459a0f6070ff",
+  "rawOutput": {
+    "file": "docs/reviews/9d08ade9-claude-internal-correctness.raw.txt",
+    "sha256": "358795dabf1066e8a5c69c4d154205afefa0e620374cb97cafd23e467bdc7722"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/discovery/league-discovery.ts",
+      "summary": "usa `this.#valve.catalog`/`this.#openDota.catalog` crudos, sin pasar por `#usable()` (chequeo de `maxAgeMs`). `classify()` sí respeta la vigencia y cae a `opendota_fallback` cuando Valve envejece, caso en el que `basis` nunca puede ser `\"discrepancy\"`. Resultado: `RefreshReport.discrepancies` puede seguir reportando N discrepancias mientras el catálogo de Valve ya está vencido y `classify()` no está produciendo ningún veredicto `discrepancy` en ese momento — la métrica miente sobre el comportamiento real. No hay prueba que cubra esta combinación (vencimiento + discrepancias).",
+      "disposition": "fixed",
+      "fixedIn": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "league-discovery.ts",
+      "summary": "el tope de backoff `Math.min(interval * 2**failures, Math.max(interval, MAX_BACKOFF_MS))` sólo funciona como \"crece hasta 1 h\" cuando `interval < MAX_BACKOFF_MS` (cierto para Valve, 15 min). Para OpenDota (`interval` = 6 h por defecto, mayor que el tope de 1 h), el `Math.max` neutraliza el crecimiento exponencial: tras la primera falla ya se resuelve a 6 h y se queda ahí, contradiciendo \"espera creciente hasta 1 h\" de la documentación. El test de backoff (`league-discovery.test.ts`) sólo ejercita Valve.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "apps/engine/src/esports/resolver/resolve.ts",
+      "summary": "las variantes `ambiguous/multiple_series` y `unlinked` no reutilizan `AmbiguousLink`/`UnmatchedLink` de `contracts/provider-match-link.ts` (TSK-275). Quedan dos vocabularios paralelos e incompatibles para el mismo concepto (vínculo proveedor↔partida): uno nunca tiene `pandaScoreSeriesId` (unlinked) y el otro agrupa por `seriesIds` en vez de `candidates` por `steamMatchId`. No hay nota de decisión que explique cómo se reconciliará en R06-E.",
+      "disposition": "fixed",
+      "fixedIn": "e347319207e4950e4feff624b3b7fc019efd648c",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/steam-live.ts",
+      "summary": "cualquier `series_type` distinto de 0/1/2 (p. ej. un 3 bien formado) se trata igual que \"sin serie declarada\", sin generar rechazo. Inconsistente con el patrón del resto del módulo (tiers desconocidos de Valve/OpenDota sí se rechazan explícitamente).",
+      "disposition": "fixed",
+      "fixedIn": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/discovery/fetch.ts",
+      "summary": "cuando `content-length` declarado excede `maxBytes`, se retorna `undefined` sin cancelar `response.body`; en un servicio de sondeo de larga duración esto puede acumular streams/conexiones sin liberar.",
+      "disposition": "fixed",
+      "fixedIn": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/resolver/resolve.test.ts",
+      "summary": "las aserciones específicas de forma (`candidates`, ausencia de `steamMatchId`) están condicionadas a `match.pandaScore.reason === \"multiple_lobbies\"`; si el resolver devolviera el `reason` equivocado, esas aserciones se saltarían en silencio y sólo quedaría la comprobación genérica de `status`.",
+      "disposition": "fixed",
+      "fixedIn": "97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

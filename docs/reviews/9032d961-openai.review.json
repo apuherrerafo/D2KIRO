@@ -1,0 +1,26 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "9032d9612a84bc2a622ffd60cd4762ebfb5e6811",
+  "diffSha256": "94fe51f7311b38f3fd18bb8451630d5ccbcc7d1f13d31d70dff215fa200c7cbf",
+  "rawOutput": {
+    "file": "docs/reviews/9032d961-openai.raw.txt",
+    "sha256": "06db4b7dd40b73eff791ddd310dc0dfd42c0eba6e82edbbf1730f22b448c253d"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "`gamesOf` asigna al mapa el `seriesId` de su contenedor, pero no contrasta el `match_id` declarado dentro del mapa; una respuesta hostil puede anidar un mapa de otra serie y lograr que el resolver publique su `pandaScoreGameId`, vinculando estadísticas del mapa incorrecto.",
+      "disposition": "fixed",
+      "fixedIn": "a064c29f3ce2ab7610d5c5fc022976b1e85607c6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

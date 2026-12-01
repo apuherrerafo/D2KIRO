@@ -1,0 +1,34 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "f4e1ff07182b5d7e88ec26cf23ca91c9618c2a1e",
+  "diffSha256": "6a1cb5f4ef148dfaddce5954b79330d4ed9e275dde10fb0e6c10b72b13e02f09",
+  "rawOutput": {
+    "file": "docs/reviews/f4e1ff07-openai.raw.txt",
+    "sha256": "1017b635716f373f8cfea81343c20fafef4205cb1d6a76e1b8642c801e7a46c7"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/candidate.ts",
+      "summary": "un marcador PandaScore duplicado contradictorio adaptado normalmente se convierte en ausencia de `results`; una continuación por plantel puede entonces vincular esa serie sin que el resolver conozca la contradicción. La prueba hostil inyecta los duplicados directamente en el catálogo y no cubre el flujo adaptador→resolver.",
+      "disposition": "fixed",
+      "fixedIn": "2fcb0ea8fc7c311eac08ff04ecbafb42d53adb74",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/discovery/league-discovery.ts",
+      "summary": "un catálogo Valve con una duplicación contradictoria de un `league_id` puede seguir siendo aceptado si los rechazos no superan 5%; el adaptador conserva arbitrariamente la primera entrada y la clasificación resultante puede declarar profesional o amateur una liga cuya fuente se contradijo.",
+      "disposition": "fixed",
+      "fixedIn": "2fcb0ea8fc7c311eac08ff04ecbafb42d53adb74",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

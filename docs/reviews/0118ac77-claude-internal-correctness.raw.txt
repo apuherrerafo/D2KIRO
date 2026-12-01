@@ -1,0 +1,13 @@
+Nota de transparencia: soy un revisor interno de Claude con contexto nuevo para esta ronda, pero comparto modelo con quien escribió el código (no soy independiente del autor).
+
+Revisé el diff completo BASE `7f8d347590d0586b9558a7655aa9c66a7c74cee0` → HEAD `0118ac770ab896a9a0ab8e81d8fba267ec560307`, con foco en la corrección de esta ronda (undécima, sobre `3218c825`). Archivos mirados con más detalle: `apps/engine/src/esports/resolver/resolve.ts`, `resolver/candidate.ts`, `resolver/memory.ts`, `resolver/resolve.test.ts`, `adapters/pandascore.ts`, `adapters/steam-live.ts`, `adapters/valve-leagues.ts`, `adapters/opendota-leagues.ts`, `contracts/league.ts`, `discovery/classify.ts`, `discovery/league-discovery.ts`, `adapters/values.ts`, `adapters/privacy-hygiene.test.ts`, `docs/agents/tasks/TSK-276.md`.
+
+La corrección reportada (las partidas amateur participan de forma transitoria en la detección de disputas, sólo aportando su id como candidato, sin entrar a `professional`, `pending` ni a la memoria) está bien implementada: en `resolve.ts` las partidas amateur (`transient`) sólo alimentan el mapa `contenders` vía `evaluateSnapshot(...).fits`, nunca generan un `slot` propio, no entran en `resolved` ni en `tracked`/`memory`, y su único rastro público es `{ steamMatchId, leagueId, reason: "amateur" }` en `excluded`. Las pruebas nuevas (`una partida amateur con equipos distintos no disputa nada`, `lo excluido no retiene identificadores`, `un lobby amateur... sin que se conserve nada de él`) verifican exactamente este comportamiento, incluyendo que `JSON.stringify(output)` no contiene datos de cuenta ni de la partida amateur más allá del id y la liga.
+
+Hallazgos:
+
+1. BAJA — apps/engine/src/esports/adapters/pandascore.ts: `rawText` se parsea dos veces (una en `adaptPandaScoreMatches` para precalcular `repeatedGames`/`accepted`, otra dentro de `eachEntity`); determinista y ya aceptado en la ronda anterior, no reaparece como hallazgo nuevo.
+
+No encontré errores de lógica, casos borde no cubiertos, regresiones de comportamiento ni contratos rotos engine↔web en esta ronda (web sigue fuera de alcance de TSK-276 y no hay cambios ahí). No veo estados silenciosos: amateur, pending y professional tienen caminos explícitos y probados.
+
+Veredicto: **APROBADO CON OBSERVACIONES** (la BAJA ya aceptada en rondas previas, sin hallazgos nuevos de severidad ALTA o BLOQUEANTE).
