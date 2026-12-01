@@ -83,6 +83,7 @@ export class LeagueDiscovery {
   readonly #valve = freshState<ValveLeague>();
   readonly #openDota = freshState<OpenDotaLeague>();
   #running: Promise<RefreshReport> | undefined;
+  #professional: Set<LeagueId> | undefined;
   #cancelTimer: (() => void) | undefined;
 
   constructor(options: DiscoveryOptions) {
@@ -169,26 +170,16 @@ export class LeagueDiscovery {
     return undefined;
   }
 
-  async #refreshValve(): Promise<{ report: SourceReport; newProfessional: LeagueId[] }> {
+  async #refreshValve(): Promise<{ report: SourceReport }> {
     const state = this.#valve;
-    if (this.#options.nowMs() < state.nextDueMs) return { report: "not_due", newProfessional: [] };
+    if (this.#options.nowMs() < state.nextDueMs) return { report: "not_due" };
     const outcome = await this.#options.fetchText(VALVE_LEAGUES_URL, { timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: VALVE_MAX_BYTES });
-    if (!outcome.ok) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, outcome.code), newProfessional: [] };
+    if (!outcome.ok) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, outcome.code) };
     const adapted = adaptValveLeagueInfoList(outcome.text, utcTimestamp(new Date(this.#options.nowMs()).toISOString().replace(/\.\d+Z$/, "Z")));
     const problem = this.#plausible(adapted.received, adapted.leagues.length, adapted.rejections.length, state.catalog?.size);
-    if (problem !== undefined) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, problem), newProfessional: [] };
+    if (problem !== undefined) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, problem) };
     const next = new Map(adapted.leagues.map((league) => [league.leagueId, league]));
-    const previous = state.catalog;
-    const newProfessional: LeagueId[] = [];
-    if (previous !== null) {
-      const openDota = this.#usable(this.#openDota, this.#openDotaMaxAge);
-      for (const league of next.values()) {
-        const wasProfessional = (previous.get(league.leagueId)?.tier ?? 0) >= PROFESSIONAL_MIN_TIER;
-        // Sólo se anuncia lo que classify() también daría por profesional: una discrepancia con OpenDota queda pendiente.
-        if (!wasProfessional && classifyLeague(league.leagueId, { valve: next, openDota }).classification === "professional") newProfessional.push(league.leagueId);
-      }
-    }
-    return { report: this.#succeed(state, this.#valveInterval, next), newProfessional };
+    return { report: this.#succeed(state, this.#valveInterval, next) };
   }
 
   async #refreshOpenDota(): Promise<SourceReport> {
@@ -204,7 +195,24 @@ export class LeagueDiscovery {
 
   async #refresh(): Promise<RefreshReport> {
     const [valve, openDota] = await Promise.all([this.#refreshValve(), this.#refreshOpenDota()]);
-    return { valve: valve.report, openDota, newProfessional: valve.newProfessional, discrepancies: this.#countDiscrepancies() };
+    return { valve: valve.report, openDota, newProfessional: this.#announce(), discrepancies: this.#countDiscrepancies() };
+  }
+
+  // Descubrimiento = ligas que ahora son profesionales y antes no: sea por un tier nuevo, por una liga nueva o porque una
+  // discrepancia se resolvió. Se calcula sobre el veredicto vigente con los DOS catálogos ya actualizados, así que el
+  // orden de llegada de las respuestas no importa y una discrepancia (incluso la de esta corrida) no genera aviso. La
+  // primera carga de Valve sólo fija la línea base; sin Valve usable no se anuncia nada (el respaldo no es descubrimiento).
+  #announce(): LeagueId[] {
+    const valve = this.#usable(this.#valve, this.#valveMaxAge);
+    if (valve === null) return [];
+    const openDota = this.#usable(this.#openDota, this.#openDotaMaxAge);
+    const current = new Set<LeagueId>();
+    for (const id of valve.keys()) {
+      if (classifyLeague(id, { valve, openDota }).classification === "professional") current.add(id);
+    }
+    const previous = this.#professional;
+    this.#professional = current;
+    return previous === undefined ? [] : [...current].filter((id) => !previous.has(id));
   }
 
   #countDiscrepancies(): number {

@@ -140,7 +140,7 @@ function evaluateSnapshot(snapshot: LiveSnapshot, input: ResolverInput, present:
   });
   if (input.pandaScore === null) return unlinked("pandascore_unavailable");
   if (teamKeyOf(snapshot) === undefined) return unlinked("teams_unknown");
-  const continuations = continuationsOf(snapshot, input.memory, present);
+  const continuations = continuationsOf(snapshot, input.memory, present, input.nowMs);
   // Si las predecesoras apuntan a más de una serie, la continuidad es ambigua y no se usa.
   const inherited = continuations.length === 1 ? continuations[0] : undefined;
   const fits: Claim[] = [];

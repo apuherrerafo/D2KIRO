@@ -238,6 +238,12 @@ describe("continuidad entre mapas y remakes", () => {
     expect(only(resolve([other], panda(lagging), memory)).status).toBe("unlinked");
   });
 
+  test("tras más de seis horas sin lecturas una partida nueva no hereda la serie antigua", () => {
+    const stale = resolve([map2()], panda(lagging), linkedMemory(), NOW + MEMORY_TTL_MS + 1);
+    expect(only(stale).status).toBe("unlinked");
+    expect(only(resolve([map2()], panda(lagging), linkedMemory(), NOW + MEMORY_TTL_MS - 1)).status).toBe("matched");
+  });
+
   test("la memoria olvida lo que no vuelve a aparecer", () => {
     const memory = linkedMemory();
     expect(resolve([], panda({}), memory, NOW + MEMORY_TTL_MS - 1).memory).toHaveLength(1);

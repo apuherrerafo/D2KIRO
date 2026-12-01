@@ -3,7 +3,7 @@ import { adaptSteamLiveLeagueGames } from "../adapters";
 import * as steamRaw from "../adapters/raw/steam";
 import { utcTimestamp } from "../contracts";
 import type { LiveSnapshot } from "../contracts";
-import { continuationsOf, rosterOf, teamKeyOf, winsTotalOf } from "./memory";
+import { continuationsOf, MEMORY_TTL_MS, rosterOf, teamKeyOf, winsTotalOf } from "./memory";
 import type { TrackedMatch } from "./memory";
 
 type Fields = Record<string, unknown>;
@@ -36,7 +36,7 @@ function tracked(extra: Partial<TrackedMatch> = {}): TrackedMatch {
     ...extra,
   };
 }
-const found = (current: LiveSnapshot, entries: TrackedMatch[] = [tracked()], present: string[] = ["2"]) => continuationsOf(current, entries, new Set(present));
+const found = (current: LiveSnapshot, entries: TrackedMatch[] = [tracked()], present: string[] = ["2"], nowMs = 0) => continuationsOf(current, entries, new Set(present), nowMs);
 
 describe("continuidad: condiciones una por una", () => {
   test("el siguiente mapa (un mapa más) y el remake (mismo marcador) continúan", () => {
@@ -85,6 +85,11 @@ describe("continuidad: condiciones una por una", () => {
     expect(rosterOf(hostile)).toHaveLength(1);
     expect(found(hostile, [tracked({ roster: rosterOf(previous).slice(0, 4) })])).toEqual([]);
     expect(found(hostile, [tracked({ roster: [account, account, account, account] })])).toEqual([]);
+  });
+
+  test("una predecesora vencida no se usa aunque la memoria aún no la haya descartado", () => {
+    expect(found(steam(2), [tracked()], ["2"], MEMORY_TTL_MS)).toHaveLength(1);
+    expect(found(steam(2), [tracked()], ["2"], MEMORY_TTL_MS + 1)).toEqual([]);
   });
 
   test("una predecesora sin vínculo o todavía presente no cuenta", () => {

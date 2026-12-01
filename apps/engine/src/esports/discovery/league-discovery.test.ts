@@ -162,6 +162,39 @@ describe("descubrimiento automático", () => {
     expect(discovery.classify(L(999))).toMatchObject({ classification: "pending", basis: "discrepancy" });
   });
 
+  test("si OpenDota la clasifica en contra en la MISMA corrida, tampoco se anuncia", async () => {
+    const h = new Harness(valveText(VALVE_BASE), odText(OD_BASE));
+    const discovery = h.discovery();
+    await discovery.refreshIfDue();
+    h.nowMs += 7 * HOUR;
+    h.set(VALVE_LEAGUES_URL, valveText([...VALVE_BASE, { id: 999, tier: 2 }]));
+    h.set(OPENDOTA_LEAGUES_URL, odText([...OD_BASE, { id: 999, tier: "excluded" }]));
+    const report = await discovery.refreshIfDue();
+    expect(report).toMatchObject({ valve: "updated", openDota: "updated", newProfessional: [], discrepancies: 1 });
+    expect(discovery.classify(L(999)).classification).toBe("pending");
+  });
+
+  test("una liga en discrepancia que se resuelve después, sin cambiar de tier, se descubre entonces", async () => {
+    const h = new Harness(valveText([...VALVE_BASE, { id: 999, tier: 2 }]), odText([...OD_BASE, { id: 999, tier: "excluded" }]));
+    const discovery = h.discovery();
+    expect(await discovery.refreshIfDue()).toMatchObject({ newProfessional: [], discrepancies: 1 });
+    h.nowMs += 7 * HOUR;
+    h.set(VALVE_LEAGUES_URL, valveText([...VALVE_BASE, { id: 999, tier: 2 }]));
+    h.set(OPENDOTA_LEAGUES_URL, odText([...OD_BASE, { id: 999, tier: "professional" }]));
+    expect(await discovery.refreshIfDue()).toMatchObject({ newProfessional: [999], discrepancies: 0 });
+    h.nowMs += 16 * MIN;
+    expect((await discovery.refreshIfDue()).newProfessional).toEqual([]);
+  });
+
+  test("con Valve caído no se anuncia nada y al volver la línea base no se inunda de avisos", async () => {
+    const h = new Harness(DOWN, odText(OD_BASE));
+    const discovery = h.discovery();
+    expect((await discovery.refreshIfDue()).newProfessional).toEqual([]);
+    h.nowMs += 16 * MIN;
+    h.set(VALVE_LEAGUES_URL, valveText(VALVE_BASE));
+    expect((await discovery.refreshIfDue()).newProfessional).toEqual([]);
+  });
+
   test("una liga que sube de tier también se descubre", async () => {
     // OpenDota todavía no clasifica la liga 101 (tier nulo): no hay desacuerdo, sólo retraso.
     const h = new Harness(valveText(VALVE_BASE), odText([{ id: 101, tier: null }, { id: 102, tier: "professional" }, { id: 103, tier: "premium" }]));

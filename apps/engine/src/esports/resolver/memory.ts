@@ -71,13 +71,15 @@ export interface Continuation {
 // Predecesoras vinculadas de esta partida: la misma liga y pareja de equipos, el plantel casi igual, la partida
 // anterior ya no aparece en esta lectura y la serie avanza coherentemente (mismo marcador = remake; un mapa más =
 // siguiente mapa). Devuelve una por serie distinta; si hay más de una el resolver no hereda nada.
-export function continuationsOf(snapshot: LiveSnapshot, memory: ResolutionMemory, present: ReadonlySet<string>): Continuation[] {
+export function continuationsOf(snapshot: LiveSnapshot, memory: ResolutionMemory, present: ReadonlySet<string>, nowMs: number): Continuation[] {
   const teamKey = teamKeyOf(snapshot);
   if (teamKey === undefined || snapshot.leagueId === undefined) return [];
   const roster = rosterOf(snapshot);
   const wins = winsTotalOf(snapshot);
   const found = new Map<PandaScoreId, number>();
   for (const tracked of memory) {
+    // Una partida que no se ve hace más de MEMORY_TTL_MS ya no es una predecesora: aunque nextMemory aún no la haya descartado.
+    if (nowMs - tracked.lastSeenMs > MEMORY_TTL_MS) continue;
     if (tracked.linkedSeriesId === undefined || present.has(tracked.steamMatchId) || tracked.leagueId !== snapshot.leagueId || tracked.teamKey !== teamKey) continue;
     if (tracked.bestOf !== undefined && snapshot.bestOf !== undefined && tracked.bestOf !== snapshot.bestOf) continue;
     if (wins === undefined || tracked.winsTotal === undefined || (wins !== tracked.winsTotal && wins !== tracked.winsTotal + 1)) continue;
