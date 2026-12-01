@@ -1,0 +1,14 @@
+Las 2 BAJA citadas en la ficha coinciden exactamente con los dos registros de revisión (`a8d5c9f0-openai.review.json` y `a8d5c9f0-claude-internal-correctness.review.json`), ambos "APROBADO CON OBSERVACIONES" como dice el texto. Los SHA referenciados (`bc4df55a`, `a8d5c9f0`, `c7839267`, `a36ccbea`) son consistentes con el log de git. El diff solo toca `docs/agents/journal.md` y `docs/agents/tasks/TSK-275.md`; no hay cambios de código en `apps/engine` ni `apps/web`.
+
+Revisión interna de Claude (correctitud, v1) — comparto modelo con el autor de este cambio; no soy independiente.
+
+SHA head revisado: c6f69b9670cb70d6b6cc389ccb165a832e5e4692
+SHA base: bc4df55abaf795044e2b9238d3146f89e405c22c
+Archivos mirados: `docs/agents/journal.md`, `docs/agents/tasks/TSK-275.md`, y cruce contra `docs/reviews/a8d5c9f0-openai.review.json`, `docs/reviews/a8d5c9f0-claude-internal-correctness.review.json`, `docs/agents/journal.md` (evento evt-20261130-304).
+
+1. BAJA — docs/agents/tasks/TSK-275.md: la frase "Esa pasada citó el head abreviado y no se registra" (línea sobre `91636850`) deja constancia de una revisión sin evidencia archivada; no bloquea el cierre pero es una laguna de trazabilidad que queda documentada tal cual, sin plan de remediación.
+2. BAJA — docs/agents/journal.md: el evento evt-20261130-313 marca la comparación de variables de Railway como `NOT_TESTED`; el cierre se declara igualmente "done" sin condicionar el estado a esa verificación pendiente.
+
+No hay contratos de código, tipos espejo ni lógica de negocio en este diff; no aplica revisar `apps/engine`/`apps/web`.
+
+Veredicto: APROBADO CON OBSERVACIONES
