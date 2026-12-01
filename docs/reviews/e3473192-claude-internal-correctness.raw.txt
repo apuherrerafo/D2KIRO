@@ -1,0 +1,22 @@
+Terminé de revisar el diff completo (BASE→HEAD) y los archivos clave del repositorio. Aviso de transparencia: esta es una revisión **interna**, no independiente — comparto modelo con quien escribió el código.
+
+He verificado en profundidad los dos puntos que pidió la ronda anterior:
+
+- **Anuncio de ligas con ambos catálogos actualizados**: `#refresh()` en `league-discovery.ts` ahora hace `await Promise.all([refreshValve(), refreshOpenDota()])` y solo después llama a `#announce()`/`#countDiscrepancies()`, eliminando la carrera. Confirmado con la prueba "si OpenDota la clasifica en contra en la MISMA corrida, tampoco se anuncia".
+- **Memoria vencida del resolver**: `continuationsOf()` en `memory.ts` ahora descarta explícitamente predecesoras con `nowMs - tracked.lastSeenMs > MEMORY_TTL_MS` antes de cualquier otra comparación, verificado con límite exacto en la prueba "una predecesora vencida no se usa aunque la memoria aún no la haya descartado" (vista en rojo en `MEMORY_TTL_MS+1` vs verde en `MEMORY_TTL_MS`).
+
+Ambas correcciones son reales y están cubiertas por pruebas hostiles con el límite exacto, no solo por el caso feliz.
+
+Revisé además: adaptadores nuevos (`valve-leagues.ts`, `opendota-leagues.ts`), `values.ts` (`unixTimestamp`, reutilización de `count`/`field`), `classify.ts`, `fetch.ts`, `candidate.ts`, `resolve.ts`, barreras de higiene (`privacy-hygiene.test.ts`, `resolver/hygiene.test.ts`) y los contratos (`league.ts`, `live-snapshot.ts`). No encontré lógica rota, estados silenciosos nuevos, ni contratos engine/web desalineados — `apps/web` no se toca y la barrera de importación (ahora ampliada a todo `esports/`, no solo `adapters/`) impide cualquier consumidor prematuro, consistente con que R06-E queda fuera de alcance.
+
+Hallazgos:
+
+1. BAJA — `apps/engine/src/esports/discovery/league-discovery.ts`: la conversión `new Date(nowMs).toISOString().replace(...)` se repite idéntica en `#refreshValve` y `#refreshOpenDota`; cosmético, ya aceptado como BAJA en una ronda anterior.
+2. BAJA — `apps/engine/src/esports/adapters/privacy-hygiene.test.ts`: el patrón de higiene pasó de `/new Date\(/` a `/new Date\(\)/` para permitir `new Date(seconds*1000)` en `unixTimestamp`; es la relajación mínima necesaria y deliberada, pero reduce algo la red de seguridad estática contra un futuro `new Date(valorNoInyectado)` con argumento.
+
+SHA revisado (HEAD, tal cual indicado): e347319207e4950e4feff624b3b7fc019efd648c
+Base (tal cual indicado): 7f8d347590d0586b9558a7655aa9c66a7c74cee0
+
+Archivos mirados: `discovery/league-discovery.ts`, `discovery/classify.ts`, `discovery/fetch.ts`, `discovery/league-discovery.test.ts`, `resolver/resolve.ts`, `resolver/candidate.ts`, `resolver/memory.ts`, `resolver/memory.test.ts`, `resolver/resolve.test.ts`, `resolver/names.ts`, `resolver/hygiene.test.ts`, `adapters/valve-leagues.ts`, `adapters/opendota-leagues.ts`, `adapters/values.ts`, `adapters/steam-live.ts`, `adapters/steam-live.test.ts`, `adapters/privacy-hygiene.test.ts`, `contracts/league.ts`, `contracts/live-snapshot.ts`, `docs/agents/tasks/TSK-276.md`, `docs/agents/journal.md`.
+
+Veredicto: **APROBADO CON OBSERVACIONES** (las dos BAJA son aceptables, no bloquean).

@@ -1,0 +1,16 @@
+# Revisión interna — TSK-276, ronda 12
+
+**Aviso de independencia:** esta es una revisión INTERNA de Claude. No soy independiente del autor del código: comparto modelo con quien lo escribió. Trátese como una segunda mirada con contexto nuevo, no como una auditoría externa.
+
+**HEAD revisado:** `9032d9612a84bc2a622ffd60cd4762ebfb5e6811`
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+
+**Archivos examinados:** `resolver/candidate.ts`, `resolver/resolve.ts`, `resolver/resolve.test.ts`, `resolver/memory.ts`, `resolver/memory.test.ts`, `resolver/names.ts`, `resolver/hygiene.test.ts`, `resolver/index.ts`, `discovery/{classify,fetch,league-discovery,index}.ts` + test, `adapters/{pandascore,steam-live,opendota-leagues,valve-leagues,values,rejection,index,privacy-hygiene.test}.ts`, `contracts/{league,live-snapshot,index}.ts`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`.
+
+La corrección pedida por la ronda anterior está en `resolver/candidate.ts:1557-1559`: se añade `unnumberedRunning` (`running.some((game) => game.mapNumber === undefined)`) y se exige `!unnumberedRunning` para asignar `gameId`. Verifiqué el caso concreto con la prueba `resolve.test.ts:2056` (`"un mapa en curso sin número bloquea a otro programado con el número esperado"`, games `[{status:"running", sin mapNumber}, mapGame(2,2,"not_started")]`), que exige `status: "matched"` pero sin `pandaScoreGameId`. Tracé la lógica a mano: con esta entrada, antes del fix se habría nombrado el mapa 2; con el fix, `unnumberedRunning` es `true` y `gameId` queda `undefined`. Corrección correcta y cubierta.
+
+1. BAJA — `apps/engine/src/esports/adapters/pandascore.ts`: `rawText` se sigue parseando dos veces (una vez para calcular `repeatedSeries`/`repeatedGames`, otra dentro de `eachEntity`). Es la misma BAJA ya aceptada en rondas anteriores (parseo determinista, sin efecto observable); no es un hallazgo nuevo.
+
+No encontré regresiones de comportamiento, contratos desalineados entre adaptadores/contratos/resolver, ni pruebas que no prueben lo que dicen en el área tocada por esta ronda. El resto del diff (adaptadores de Valve/OpenDota, clasificación, servicio de descubrimiento, memoria de continuidad) corresponde a rondas ya revisadas y no presenta cambios adicionales en esta copia. No hay contacto con `apps/web` (fuera de alcance, consistente con `write_scope`).
+
+**Veredicto: APROBADO CON OBSERVACIONES** (la BAJA del doble parseo, ya aceptada en rondas previas).

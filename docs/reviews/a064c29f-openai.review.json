@@ -1,0 +1,26 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "a064c29f3ce2ab7610d5c5fc022976b1e85607c6",
+  "diffSha256": "735a92ec333e635b2514b330f95346b23824885c8960ba65d864fa3018c27cf8",
+  "rawOutput": {
+    "file": "docs/reviews/a064c29f-openai.raw.txt",
+    "sha256": "2042038599f85367a84926344abd01663a0ba59b2be33b143aeb929ec7bacf30"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/memory.ts",
+      "summary": "la continuidad compara un único conjunto de diez cuentas y pierde su pertenencia a cada equipo; un snapshot hostil con Alpha/Beta, liga y marcador coherentes pero jugadores redistribuidos entre ambos bandos conserva solapamiento ≥8 y hereda la serie previa. `evaluateCandidate` lo toma como evidencia estructural suficiente, pudiendo vincular una partida distinta. La memoria debe guardar y comparar planteles por nombre de equipo normalizado, permitiendo sólo el intercambio completo de lados.",
+      "disposition": "fixed",
+      "fixedIn": "7baf17dab3f97936e4bae56a6b75841d6644040e",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

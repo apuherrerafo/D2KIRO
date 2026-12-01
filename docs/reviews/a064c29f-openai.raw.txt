@@ -1,0 +1,8 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: a064c29f3ce2ab7610d5c5fc022976b1e85607c6  
+Rutas revisadas: `apps/engine/src/esports/adapters/{pandascore.ts,steam-live.ts,values.ts,valve-leagues.ts,opendota-leagues.ts}`, `apps/engine/src/esports/discovery/{classify.ts,fetch.ts,league-discovery.ts}`, `apps/engine/src/esports/resolver/{candidate.ts,memory.ts,resolve.ts}`, contratos y pruebas asociadas, `docs/agents/tasks/TSK-276.md`.  
+Pruebas declaradas y validación real: NOT_TESTED; el entorno no permitió ejecutar comandos.
+
+1. ALTA — apps/engine/src/esports/resolver/memory.ts: la continuidad compara un único conjunto de diez cuentas y pierde su pertenencia a cada equipo; un snapshot hostil con Alpha/Beta, liga y marcador coherentes pero jugadores redistribuidos entre ambos bandos conserva solapamiento ≥8 y hereda la serie previa. `evaluateCandidate` lo toma como evidencia estructural suficiente, pudiendo vincular una partida distinta. La memoria debe guardar y comparar planteles por nombre de equipo normalizado, permitiendo sólo el intercambio completo de lados.
+
+RECHAZADO

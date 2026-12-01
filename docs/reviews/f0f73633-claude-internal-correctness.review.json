@@ -1,0 +1,45 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "f0f73633c86eadaeb3be11f43c8d6a43df8d700f",
+  "diffSha256": "e130bd3fc06a0902703cfb8c406015ac53337f90732ad32e85ec0160e35fdfb3",
+  "rawOutput": {
+    "file": "docs/reviews/f0f73633-claude-internal-correctness.raw.txt",
+    "sha256": "0a86f437c9efe6f0c4d144a0df85ac944c49ceb7898dd9f419cd94e25188c86b"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "apps/engine/src/esports/resolver/hygiene.test.ts",
+      "summary": "el test \"sólo importan contratos, adaptadores y su propio módulo\" sólo matchea líneas `^import ... from`; nunca `export { } from \"...\"`. Hoy `discovery/index.ts` y `resolver/index.ts` sólo reexportan de su propio directorio (nada indebido), pero el test no probaría un reexport fuera de lo permitido si apareciera: el nombre promete más cobertura de la que da.",
+      "disposition": "fixed",
+      "fixedIn": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "apps/engine/src/esports/resolver/candidate.ts",
+      "summary": "cuando `series.results` viene ausente (no 0-0, sino sin dato en absoluto) y existe `continuation` por plantel, el camino `lagging` nunca se activa (exige `radiantWins`/`direWins` definidos), así que el `gameId` se elige con el total de serie que declara sólo Steam, sin contrastarlo con PandaScore. El vínculo de serie sigue siendo correcto (la evidencia estructural es el solapamiento de plantel), pero el mapa señalado (`pandaScoreGameId`) podría no ser el real. No hay prueba que cubra ese cruce (resultados ausentes + continuidad).",
+      "disposition": "fixed",
+      "fixedIn": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/steam-live.test.ts",
+      "summary": "los campos nuevos (`leagueId`, `bestOf`, `seriesWins`) sólo tienen prueba directa para el caso de rechazo (`series_type` desconocido); el camino feliz (id válido, bestOf 3/5, marcador asignado) y el rechazo de un `league_id` inválido no tienen prueba unitaria propia del adaptador — se ejercitan indirectamente a través de `resolver/*.test.ts`, lo cual da cobertura pero no aísla el adaptador si algo falla ahí.",
+      "disposition": "fixed",
+      "fixedIn": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

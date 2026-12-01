@@ -1,0 +1,26 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "c6dfd37a89c97fe449b8fdb25809b028843d0aed",
+  "diffSha256": "ceaf1c5be533198b14a66ce73ae40398ec56ae6d09705e906f97cc9aa9d3d1af",
+  "rawOutput": {
+    "file": "docs/reviews/c6dfd37a-openai.raw.txt",
+    "sha256": "f096adb42a453dc754766681d0c5f575d43885b789475ace2d503250743d95c9"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/memory.ts",
+      "summary": "la continuidad conserva sólo `winsTotal`, no el marcador por equipo. Una partida previa 1–0 y otra 0–1, con misma liga, plantel y equipos, se aceptan como “remake” al tener total 1; si PandaScore no trae resultados, `evaluateCandidate` hereda la serie por plantel y vincula erróneamente estadísticas. Debe conservar y comparar el marcador asociado a cada equipo, tolerando sólo el intercambio de lados.",
+      "disposition": "fixed",
+      "fixedIn": "3218c825532aca20633bceb05821e1060d39730a",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

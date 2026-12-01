@@ -1,0 +1,37 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+  "diffSha256": "85bf1af440128b5e5eee75adeeed7c6260fa370c16a4ea926269aae7b5df4cca",
+  "rawOutput": {
+    "file": "docs/reviews/071d3fb8-claude-internal-correctness.raw.txt",
+    "sha256": "c8a97660fbdbf5cad10da98c4fbfae05e7ddeeb13d3fde044a2616f269dddcc0"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/resolver/memory.ts",
+      "summary": "el umbral porcentual `overlap >= Math.ceil(largest * 0.8)` es matemáticamente redundante dado el tope de 10 jugadores por partida (5v5): para cualquier `largest <= 10`, `ceil(0.8·largest) <= 8`, así que el umbral absoluto `MIN_COMMON_PLAYERS` siempre domina y la fracción nunca decide nada en la práctica. No debilita la protección (al contrario, es inofensivo), pero es lógica que no hace lo que su comentario sugiere y puede confundir a quien la mantenga si algún día el roster reportado pudiera superar 10 entradas.",
+      "disposition": "fixed",
+      "fixedIn": "3218c825532aca20633bceb05821e1060d39730a",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/resolver/resolve.test.ts",
+      "summary": "no hay una prueba explícita que confirme que una partida \"pendiente\" que disputa una serie (vía `contenders`) nunca aparece en `ResolutionMemory`; el comportamiento es correcto por construcción (sólo `resolved`, es decir las profesionales, alimentan `tracked`), pero a diferencia del caso amateur (sí probado) este caso queda sin cobertura directa.",
+      "disposition": "fixed",
+      "fixedIn": "f4e1ff07182b5d7e88ec26cf23ca91c9618c2a1e",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

@@ -1,0 +1,9 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: 3218c825532aca20633bceb05821e1060d39730a  
+Rutas revisadas: `apps/engine/src/esports/{adapters,contracts,discovery,resolver}/` y `docs/agents/{journal.md,tasks/TSK-276.md}`.
+
+1. ALTA — apps/engine/src/esports/resolver/resolve.ts: las partidas amateur se excluyen antes de formar `contenders`; por tanto, un lobby amateur con los mismos equipos, marcador y serie que un lobby profesional no disputa la serie y éste puede quedar vinculado. Debe participar transitoriamente en la detección de ambigüedad, sin conservar ni publicar sus datos.
+
+NOT_TESTED: no pude ejecutar `bun test src/esports` ni `tsc` en este entorno de sólo lectura; los resultados declarados no quedan verificados por mí.
+
+RECHAZADO

@@ -1,0 +1,29 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "3218c825532aca20633bceb05821e1060d39730a",
+  "diffSha256": "77390e29b9c22e7641e1dbe9984d2fe126ccd8758b76f558267c117191c6187b",
+  "rawOutput": {
+    "file": "docs/reviews/3218c825-claude-internal-correctness.raw.txt",
+    "sha256": "17a6790607ff788cd581d065f5e5d5a1c71afdd4667cdc16c4a026da1c118697"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/adapters/pandascore.ts",
+      "summary": "`rawText` se parsea dos veces (una en `adaptPandaScoreMatches` para precalcular `accepted`/`repeatedGames`, otra dentro de `eachEntity`); es consistente hoy porque `parseRawJson` es puro y determinista sobre el mismo texto, pero es una duplicación de fuente de verdad que alguien podría romper al tocar sólo uno de los dos sitios en el futuro.",
+      "disposition": "fixed",
+      "fixedIn": "a064c29f3ce2ab7610d5c5fc022976b1e85607c6",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
