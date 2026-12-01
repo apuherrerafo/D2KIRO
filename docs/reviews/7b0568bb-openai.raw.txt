@@ -1,0 +1,38 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: 7b0568bbdca74958e958f14c7d207308f0ffe3c1
+
+Rutas revisadas:
+apps/engine/src/esports/adapters/index.ts  
+apps/engine/src/esports/adapters/opendota-leagues.ts  
+apps/engine/src/esports/adapters/pandascore.test.ts  
+apps/engine/src/esports/adapters/pandascore.ts  
+apps/engine/src/esports/adapters/privacy-hygiene.test.ts  
+apps/engine/src/esports/adapters/rejection.ts  
+apps/engine/src/esports/adapters/steam-live.test.ts  
+apps/engine/src/esports/adapters/steam-live.ts  
+apps/engine/src/esports/adapters/values.ts  
+apps/engine/src/esports/adapters/valve-leagues.ts  
+apps/engine/src/esports/contracts/index.ts  
+apps/engine/src/esports/contracts/league.ts  
+apps/engine/src/esports/contracts/live-snapshot.ts  
+apps/engine/src/esports/discovery/classify.ts  
+apps/engine/src/esports/discovery/fetch.ts  
+apps/engine/src/esports/discovery/index.ts  
+apps/engine/src/esports/discovery/league-discovery.test.ts  
+apps/engine/src/esports/discovery/league-discovery.ts  
+apps/engine/src/esports/resolver/candidate.ts  
+apps/engine/src/esports/resolver/hygiene.test.ts  
+apps/engine/src/esports/resolver/index.ts  
+apps/engine/src/esports/resolver/memory.test.ts  
+apps/engine/src/esports/resolver/memory.ts  
+apps/engine/src/esports/resolver/names.ts  
+apps/engine/src/esports/resolver/resolve.test.ts  
+apps/engine/src/esports/resolver/resolve.ts  
+docs/agents/journal.md  
+docs/agents/tasks/TSK-276.md
+
+1. MEDIA — apps/engine/src/esports/adapters/privacy-hygiene.test.ts: la barrera sólo descarta alias de `tsconfig` y especificadores que contengan literalmente `esports`; un alias mediante `package.json#imports` o un paquete interno con otro nombre puede resolver hacia `src/esports` sin que ninguna de las dos pruebas lo detecte.
+
+NOT_TESTED: no pude ejecutar `bun test src/esports`, `tsc`, el SHA ni la validación real; el entorno rechazó los comandos de lectura/ejecución. La corrección de resultados y referencias contradictorias fue revisada estáticamente.
+
+APROBADO CON OBSERVACIONES

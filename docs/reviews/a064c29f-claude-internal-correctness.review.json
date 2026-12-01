@@ -20,8 +20,9 @@
       "severity": "BAJA",
       "file": "apps/engine/src/esports/adapters/pandascore.ts",
       "summary": "un `match_id` anidado malformado (no numérico, negativo, `0`) se trata igual que una referencia foránea válida (`externalId` devuelve `undefined`, que es `!== ownId`) y tumba la serie entera con `inconsistent_reference`, en vez de un código más específico como `invalid_id` sobre ese campo. Es defendible bajo la política \"nunca se adivina\" del proyecto, pero no está probado explícitamente y mezcla dos semántica distintas (dato roto vs. referencia a otra serie) bajo un mismo código.",
-      "disposition": "accepted",
-      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+      "disposition": "fixed",
+      "fixedIn": "7b0568bbdca74958e958f14c7d207308f0ffe3c1",
+      "reason": "Corregido en una ronda posterior del mismo PR."
     }
   ],
   "verdict": "APROBADO CON OBSERVACIONES"
