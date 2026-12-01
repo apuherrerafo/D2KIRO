@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Game, LiveSnapshot, Series } from "../contracts";
-import { heroId, steamId } from "../contracts";
+import { AccountId, heroId, steamId } from "../contracts";
 import {
   OBSERVERS_SYNTHETIC,
   PLAYER_STATS_ABSENT,
@@ -115,14 +115,14 @@ function observerLeaks(snapshot: ObserverCheckInput): string[] {
   // Un observador sin accountId no puede verificarse por ID: se ignora, igual que un participante sin accountId.
   const observerIds = new Set<string>();
   for (const observer of snapshot.observers ?? []) {
-    if (observer.accountId !== undefined) observerIds.add(observer.accountId);
+    if (observer.accountId !== undefined) observerIds.add(observer.accountId.reveal());
   }
   const leaks: string[] = [];
   for (const stats of snapshot.playerStats ?? []) {
-    if (stats.accountId !== undefined && observerIds.has(stats.accountId)) leaks.push(`playerStats:${stats.accountId}`);
+    if (stats.accountId !== undefined && observerIds.has(stats.accountId.reveal())) leaks.push(`playerStats:${stats.accountId.reveal()}`);
   }
   for (const assignment of snapshot.draft?.playerHeroes ?? []) {
-    if (assignment.accountId !== undefined && observerIds.has(assignment.accountId)) leaks.push(`playerHeroes:${assignment.accountId}`);
+    if (assignment.accountId !== undefined && observerIds.has(assignment.accountId.reveal())) leaks.push(`playerHeroes:${assignment.accountId.reveal()}`);
   }
   return leaks;
 }
@@ -146,13 +146,13 @@ describe("I06 — observadores no son participantes", () => {
   });
 
   test("un accountId de observador introducido en playerStats se detecta", () => {
-    const observer = { accountId: steamId("7770009001") };
+    const observer = { accountId: AccountId.from("7770009001") };
     const leaks = observerLeaks({ observers: [observer], playerStats: [{ side: "radiant", accountId: observer.accountId }] });
     expect(leaks).toEqual(["playerStats:7770009001"]);
   });
 
   test("un accountId de observador introducido en draft.playerHeroes se detecta", () => {
-    const observer = { accountId: steamId("7770009002") };
+    const observer = { accountId: AccountId.from("7770009002") };
     const leaks = observerLeaks({
       observers: [observer],
       draft: { availability: { status: "partial" }, playerHeroes: [{ side: "dire", accountId: observer.accountId, heroId: heroId(2) }] },

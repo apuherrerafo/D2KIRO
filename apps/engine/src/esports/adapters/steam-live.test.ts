@@ -1,11 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { heroId, utcTimestamp } from "../contracts";
+import { AccountId, heroId, utcTimestamp } from "../contracts";
 import type { LiveSnapshot } from "../contracts";
 import { RAW_DUPLICATE_ABILITIES_JSON, RAW_LARGE_IDS } from "../fixtures";
 import * as raw from "./raw/steam";
 import { adaptSteamLiveLeagueGames } from "./steam-live";
 
 const AT = utcTimestamp("2030-01-02T12:20:00Z");
+
+function accounts(list: readonly { accountId?: AccountId }[] | undefined) {
+  return list?.map((entry) => entry.accountId?.reveal());
+}
 
 function adapt(text: string) {
   return adaptSteamLiveLeagueGames(text, AT);
@@ -62,7 +66,7 @@ describe("escenarios mapeados desde crudos", () => {
     expect(game.playerStats?.[0]).toEqual({
       side: "radiant",
       playerSlot: 0,
-      accountId: "881001" as never,
+      accountId: AccountId.from("881001"),
       heroId: heroId(1),
       kills: 1,
       deaths: 5,
@@ -79,6 +83,8 @@ describe("escenarios mapeados desde crudos", () => {
       ultimateCooldown: 0,
       respawnTimer: 0,
     });
+    const expected = [881000, 882000].flatMap((base) => [1, 2, 3, 4, 5].map((slot) => String(base + slot)));
+    for (const list of [game.playerStats, game.participants, game.draft?.playerHeroes]) expect(accounts(list)).toEqual(expected);
     expect("observers" in game).toBe(false);
   });
 
@@ -134,11 +140,11 @@ describe("escenarios mapeados desde crudos", () => {
 
   test("F09: observadores separados, sin lado ni estadísticas", () => {
     const game = only(raw.RAW_F09);
-    expect(game.observers).toEqual([{ accountId: "883001" as never }, { accountId: "883002" as never }, {}]);
+    expect(accounts(game.observers)).toEqual(["883001", "883002", undefined]);
     expect(game.participants).toHaveLength(10);
     const observerIds = ["883001", "883002"];
     for (const list of [game.participants, game.playerStats, game.draft?.playerHeroes]) {
-      for (const entry of list ?? []) expect(observerIds).not.toContain(entry.accountId as string);
+      for (const entry of list ?? []) expect(observerIds).not.toContain(entry.accountId?.reveal() as string);
     }
   });
 
@@ -168,10 +174,11 @@ describe("escenarios mapeados desde crudos", () => {
 
   test("F15: telemetría ausente no es cero; cero explícito se conserva", () => {
     const [absent, zero] = only(raw.RAW_F15).playerStats ?? [];
-    expect(absent).toEqual({ side: "radiant", accountId: "881001" as never });
+    expect(accounts([absent!, zero!])).toEqual(["881001", "882001"]);
+    expect(absent).toEqual({ side: "radiant", accountId: AccountId.from("881001") });
     expect(zero).toEqual({
       side: "dire",
-      accountId: "882001" as never,
+      accountId: AccountId.from("882001"),
       kills: 0,
       deaths: 0,
       assists: 0,
@@ -293,6 +300,15 @@ describe("registro malformado: se rechaza con motivo y el resto se conserva", ()
       },
     });
     expect(game.playerStats?.map((player) => player.heroId)).toEqual([heroId(3), undefined, undefined]);
+  });
+
+  test("héroe inválido en el scoreboard se rechaza sin sustituirlo por el de players", () => {
+    const { game, rejections } = one({
+      players: [{ team: 0, account_id: 11, hero_id: 3 }],
+      scoreboard: { radiant: { players: [{ account_id: 11, hero_id: -2 }] } },
+    });
+    expect(game.playerStats?.[0] && "heroId" in game.playerStats[0]).toBe(false);
+    expect(rejections.map((entry) => entry.code)).toEqual(["invalid_hero_id"]);
   });
 
   test("netWorth por lado: sólo con todos los jugadores del lado; admite 0", () => {

@@ -1,5 +1,6 @@
 import type { DataAvailability } from "./data-availability";
-import type { HeroId, SteamId } from "./ids";
+import type { AccountId } from "./account-id";
+import type { HeroId } from "./ids";
 import type { BySide, Side } from "./side";
 // Un héroe no seleccionado (hero_id 0 en la fuente) NUNCA se representa como HeroId (I07): no hay asignación para ese
 // jugador y, en un pick o ban, no hay elemento. HeroId se define en ids.ts como tipo nominal.
@@ -13,7 +14,7 @@ export interface ScoreboardDraft {
 // un héroe seleccionado.
 export interface PlayerHeroAssignment {
   readonly side: Side;
-  readonly accountId?: SteamId;
+  readonly accountId?: AccountId;
   readonly heroId: HeroId;
 }
 export interface Draft {

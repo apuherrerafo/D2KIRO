@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { HeroId, PlayerHeroAssignment, PlayerStats, ScoreboardDraft } from "../contracts";
-import { heroId, steamId } from "../contracts";
+import { AccountId, heroId, steamId } from "../contracts";
 import { DRAFT_PARTIAL, SNAPSHOT_FULL_SCOREBOARD, SNAPSHOT_NO_SCOREBOARD, SNAPSHOT_TEN_HEROES_NO_SCOREBOARD } from "../fixtures";
 // Garantías de tipos de este archivo (@ts-expect-error): ver TYPE-GUARANTEES.md. `bun test` no las verifica; las
 // ejecuta `tsc --noEmit` del motor, y las aserciones de tests/type-guarantees.test.ts las protegen de falsos verdes.
@@ -54,7 +54,7 @@ describe("I07 — HeroId nominal (verificado sólo por tsc, no por bun test)", (
     expect([assignment, draft, bans, stats, okAssignment, okDraft, okBans, okStats]).toHaveLength(8);
   });
   test("un héroe no seleccionado se representa por ausencia explícita", () => {
-    const noHero: PlayerStats = { side: "dire", accountId: steamId("1") };
+    const noHero: PlayerStats = { side: "dire", accountId: AccountId.from("1") };
     expect(noHero.heroId).toBeUndefined();
     expect("heroId" in noHero).toBe(false);
   });

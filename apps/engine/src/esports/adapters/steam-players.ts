@@ -1,7 +1,8 @@
 // Jugadores de Steam: el array principal (participantes y observadores) y las estadísticas del scoreboard.
-// account_id sólo vive en memoria; el nombre del jugador no se lee (no está autorizado emitirlo).
-import { steamId } from "../contracts";
-import type { ItemSlot, ItemSlots, Observer, Participant, PlayerHeroAssignment, PlayerStats, Side, SteamId } from "../contracts";
+// account_id sólo vive en memoria y sale envuelto en AccountId, que no se serializa ni se imprime. El nombre del
+// jugador no se lee (no está autorizado emitirlo).
+import { AccountId } from "../contracts";
+import type { ItemSlot, ItemSlots, Observer, Participant, PlayerHeroAssignment, PlayerStats, Side } from "../contracts";
 import type { Reject } from "./rejection";
 import { amount, compact, coordinate, count, optionalHero, records } from "./values";
 import type { Raw } from "./values";
@@ -9,14 +10,14 @@ import type { Raw } from "./values";
 // account_id es de 32 bits; 0 y 4294967295 son cuentas ocultas o inexistentes.
 const ANONYMOUS_ACCOUNT = 4294967295;
 
-function accountId(source: Raw, path: string, reject: Reject): SteamId | undefined {
+function readAccount(source: Raw, path: string, reject: Reject): AccountId | undefined {
   const value = source.account_id;
   if (value === undefined || value === null || value === 0 || value === ANONYMOUS_ACCOUNT) return undefined;
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > ANONYMOUS_ACCOUNT) {
     reject("invalid_id", `${path}.account_id`);
     return undefined;
   }
-  return steamId(String(value));
+  return AccountId.from(String(value));
 }
 
 export interface Roster {
@@ -35,7 +36,7 @@ export function steamRoster(game: Raw, path: string, reject: Reject): Roster {
       reject("invalid_team_index", `${at}.team`);
       continue;
     }
-    const account = accountId(record, at, reject);
+    const account = readAccount(record, at, reject);
     if (team > 1) {
       roster.observers.push(compact<Observer>({ accountId: account, name: undefined }));
       continue;
@@ -73,15 +74,18 @@ function position(source: Raw, path: string, reject: Reject): PlayerStats["posit
 }
 
 function playerStats(record: Raw, side: Side, heroes: readonly PlayerHeroAssignment[], path: string, reject: Reject): PlayerStats {
-  const account = accountId(record, path, reject);
-  // Antes de empezar el reloj el scoreboard puede traer hero_id 0 con el pick ya visible en players.
+  const account = readAccount(record, path, reject);
   const listed =
-    account === undefined ? undefined : heroes.find((entry) => entry.side === side && entry.accountId === account);
+    account === undefined ? undefined : heroes.find((entry) => entry.side === side && entry.accountId?.equals(account));
+  // Antes de empezar el reloj el scoreboard puede traer hero_id 0 con el pick ya visible en players. Sólo ese caso
+  // se completa: un hero_id inválido se rechaza y no se sustituye.
+  const reported = record.hero_id;
+  const unreported = reported === undefined || reported === null || reported === 0;
   return compact<PlayerStats>({
     side,
     playerSlot: count(record, "player_slot", path, reject),
     accountId: account,
-    heroId: optionalHero(record, "hero_id", path, reject) ?? listed?.heroId,
+    heroId: unreported ? listed?.heroId : optionalHero(record, "hero_id", path, reject),
     kills: count(record, "kills", path, reject),
     deaths: count(record, "death", path, reject),
     assists: count(record, "assists", path, reject),

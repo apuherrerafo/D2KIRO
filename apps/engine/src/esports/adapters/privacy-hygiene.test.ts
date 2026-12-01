@@ -48,6 +48,12 @@ describe("datos de cuenta", () => {
     expect(snapshots[0]?.observers?.length).toBeGreaterThan(0);
     expect(JSON.stringify(snapshots)).not.toContain(NAME);
   });
+
+  test("las entidades emitidas, serializadas, no contienen ningún account_id", () => {
+    const serialized = JSON.stringify(adaptSteamLiveLeagueGames(HOSTILE, AT));
+    expect(serialized).toContain("participants");
+    for (const value of ["987654321", "4999999991", "987654322", "987654323"]) expect(serialized).not.toContain(value);
+  });
 });
 
 function sources(dir: string): string[] {
@@ -87,8 +93,8 @@ describe("higiene de los adaptadores", () => {
   });
 });
 
-// El account_id viaja en memoria dentro de LiveSnapshot (decisión del propietario, 2026-11-30). La barrera de salida
-// se construye con la API: mientras no exista, nada fuera de este directorio puede consumir los adaptadores. Quien
+// El account_id viaja en memoria dentro de LiveSnapshot (decisión del propietario, 2026-11-30), envuelto en AccountId
+// (ver account-id.test.ts). La frontera pública se construye con la API: mientras no exista, nada fuera de este directorio puede consumir los adaptadores. Quien
 // añada el primer consumidor tiene que decidir aquí qué pasa con esos identificadores.
 describe("barrera de salida pendiente", () => {
   test("ningún módulo del motor fuera de los adaptadores los importa", () => {
