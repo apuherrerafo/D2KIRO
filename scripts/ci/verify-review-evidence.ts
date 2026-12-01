@@ -34,7 +34,10 @@ export const PROVIDERS_FILE = `${EVIDENCE_DIR}providers.json`;
 export const ACCEPTED_RISKS_FILE = `${EVIDENCE_DIR}ACCEPTED-RISKS.json`;
 /** Solo los registros y las salidas crudas quedan fuera del diff revisado; providers.json y ACCEPTED-RISKS.json (de las que depende la compuerta) SÍ lo integran. */
 export const EVIDENCE_OUTPUT_EXCLUDES = [`:(exclude)${EVIDENCE_DIR}*.review.json`, `:(exclude)${EVIDENCE_DIR}*.raw.txt`];
-const DEFAULT_PROVIDERS = ["openai", "anthropic", "google"];
+// `openai` y `openai-2` son dos ejecuciones Codex aisladas y con roles distintos.
+// El propietario autorizó explícitamente que esa dupla cubra cambios estándar; la
+// evidencia sigue exigiendo salidas distintas, hashes y el mismo head revisado.
+const DEFAULT_PROVIDERS = ["openai", "openai-2", "anthropic", "google"];
 const MAX_RECORD_BYTES = 200_000;
 const MIN_RAW_OUTPUT_CHARS = 300;
 const MIN_ACCEPTANCE_REASON = 40;
