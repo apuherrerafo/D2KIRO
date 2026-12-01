@@ -13,20 +13,13 @@
   "diffSha256": "4a515b58a91b8dc43b539f9a14654cabc24171158aa8e95482effc40e95e1dff",
   "rawOutput": {
     "file": "docs/reviews/8678f011-claude-internal-correctness.raw.txt",
-    "sha256": "7e22e3f41c498e064380a7fe63d17e44fffd4906d904a5768e0cb872981ba4ac"
+    "sha256": "19a8de225f2c5d0055a082c5bae192b5d89e8a300066c7ed3b788372ba47f90c"
   },
   "findings": [
     {
       "severity": "BAJA",
       "file": "docs/agents/tasks/TSK-276.md",
-      "summary": "la ficha dice \"la ronda final sobre `7b0568bb` aprobó ambas\" sin aclarar que ambos veredictos fueron \"APROBADO CON OBSERVACIONES\" (no \"APROBADO\" liso); no es engañoso porque el párrafo siguiente sí detalla la MEDIA pendiente, pero el verbo \"aprobó\" a secas podría leerse como aprobación sin reservas.",
-      "disposition": "accepted",
-      "reason": "Observacion no bloqueante aceptada; documental."
-    },
-    {
-      "severity": "BAJA",
-      "file": "docs/agents/journal.md",
-      "summary": "la cifra \"8 checks verdes\" y el SHA de producción `a36ccbea` (evt-20261201-012) no son verificables desde este repositorio de solo lectura (dependen de CI/Railway externos); no es un defecto del documento, pero quedan como afirmaciones de fuente externa sin evidencia local adjunta.",
+      "summary": "la ficha afirma \"30 registros en `docs/reviews/`\", pero contando los archivos `*-openai*`, `*-claude-internal-correctness*` y `*-claude-internal-security*` asociados a los 16 SHA mencionados en el propio documento (9d08ade9 … 8678f011) hay 32 transcripciones (`.raw.txt`) y 32 `.review.json` equivalentes, no 30. El resto de la contabilidad (15 rondas, 14 rechazos de Codex, 1 rechazo de la pasada interna en la ronda sobre `c6dfd37a`) sí cuadra con la narrativa de \"Decisiones tomadas en la implementación\".",
       "disposition": "accepted",
       "reason": "Observacion no bloqueante aceptada; documental."
     }
