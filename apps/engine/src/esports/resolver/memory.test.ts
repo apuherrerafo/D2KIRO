@@ -77,6 +77,16 @@ describe("continuidad: condiciones una por una", () => {
     expect(rosterOf(few)).toHaveLength(3);
     expect(found(few, [tracked({ roster: rosterOf(few) })])).toEqual([]);
   });
+  test("una misma cuenta repetida no cuenta como varios jugadores", () => {
+    const account = rosterOf(previous)[0]!;
+    const repeated = [account, account, account, account];
+    expect(repeated).toHaveLength(4);
+    const hostile = { ...steam(2), participants: repeated.map((accountId) => ({ side: "radiant" as const, accountId })) };
+    expect(rosterOf(hostile)).toHaveLength(1);
+    expect(found(hostile, [tracked({ roster: rosterOf(previous).slice(0, 4) })])).toEqual([]);
+    expect(found(hostile, [tracked({ roster: [account, account, account, account] })])).toEqual([]);
+  });
+
   test("una predecesora sin vínculo o todavía presente no cuenta", () => {
     expect(found(steam(2), [tracked({ linkedSeriesId: undefined })])).toEqual([]);
     expect(found(steam(2), [tracked()], ["1", "2"])).toEqual([]);

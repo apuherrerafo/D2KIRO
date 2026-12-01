@@ -181,8 +181,11 @@ export class LeagueDiscovery {
     const previous = state.catalog;
     const newProfessional: LeagueId[] = [];
     if (previous !== null) {
+      const openDota = this.#usable(this.#openDota, this.#openDotaMaxAge);
       for (const league of next.values()) {
-        if (league.tier >= PROFESSIONAL_MIN_TIER && (previous.get(league.leagueId)?.tier ?? 0) < PROFESSIONAL_MIN_TIER) newProfessional.push(league.leagueId);
+        const wasProfessional = (previous.get(league.leagueId)?.tier ?? 0) >= PROFESSIONAL_MIN_TIER;
+        // Sólo se anuncia lo que classify() también daría por profesional: una discrepancia con OpenDota queda pendiente.
+        if (!wasProfessional && classifyLeague(league.leagueId, { valve: next, openDota }).classification === "professional") newProfessional.push(league.leagueId);
       }
     }
     return { report: this.#succeed(state, this.#valveInterval, next), newProfessional };

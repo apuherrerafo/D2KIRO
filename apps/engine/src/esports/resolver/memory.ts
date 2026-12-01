@@ -28,12 +28,21 @@ export function teamKeyOf(snapshot: LiveSnapshot): string | undefined {
   return [radiant, dire].sort().join("|");
 }
 
+// Cuentas DISTINTAS: una misma cuenta repetida (dato hostil o duplicado) no cuenta como varios jugadores.
+export function distinctAccounts(accounts: readonly AccountId[]): AccountId[] {
+  const distinct: AccountId[] = [];
+  for (const account of accounts) {
+    if (!distinct.some((other) => account.equals(other))) distinct.push(account);
+  }
+  return distinct;
+}
+
 export function rosterOf(snapshot: LiveSnapshot): AccountId[] {
   const roster: AccountId[] = [];
   for (const participant of snapshot.participants ?? []) {
     if (participant.accountId !== undefined) roster.push(participant.accountId);
   }
-  return roster;
+  return distinctAccounts(roster);
 }
 
 export function winsTotalOf(snapshot: LiveSnapshot): number | undefined {
@@ -43,12 +52,14 @@ export function winsTotalOf(snapshot: LiveSnapshot): number | undefined {
 
 // Cuántos jugadores del plantel actual estaban en el anterior. Se admiten sustituciones.
 export function rosterOverlap(current: readonly AccountId[], previous: readonly AccountId[]): number {
-  return current.filter((account) => previous.some((other) => account.equals(other))).length;
+  const left = distinctAccounts(current);
+  const right = distinctAccounts(previous);
+  return left.filter((account) => right.some((other) => account.equals(other))).length;
 }
 
 export function sameRoster(current: readonly AccountId[], previous: readonly AccountId[]): number | undefined {
   const overlap = rosterOverlap(current, previous);
-  const largest = Math.max(current.length, previous.length);
+  const largest = Math.max(distinctAccounts(current).length, distinctAccounts(previous).length);
   return overlap >= 4 && overlap >= Math.ceil(largest * 0.8) ? overlap : undefined;
 }
 

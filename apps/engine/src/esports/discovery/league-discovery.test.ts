@@ -151,8 +151,20 @@ describe("descubrimiento automático", () => {
     expect(discovery.classify(L(998)).classification).toBe("amateur");
   });
 
+  test("una liga nueva en discrepancia con OpenDota no se anuncia como profesional: queda pendiente", async () => {
+    const h = new Harness(valveText(VALVE_BASE), odText([...OD_BASE, { id: 999, tier: "excluded" }]));
+    const discovery = h.discovery();
+    await discovery.refreshIfDue();
+    h.nowMs += 16 * MIN;
+    h.set(VALVE_LEAGUES_URL, valveText([...VALVE_BASE, { id: 999, tier: 2 }]));
+    const report = await discovery.refreshIfDue();
+    expect(report.newProfessional).toEqual([]);
+    expect(discovery.classify(L(999))).toMatchObject({ classification: "pending", basis: "discrepancy" });
+  });
+
   test("una liga que sube de tier también se descubre", async () => {
-    const h = new Harness(valveText(VALVE_BASE), odText(OD_BASE));
+    // OpenDota todavía no clasifica la liga 101 (tier nulo): no hay desacuerdo, sólo retraso.
+    const h = new Harness(valveText(VALVE_BASE), odText([{ id: 101, tier: null }, { id: 102, tier: "professional" }, { id: 103, tier: "premium" }]));
     const discovery = h.discovery();
     await discovery.refreshIfDue();
     h.nowMs += 16 * MIN;
