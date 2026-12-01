@@ -1,0 +1,18 @@
+Reviso el diff completo (BASE `7f8d3475` → HEAD `018a0e1`) centrándome en los dos puntos de la ronda anterior: deduplicación de cuentas en el solapamiento de plantel y no-anuncio de liga nueva en discrepancia.
+
+**Aviso de independencia:** soy un revisor interno de Claude, no independiente del autor — comparto modelo con quien escribió este código. Traten este veredicto como una segunda opinión del mismo origen, no como una auditoría externa.
+
+**Archivos revisados:** `adapters/{opendota-leagues,valve-leagues,steam-live,values,rejection}.ts`, `contracts/league.ts`, `contracts/live-snapshot.ts`, `discovery/{classify,fetch,league-discovery}.ts` y su test, `resolver/{candidate,memory,names,resolve}.ts` y sus tests, `adapters/privacy-hygiene.test.ts`, `resolver/hygiene.test.ts`, `docs/agents/{journal.md,tasks/TSK-276.md}`.
+
+Verifiqué explícitamente las dos correcciones de la ronda anterior: `distinctAccounts`/`rosterOverlap`/`sameRoster` en `memory.ts` deduplican por `equals` antes de comparar (confirmado contra la prueba hostil de 4 copias de una misma cuenta), y `#refreshValve` ahora calcula `newProfessional` con `classifyLeague` (no sólo el tier de Valve), así que una liga en discrepancia con OpenDota ya no se anuncia. Ambas están bien corregidas y probadas en rojo→verde.
+
+Al revisar esa misma corrección con más profundidad encontré dos problemas nuevos, no bloqueantes pero reales:
+
+1. MEDIA — `discovery/league-discovery.ts` (`#refreshValve`): el chequeo de discrepancia para `newProfessional` lee `this.#openDota` en medio de un `Promise.all` que corre ambos fetches de forma concurrente; si Valve y OpenDota vencen en el mismo ciclo (coincide cada ~6h), el resultado depende de cuál red responda primero y dependerá de condiciones de carrera entre fetches reales, no de los datos. No se reproduce en los tests porque el `fetchText` simulado resuelve de forma predecible.
+2. MEDIA — `discovery/league-discovery.ts` (`#refreshValve`): `wasProfessional` compara sólo el `tier` de Valve del catálogo anterior contra el actual. Si una liga ya tenía `tier >= 2` pero estaba `pending` por discrepancia, y la discrepancia se resuelve en un refresco posterior sin que el tier de Valve cambie, la transición de `pending` a `professional` nunca se reporta en `newProfessional` (aunque `classify()` sí la refleje bien bajo demanda). Es un estado silencioso dentro del propio mecanismo de "descubrimiento sin lista manual".
+
+Ninguno de los dos corrompe la clasificación persistente (`classify()` siempre recalcula del estado vigente) ni tiene consumidor aún (R06-E es quien integrará esto), así que el impacto hoy es nulo pero queda latente para cuando se conecte.
+
+No encontré regresiones en `readSeries`/`readLeague` de `steam-live.ts`, en la lógica de `candidate.ts` (unicidad de mapa, `lagging`, contradicciones) ni en los adaptadores de Valve/OpenDota (diferenciación correcta entre tier ausente/nulo vs. inválido, sin doble rechazo).
+
+**Veredicto: APROBADO CON OBSERVACIONES.**

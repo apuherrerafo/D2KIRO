@@ -1,0 +1,9 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0  
+HEAD: e347319207e4950e4feff624b3b7fc019efd648c  
+Rutas revisadas: apps/engine/src/esports/{adapters,contracts,discovery,resolver}/; docs/agents/tasks/TSK-276.md.
+
+1. ALTA — apps/engine/src/esports/resolver/resolve.ts: la exclusividad serie↔lobby no se aplica globalmente: si Steam A encaja sólo con serie X y Steam B encaja con X e Y, B queda `multiple_series` y no se registra como claim de X; A queda enlazado a X aunque X tiene dos lobbies compatibles. Esto puede vincular estadísticas de X a A equivocadamente y después propagarlo mediante memoria. Deben conservarse candidatos por serie incluso cuando un lobby sea ambiguo, para que X no se asigne a ningún lobby.
+
+NOT_TESTED: no pude ejecutar la suite ni `tsc` en el entorno de sólo lectura.
+
+RECHAZADO

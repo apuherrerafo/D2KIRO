@@ -1,0 +1,35 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "018a0e14547944c62e9b8feec40c6419755c70c2",
+  "diffSha256": "b384929d42c63cd11f0282a768c024c2c9aa63e243c75f15b5da2f0ccd9e5b37",
+  "rawOutput": {
+    "file": "docs/reviews/018a0e14-claude-internal-correctness.raw.txt",
+    "sha256": "f1d320c189cb734f09d95354c5b0870a96783a5601b631133752cb54bb9562b9"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "discovery/league-discovery.ts",
+      "summary": "el chequeo de discrepancia para `newProfessional` lee `this.#openDota` en medio de un `Promise.all` que corre ambos fetches de forma concurrente; si Valve y OpenDota vencen en el mismo ciclo (coincide cada ~6h), el resultado depende de cuál red responda primero y dependerá de condiciones de carrera entre fetches reales, no de los datos. No se reproduce en los tests porque el `fetchText` simulado resuelve de forma predecible.",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    },
+    {
+      "severity": "MEDIA",
+      "file": "discovery/league-discovery.ts",
+      "summary": "`wasProfessional` compara sólo el `tier` de Valve del catálogo anterior contra el actual. Si una liga ya tenía `tier >= 2` pero estaba `pending` por discrepancia, y la discrepancia se resuelve en un refresco posterior sin que el tier de Valve cambie, la transición de `pending` a `professional` nunca se reporta en `newProfessional` (aunque `classify()` sí la refleje bien bajo demanda). Es un estado silencioso dentro del propio mecanismo de \"descubrimiento sin lista manual\".",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

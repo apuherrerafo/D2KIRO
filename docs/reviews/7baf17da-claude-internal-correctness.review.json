@@ -1,0 +1,28 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "7baf17dab3f97936e4bae56a6b75841d6644040e",
+  "diffSha256": "706a05ef63d70f0b4893c63bb11e1876c78ec8cd3d5c1f7703e00a9185e5aab6",
+  "rawOutput": {
+    "file": "docs/reviews/7baf17da-claude-internal-correctness.raw.txt",
+    "sha256": "606942bded29f678ac3de86b4f3ece42a8ded7a087adab1cb45500b9c2528001"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/engine/src/esports/resolver/memory.ts",
+      "summary": "`sameRoster` vuelve a deduplicar con `distinctAccounts` dentro de `size()` aunque `rostersOf`/`TrackedMatch.rosters` ya llegan deduplicados; es redundante pero inofensivo (cosmético).",
+      "disposition": "accepted",
+      "reason": "Observacion aceptada y documentada en la ficha TSK-276 (no bloqueante)."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

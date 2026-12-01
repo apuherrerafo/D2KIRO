@@ -1,0 +1,24 @@
+## Revisión interna — TSK-276, ronda 8
+
+Aviso: soy un revisor interno de Claude (mismo modelo que el autor), no una parte independiente. Esto es contexto adicional, no un reemplazo de una revisión de terceros.
+
+**HEAD revisado:** `2fcb0ea8fc7c311eac08ff04ecbafb42d53adb74`
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+**Archivos mirados:** `adapters/{index,pandascore,pandascore.test,privacy-hygiene.test,rejection,steam-live,steam-live.test,values,valve-leagues,opendota-leagues}.ts`, `contracts/{index,league,live-snapshot}.ts`, `discovery/{classify,fetch,index,league-discovery,league-discovery.test}.ts`, `resolver/{candidate,hygiene.test,index,memory,memory.test,names,resolve,resolve.test}.ts`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`.
+
+El mandato de esta ronda era puntual: verificar que (a) un identificador repetido se descarte entero en las cuatro fuentes, y (b) una serie con marcadores de resultado contradictorios se rechace completa. Confirmé ambas correcciones con lectura directa del código (no ejecuté nada del PR):
+
+- `duplicatedKeys` (`adapters/values.ts:429`) se usa de forma consistente en `valve-leagues.ts`, `opendota-leagues.ts`, `steam-live.ts` y `pandascore.ts` (tanto para `match.id`/`league_id` como para `game.id` dentro de `eachEntity`/`gamesOf`), reemplazando el patrón "primero gana" por "ninguna aparición se acepta". Las pruebas en rojo→verde (`pandascore.test.ts:91-107`, `steam-live.test.ts:257-274`, `league-discovery.test.ts:837-841,852-856`) ejercitan exactamente ese cambio de comportamiento.
+- `hasConflictingResults` (`pandascore.ts:136`) descarta la serie entera cuando `results` trae el mismo `team_id` más de una vez, antes de que `resultsOf`/el resolver la vean; `resolve.test.ts:2074-2092` prueba el flujo adaptador→resolver completo.
+
+No encontré ninguna regresión sobre lo ya corregido en rondas anteriores (exclusividad serie-lobby global, umbral de plantel de 8, candado de alias de imports, carrera de catálogos, memoria vencida).
+
+Hallazgos:
+
+1. BAJA — `apps/engine/src/esports/adapters/pandascore.ts:136-139`: `hasConflictingResults` rechaza la serie ante **cualquier** `team_id` repetido en `results`, no sólo cuando los marcadores difieren (el comentario de la línea 215 habla de "contradicción"). Es coherente con la política general de "identificador repetido se descarta", pero el comentario sugiere una condición más estrecha que la implementada; vale aclarar el comentario o dejar constancia de que es deliberado.
+2. BAJA — `apps/engine/src/esports/adapters/pandascore.ts:210-213`: `repeatedGames` se calcula sobre **todos** los `match.games` del texto crudo, incluidos los de una serie que luego se descarta entera por `hasConflictingResults`. Un `game.id` de esa serie descartada que coincidiera por azar con el de un mapa de otra serie válida haría que ese mapa válido también se rechace como `duplicate_id`. Es un escenario improbable con ids reales de PandaScore, pero es una contaminación cruzada entre series que no participan realmente del mismo conflicto.
+3. BAJA — `apps/engine/src/esports/discovery/league-discovery.ts:1424-1435` (`#announce`): con la política de "descarta entero", un glitch transitorio de un solo ciclo que duplique un `league_id` en el catálogo de Valve hace que esa liga desaparezca del mapa `valve` en ese refresco (pasa a `unknown_league`/pendiente) y, si el glitch se resuelve en el siguiente ciclo, se reanuncia como `newProfessional` aunque ya era conocida. Es consecuencia aceptada del diseño (y preferible a "gana el primero"), pero conviene que quede documentado como comportamiento esperado, no como bug latente.
+
+Ninguno de los tres es bloqueante: son matices de diseño/documentación, no errores de lógica que rompan contratos o permitan vínculos sin evidencia.
+
+**Veredicto: APROBADO CON OBSERVACIONES.**

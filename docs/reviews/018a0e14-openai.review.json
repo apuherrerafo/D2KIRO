@@ -1,0 +1,34 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "018a0e14547944c62e9b8feec40c6419755c70c2",
+  "diffSha256": "b384929d42c63cd11f0282a768c024c2c9aa63e243c75f15b5da2f0ccd9e5b37",
+  "rawOutput": {
+    "file": "docs/reviews/018a0e14-openai.raw.txt",
+    "sha256": "2664c41d62a0f2185d5f8964980724314c16b9aa139d674f465a739b6c36c082"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/discovery/league-discovery.ts",
+      "summary": "Valve y OpenDota se refrescan en paralelo; al detectar `newProfessional`, Valve consulta el catálogo OpenDota anterior, por lo que si OpenDota incorpora en esa misma corrida la clasificación opuesta, se anuncia erróneamente una liga como profesional aunque el estado final sea pendiente.",
+      "disposition": "fixed",
+      "fixedIn": "e347319207e4950e4feff624b3b7fc019efd648c",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    },
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/resolve.ts",
+      "summary": "la memoria vencida se usa para resolver antes de que `nextMemory()` la descarte; tras más de seis horas sin lecturas, una partida nueva con liga, nombres, plantel y marcador coincidentes puede heredar una serie antigua y vincular estadísticas incorrectas.",
+      "disposition": "fixed",
+      "fixedIn": "e347319207e4950e4feff624b3b7fc019efd648c",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

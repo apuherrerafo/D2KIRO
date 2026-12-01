@@ -1,0 +1,26 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai",
+    "tool": "codex-cli 0.159.0",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "7f8d347590d0586b9558a7655aa9c66a7c74cee0",
+  "reviewedHead": "f0f73633c86eadaeb3be11f43c8d6a43df8d700f",
+  "diffSha256": "e130bd3fc06a0902703cfb8c406015ac53337f90732ad32e85ec0160e35fdfb3",
+  "rawOutput": {
+    "file": "docs/reviews/f0f73633-openai.raw.txt",
+    "sha256": "31882bb573943890ae7ca5c919a61381b830a5329d21011695cb2c14e6164750"
+  },
+  "findings": [
+    {
+      "severity": "ALTA",
+      "file": "apps/engine/src/esports/resolver/memory.ts",
+      "summary": "`sameRoster` acepta continuidad con sólo cuatro `AccountId` distintos si el proveedor oculta los otros seis; cuatro cuentas compartidas, mismos nombres normalizados, liga y marcador bastan para heredar una serie previamente vinculada y asociar estadísticas de una partida distinta. La prueba sólo cubre tres cuentas conocidas; debe exigirse evidencia mínima robusta (idealmente el umbral de 8 jugadores que declara la política de hasta dos sustituciones, o una regla equivalente por lado).",
+      "disposition": "fixed",
+      "fixedIn": "071d3fb8b18cbbb493aa73a14f678a5e59529a23",
+      "reason": "Corregido en una ronda posterior del mismo PR."
+    }
+  ],
+  "verdict": "RECHAZADO"
+}

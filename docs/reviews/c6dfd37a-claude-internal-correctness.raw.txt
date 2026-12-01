@@ -1,0 +1,17 @@
+## Revisión interna — aviso de independencia
+
+Soy un revisor interno de Claude con contexto nuevo en esta conversación, pero comparto modelo con quien escribió el código de este PR. No soy una fuente independiente del autor.
+
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+**HEAD:** `c6dfd37a89c97fe449b8fdb25809b028843d0aed`
+**Archivos revisados:** `apps/engine/src/esports/adapters/{index.ts,opendota-leagues.ts,pandascore.ts,pandascore.test.ts,privacy-hygiene.test.ts,rejection.ts,steam-live.ts,steam-live.test.ts,values.ts,valve-leagues.ts}`, `apps/engine/src/esports/contracts/{index.ts,league.ts,live-snapshot.ts}`, `apps/engine/src/esports/discovery/{classify.ts,fetch.ts,index.ts,league-discovery.ts,league-discovery.test.ts}`, `apps/engine/src/esports/resolver/{candidate.ts,hygiene.test.ts,index.ts,memory.ts,memory.test.ts,resolve.ts,resolve.test.ts}`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`.
+
+## Hallazgos
+
+1. ALTA — apps/engine/src/esports/adapters/pandascore.ts: el pool `allGames`/`repeatedGames` (líneas 217-219) sólo excluye del cálculo de duplicados a las series descartadas por `contradictionPath` (marcadores u oponentes contradictorios); una serie descartada por **id de serie inválido o duplicado** (el camino de `eachEntity`) sigue aportando sus `games` crudos a ese pool. Con dos series `id: 930001` (duplicado, ambas descartadas) cuyos `games` reutilizan ids `940001-940003`, y una tercera serie válida y distinta con un `game.id` que coincide por azar con uno de esos, el mapa legítimo de la serie válida se rechaza como `duplicate_id` aunque su único "competidor" ya no existe en la salida. Esto contradice literalmente el comentario del propio código ("las series que se rechazan enteras no cuentan: sus mapas no existen y no pueden contaminar a otra serie") y el objetivo declarado de esta ronda ("mapas de series rechazadas"); no hay ninguna prueba que ejercite este camino — la única prueba nueva de no-contaminación ("series descartadas no contaminan a otras") cubre sólo el caso de oponentes con id igual, no el de id de serie duplicado/ inválido.
+
+2. BAJA — apps/engine/src/esports/adapters/pandascore.test.ts: no existe un caso hostil para el escenario anterior (serie rechazada por `duplicate_id` de la propia serie, no por contradicción, contaminando a otra serie distinta); dado el patrón de esta tarea de "prueba vista en rojo" antes de cada corrección, cerrar el hallazgo 1 debería venir con esa prueba explícita.
+
+El resto de la superficie revisada (clasificación Valve/OpenDota con fuentes `null`/discrepancia, backoff y plausibilidad del catálogo, continuidad de plantel con `equals`/TTL, exclusividad global serie-lobby, higiene de red/reloj/secretos, barrera de import) es consistente con las correcciones ya documentadas en rondas anteriores y no encontré regresiones nuevas en esos puntos.
+
+**Veredicto: RECHAZADO** — el hallazgo 1 es del mismo tipo (contaminación entre series) que motivó el rechazo de la ronda anterior, y la corrección de esta ronda no cierra el caso por completo.

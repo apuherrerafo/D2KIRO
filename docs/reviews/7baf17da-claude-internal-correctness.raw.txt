@@ -1,0 +1,15 @@
+Confirmado que la observación aceptada en la ronda anterior quedó cubierta con prueba (`pandascore.test.ts:2208`). He verificado el núcleo del cambio de esta ronda (`memory.ts`, `resolve.ts` y sus pruebas): la continuidad ahora mide el solapamiento de plantel **dentro de cada equipo** (clave por nombre normalizado, no por lado radiant/dire) y lo suma, en vez de comparar el conjunto total de diez cuentas. Verifiqué el caso hostil de redistribución (3 jugadores intercambiados por bando) con aritmética manual: el solapamiento por equipo da 2+2=4, por debajo del mínimo de 8, por lo que correctamente no hereda continuidad; y el caso de intercambio completo de lados (mismo plantel, bando distinto) sí la hereda porque la clave es el nombre del equipo, no el lado.
+
+Revisé también el resto del acumulado (adaptadores de Valve/OpenDota, `classify.ts`, `league-discovery.ts`, `candidate.ts`, `resolve.ts`) sin encontrar regresiones nuevas; coincide con lo que documentan las 13 rondas previas ya corregidas.
+
+Dejo constancia: comparto modelo con quien escribió este código (ambos soy Claude); esta revisión es interna, no independiente.
+
+Archivos mirados: `apps/engine/src/esports/resolver/memory.ts`, `memory.test.ts`, `resolve.ts`, `resolve.test.ts`, `candidate.ts`, `adapters/pandascore.ts`, `adapters/pandascore.test.ts`, `adapters/steam-live.ts`, `adapters/valve-leagues.ts`, `adapters/opendota-leagues.ts`, `discovery/classify.ts`, `discovery/league-discovery.ts`, `discovery/fetch.ts`, `contracts/league.ts`, `contracts/live-snapshot.ts`, `adapters/values.ts`, `adapters/privacy-hygiene.test.ts`, `resolver/hygiene.test.ts`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`.
+
+SHA head revisado: `7baf17dab3f97936e4bae56a6b75841d6644040e`.
+
+Hallazgos:
+
+1. BAJA — `apps/engine/src/esports/resolver/memory.ts`: `sameRoster` vuelve a deduplicar con `distinctAccounts` dentro de `size()` aunque `rostersOf`/`TrackedMatch.rosters` ya llegan deduplicados; es redundante pero inofensivo (cosmético).
+
+Veredicto: **APROBADO CON OBSERVACIONES** (la BAJA es cosmética, no bloquea).

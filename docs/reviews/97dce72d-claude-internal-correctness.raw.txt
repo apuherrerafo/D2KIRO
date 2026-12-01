@@ -1,0 +1,20 @@
+## Revisión interna (no independiente)
+
+Nota obligatoria: comparto modelo con quien escribió este código (soy Claude revisando código de Claude). Esta revisión es de contexto nuevo pero no es una revisión independiente de otra organización o modelo.
+
+**HEAD revisado:** `97dce72d08bfa6ad10989caf7dbf5a70f1cb74b6`
+**BASE:** `7f8d347590d0586b9558a7655aa9c66a7c74cee0`
+
+**Archivos revisados:** `adapters/{index,opendota-leagues,valve-leagues,rejection,values,steam-live,steam-live.test,privacy-hygiene.test}.ts`, `contracts/{index,league,live-snapshot,provider-match-link,timestamp,game}.ts`, `discovery/{classify,fetch,index,league-discovery,league-discovery.test}.ts`, `resolver/{candidate,memory,memory.test,names,resolve,resolve.test,hygiene.test,index}.ts`, `docs/agents/{journal.md,tasks/TSK-276.md}`.
+
+Confirmo que las dos observaciones de la ronda anterior quedaron corregidas: `#countDiscrepancies()` sólo cuenta cuando Valve y OpenDota son ambos usables (resuelve "discrepancias con Valve vencido"), y `#fail()` aplica backoff creciente con piso por fuente hasta 1 h (resuelve "espera de OpenDota"). También verifiqué la corrección de la ALTA de Codex sobre el mapa único de PandaScore en `candidate.ts` (exige único candidato sin cancelar/duplicar/sin número/terminado).
+
+Hallazgos de esta ronda:
+
+1. MEDIA — `discovery/league-discovery.ts`: `newProfessional` se calcula comparando sólo el tier de Valve contra el catálogo anterior, sin mirar si hay discrepancia con OpenDota. Una liga puede aparecer en `newProfessional` en el mismo refresco en que `classify()` la devuelve `pending/discrepancy`. No hay prueba que combine ambos escenarios; si este reporte se conecta a notificaciones en R06-E, generaría una alerta de "nueva liga profesional" para algo que en realidad queda pendiente.
+2. BAJA — `adapters/privacy-hygiene.test.ts`: el patrón prohibido pasó de `new Date\(` a `new Date\(\)` para permitir el `new Date(epochMs)` legítimo de `unixTimestamp` en `values.ts`. Es el cambio correcto para destrabar el adaptador, pero ahora cualquier `new Date(x)` con argumento no queda vigilado por esta prueba de higiene (antes sí).
+3. BAJA — `discovery/league-discovery.ts`: la conversión de `nowMs()` a `UtcTimestamp` está duplicada literalmente en `#refreshValve` y `#refreshOpenDota`; sin impacto funcional, sólo repetición en un módulo por lo demás muy cuidado.
+
+No encontré BLOQUEANTES ni ALTAS nuevas: la clasificación (`classify.ts`), el adaptador de Valve (rechazo de `tier` nulo sin asumir amateur), la deduplicación de ids, el resolver (continuidad de plantel, ambigüedad de series/lobbies, evidencia estructural vs. débil) y la barrera de importación (`esports/**`) están correctamente alineados con las decisiones del ticket y cubiertos por pruebas que sí ejercitan lo que afirman.
+
+**Veredicto: APROBADO CON OBSERVACIONES.**

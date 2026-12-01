@@ -1,0 +1,15 @@
+Confirmado. Con esto completo la revisión.
+
+Debo declarar: soy un revisor interno de Claude con contexto nuevo, no independiente del autor (comparto modelo con quien escribió el código).
+
+**SHA head revisado:** `7b0568bbdca74958e958f14c7d207308f0ffe3c1` (base `7f8d347590d0586b9558a7655aa9c66a7c74cee0`)
+
+**Archivos mirados:** `apps/engine/src/esports/adapters/pandascore.ts` y `pandascore.test.ts` (foco de la corrección), `apps/engine/src/esports/resolver/candidate.ts`, `resolver/resolve.ts`, `resolver/resolve.test.ts` (tests `marcadores de equipos ajenos a la serie`), `adapters/values.ts` (`duplicatedKeys`), `adapters/raw/pandascore.ts` (fixtures), `docs/agents/journal.md`, `docs/agents/tasks/TSK-276.md`; repasé el resto del diff acumulado (discovery, steam-live, valve/opendota, memory.ts) para contexto sin encontrar cambios de esta ronda fuera del fix descrito.
+
+Hallazgos:
+
+1. BAJA — apps/engine/src/esports/adapters/pandascore.ts: en `contradiction()`, si un `opponent.id` es inválido Y un `team_id` de `results` también es ilegible (no numérico), ambos producen `externalId() === undefined` y el `Set` de ids propios contiene `undefined`, por lo que ese marcador "ajeno" no dispara `inconsistent_reference`. En la práctica es inofensivo: `resultsOf()` exige que todas las entradas de `results` parseen con éxito o descarta el marcador entero (`complete`), así que la serie terminaría sin `results` en vez de ser rechazada — no hay fuga de un marcador falso, sólo una divergencia cosmética en qué código de rechazo se reporta, y requiere dos malformaciones simultáneas.
+
+El resto de la corrección es sólida: el adaptador (`pandascore.ts:145-148`) y el resolver (`candidate.ts:1539-1541`) aplican la misma regla por capas independientes (defensa en profundidad, igual que indica el comentario en `candidate.ts`), ambas con pruebas directas en rojo (`resolve.test.ts`, bloque "marcadores de equipos ajenos a la serie") que cubren tanto el adaptador como el candidato construido a mano saltándose el adaptador. Los fixtures por defecto (`920001`/`920002`) coinciden con los ids usados en los tests de marcador existentes, sin falsos positivos.
+
+**Veredicto: APROBADO CON OBSERVACIONES.**

@@ -1,0 +1,7 @@
+BASE: 7f8d347590d0586b9558a7655aa9c66a7c74cee0; HEAD: 9d08ade926b39c9e6f254f131be0591df3281311. Rutas revisadas: apps/engine/src/esports/adapters/, apps/engine/src/esports/contracts/, apps/engine/src/esports/discovery/, apps/engine/src/esports/resolver/, docs/agents/journal.md y docs/agents/tasks/TSK-276.md. Pruebas, tsc, mutaciones y validación real declaradas por el autor: NOT_TESTED.
+
+1. ALTA — apps/engine/src/esports/resolver/candidate.ts: elige arbitrariamente el primer juego PandaScore `running` y, si no existe, cualquier juego no finalizado, incluyendo uno cancelado; ante dos juegos activos/duplicados o un juego cancelado puede emitir un `pandaScoreGameId` incorrecto y vincular estadísticas al mapa equivocado. Debe exigir exactamente un candidato de mapa coherente y rechazar estados cancelados, duplicados o ambiguos.
+
+2. BAJA — docs/agents/journal.md: se modifica fuera del `write_scope` declarado por TSK-276 (`apps/engine/src/esports/**`); requiere justificar o separar este cambio de trazabilidad.
+
+RECHAZADO

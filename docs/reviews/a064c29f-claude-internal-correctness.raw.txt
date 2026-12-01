@@ -1,0 +1,16 @@
+Soy un revisor interno de Claude: comparto modelo con quien escribió este código, no soy una parte independiente. Esto es una revisión de contexto nuevo, pero sesgada por ese origen compartido.
+
+**HEAD revisado:** `a064c29f3ce2ab7610d5c5fc022976b1e85607c6` (BASE `7f8d347590d0586b9558a7655aa9c66a7c74cee0`)
+
+**Archivos mirados:** `apps/engine/src/esports/adapters/pandascore.ts` y `pandascore.test.ts` (foco de la corrección de esta ronda), `apps/engine/src/esports/resolver/resolve.test.ts` (test directo `inconsistent_reference`), `resolver/resolve.ts`, `resolver/candidate.ts`, `resolver/memory.ts`, `contracts/game.ts`, `adapters/values.ts` (`duplicatedKeys`, `externalId`), y por encima el resto del diff acumulado (discovery, steam-live, valve/opendota) para contexto.
+
+La corrección de esta ronda (`contradiction()` en `pandascore.ts` con el código `inconsistent_reference`) está bien dirigida: `Game.seriesId` siempre se asigna desde el `id` ya validado del contenedor, nunca desde el `match_id` crudo, así que una vez que la serie con mapa foráneo se rechaza entera, el resolver estructuralmente no puede publicar ese id ajeno — cierra el hueco de la ronda 12 en la capa correcta. El test nuevo (`resolve.test.ts:208-221`) confirma los tres casos: mapa foráneo rechaza la serie entera y el resolver da `no_candidate`; mapa sin `match_id` se acepta; y las series rechazadas no contaminan el conteo de `duplicate_id` entre series (`repeatedGames` se calcula sólo sobre series `accepted()`).
+
+Hallazgos:
+
+1. BAJA — `apps/engine/src/esports/adapters/pandascore.ts:223-232`: un `match_id` anidado malformado (no numérico, negativo, `0`) se trata igual que una referencia foránea válida (`externalId` devuelve `undefined`, que es `!== ownId`) y tumba la serie entera con `inconsistent_reference`, en vez de un código más específico como `invalid_id` sobre ese campo. Es defendible bajo la política "nunca se adivina" del proyecto, pero no está probado explícitamente y mezcla dos semántica distintas (dato roto vs. referencia a otra serie) bajo un mismo código.
+2. BAJA (ya aceptada en rondas previas) — `pandascore.ts:223-232`: el texto crudo se sigue parseando dos veces (`parseRawJson` directo más el interno de `eachEntity`), determinista y sin efecto observable.
+
+No encontré regresiones de contrato entre `apps/engine` y `apps/web` (nada fuera de `esports/` puede importar este código, verificado por la prueba de higiene revisada), ni estados silenciosos nuevos: el camino rechazado siempre deja rastro en `rejections`.
+
+**Veredicto: APROBADO CON OBSERVACIONES**
