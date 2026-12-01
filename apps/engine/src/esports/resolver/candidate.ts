@@ -31,6 +31,8 @@ export function evaluateCandidate(
   const radiantTeam = series.teams.find((team) => normalizeTeamName(team.name) === radiantName);
   const direTeam = series.teams.find((team) => normalizeTeamName(team.name) === direName);
   if (radiantTeam === undefined || direTeam === undefined) return NO_FIT;
+  // Dos equipos con el mismo id: la serie se contradice (un equipo no juega contra sí mismo).
+  if (radiantTeam.externalId !== undefined && radiantTeam.externalId === direTeam.externalId) return NO_FIT;
   if (series.status === "finished" || series.status === "canceled") return NO_FIT;
 
   const weak: WeakEvidence[] = [{ kind: "team_name", detail: "both team names equal after normalization" }];

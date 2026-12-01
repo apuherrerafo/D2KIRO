@@ -209,6 +209,9 @@ export class LeagueDiscovery {
     return { valve: valve.report, openDota, newProfessional: this.#announce(), discrepancies: this.#countDiscrepancies() };
   }
 
+  // Comportamiento esperado, no un fallo latente: si un ciclo trae un league_id repetido, esa liga queda desconocida
+  // (pendiente) durante ese ciclo y, al normalizarse el siguiente, se reanuncia como nueva. Es preferible a elegir una
+  // aparición al azar.
   // Descubrimiento = ligas que ahora son profesionales y antes no: sea por un tier nuevo, por una liga nueva o porque una
   // discrepancia se resolvió. Se calcula sobre el veredicto vigente con los DOS catálogos ya actualizados, así que el
   // orden de llegada de las respuestas no importa y una discrepancia (incluso la de esta corrida) no genera aviso. La

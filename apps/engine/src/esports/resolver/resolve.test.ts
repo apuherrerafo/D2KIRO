@@ -203,6 +203,37 @@ describe("marcadores contradictorios del proveedor", () => {
   });
 });
 
+describe("equipos que se contradicen", () => {
+  const opponents = [pandaRaw.opponent(920001, "Synthetic Alpha"), pandaRaw.opponent(920001, "Synthetic Beta")];
+
+  test("el adaptador rechaza la serie entera cuando los dos oponentes tienen el mismo id", () => {
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match({ opponents })), AT);
+    expect(rejections).toEqual([{ code: "duplicate_id", path: "$[0].opponents" }]);
+    expect([series, games]).toEqual([[], []]);
+  });
+
+  test("aunque un catálogo llegue con ellos, un único marcador no puede igualar un 1-1 de Steam", () => {
+    const base = panda({});
+    const serie = base.series[0]!;
+    const hostile = {
+      series: [{ ...serie, teams: serie.teams!.map((team) => ({ ...team, externalId: "920001" as never })), results: [{ teamId: "920001" as never, wins: 1 }] }],
+      games: [{ id: "1" as never, seriesId: serie.id, mapNumber: 3, status: "running" as const }],
+    };
+    const tied = steam(1, { radiant_series_wins: 1, dire_series_wins: 1 });
+    expect(only(resolve([tied], hostile))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
+  });
+});
+
+describe("series descartadas no contaminan a otras", () => {
+  test("un mapa de una serie rechazada con el mismo id que el de una serie válida no invalida a la válida", () => {
+    const rejected = { id: 930888, opponents: [pandaRaw.opponent(920001, "Synthetic Alpha"), pandaRaw.opponent(920001, "Synthetic Beta")], games: [pandaRaw.mapGame(940002, 2, "running", 930888)] };
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(), pandaRaw.match(rejected)), AT);
+    expect(series.map((entry) => entry.id as string)).toEqual(["930001"]);
+    expect(games.map((game) => game.id as string)).toEqual(["940001", "940002", "940003"]);
+    expect(rejections.map((entry) => entry.code)).toEqual(["duplicate_id"]);
+  });
+});
+
 describe("exclusividad global entre series y lobbies", () => {
   test("un lobby que duda entre dos series las disputa: la que reclama otro lobby tampoco se le asigna", () => {
     // Serie X: mejor de 3. Serie Y: mejor de 5, mismos equipos. A declara mejor de 3 y encaja sólo con X; B no declara

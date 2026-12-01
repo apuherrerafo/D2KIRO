@@ -133,9 +133,14 @@ function resultsOf(match: Raw, path: string, reject: Reject): readonly SeriesTea
   return complete ? nonEmptyList(results) : undefined;
 }
 
-function hasConflictingResults(match: Raw): boolean {
+// Contradicciones internas de una serie: dos marcadores para un mismo equipo, o dos oponentes con el mismo id (un solo
+// equipo no puede jugar contra sí mismo). La serie entera se rechaza.
+function contradictionPath(match: Raw, path: string): string | undefined {
   const results = Array.isArray(match.results) ? match.results : [];
-  return duplicatedKeys(results, (record) => externalId(record.team_id)).size > 0;
+  if (duplicatedKeys(results, (record) => externalId(record.team_id)).size > 0) return `${path}.results`;
+  const opponents = Array.isArray(match.opponents) ? match.opponents : [];
+  const sameTeam = duplicatedKeys(opponents, (record) => (isRecord(record.opponent) ? externalId(record.opponent.id) : undefined));
+  return sameTeam.size > 0 ? `${path}.opponents` : undefined;
 }
 
 function gamesOf(match: Raw, seriesId: PandaScoreId, path: string, repeated: ReadonlySet<string>, reject: Reject): Game[] {
@@ -207,15 +212,17 @@ export function adaptPandaScoreMatches(rawText: string, acquiredAt: UtcTimestamp
   const reject: Reject = (code, path) => {
     rejections.push({ code, path });
   };
-  // Un mapa repetido en cualquier serie es una contradicción: ninguna de sus apariciones se acepta.
+  // Un mapa repetido en cualquier serie es una contradicción: ninguna de sus apariciones se acepta. Las series que se
+  // rechazan enteras no cuentan: sus mapas no existen y no pueden contaminar a otra serie.
   const everyMatch = parseRawJson(rawText);
-  const allGames = everyMatch.ok && Array.isArray(everyMatch.value) ? everyMatch.value.flatMap((match) => (isRecord(match) && Array.isArray(match.games) ? match.games : [])) : [];
+  const allGames = everyMatch.ok && Array.isArray(everyMatch.value) ? everyMatch.value.flatMap((match) => (isRecord(match) && contradictionPath(match, "$") === undefined && Array.isArray(match.games) ? match.games : [])) : [];
   const repeatedGames = duplicatedKeys(allGames, (record) => externalId(record.id));
   eachEntity(rawText, reject, (record, id, path) => {
     // Dos marcadores para un mismo equipo: el proveedor se contradice y la serie entera se rechaza (no se vuelve "sin
     // marcador", que dejaría pasar un vínculo sin poder contrastar el estado).
-    if (hasConflictingResults(record)) {
-      reject("duplicate_id", `${path}.results`);
+    const contradiction = contradictionPath(record, path);
+    if (contradiction !== undefined) {
+      reject("duplicate_id", contradiction);
       return;
     }
     const maps = gamesOf(record, id, path, repeatedGames, reject);
