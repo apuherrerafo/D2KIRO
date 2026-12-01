@@ -1,0 +1,134 @@
+/* D2KIRO LIVE · composición sobre Canonical Light, igual que app-shell.css. NO es un segundo Design System.
+   Contrato (esports-live-contract.test.ts): cero literales de color, ninguna propiedad custom declarada (solo se leen
+   --r3-* / --f-* / --m-*), espaciado en escala de 4 px, ninguna animación en bucle, duraciones solo vía var(--m-*) y
+   cada transición con su sustituto en prefers-reduced-motion. Todo cuelga de una clase `el-*`. */
+
+/* ───────── tarjeta de serie ───────── */
+.el-card { background: var(--r3-panel); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--r3-line); color: var(--r3-ink); display: grid; gap: 12px; min-width: 0; padding: 16px; }
+.el-card-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.el-tour { color: var(--r3-muted); flex: 1 1 auto; font: 600 12px/1.3 var(--f-plex); min-width: 0; overflow-wrap: anywhere; }
+.el-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); list-style: none; margin: 0; padding: 0; }
+.el-day-head { color: var(--r3-muted); font: 600 12px/1.3 var(--f-pmono); letter-spacing: .04em; margin: 0; text-transform: uppercase; }
+
+/* ───────── enfrentamiento ───────── */
+.el-matchup { align-items: center; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.el-side-team { align-items: center; display: flex; gap: 8px; min-width: 0; }
+.el-side-team[data-side="right"] { flex-direction: row-reverse; text-align: right; }
+.el-team-name { font: 600 14px/1.3 var(--f-plex); min-width: 0; overflow-wrap: anywhere; }
+.el-team-name[data-tbd="true"] { color: var(--r3-muted); }
+.el-matchup[data-size="lg"] .el-team-name { font: 700 18px/1.2 var(--f-syne); }
+.el-mid { display: grid; gap: 4px; justify-items: center; }
+.el-score { align-items: baseline; display: inline-flex; font: 700 24px/1 var(--f-syne); gap: 4px; font-variant-numeric: tabular-nums; }
+.el-score i { color: var(--r3-muted); font-style: normal; }
+.el-score[data-empty="true"] { color: var(--r3-muted); font: 600 14px/1 var(--f-plex); }
+.el-matchup[data-size="lg"] .el-score { font-size: 32px; }
+.el-clock { color: var(--r3-muted); font: 500 12px/1.3 var(--f-pmono); font-variant-numeric: tabular-nums; text-align: center; }
+.el-clock[data-live="true"] { color: var(--r3-ink); }
+
+/* ───────── marca de equipo: logo validado o monograma neutro ───────── */
+.el-mark { align-items: center; background: var(--r3-raise); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--r3-line-strong); color: var(--r3-muted); display: inline-flex; flex: none; font: 700 11px/1 var(--f-plex); height: 32px; justify-content: center; overflow: hidden; position: relative; width: 32px; }
+.el-mark[data-size="sm"] { font-size: 10px; height: 24px; width: 24px; }
+.el-mark[data-size="lg"] { font-size: 12px; height: 40px; width: 40px; }
+.el-mark[data-logo="tbd"] { border-style: dashed; }
+.el-mark-img { background: var(--r3-raise); height: 100%; inset: 0; object-fit: contain; position: absolute; width: 100%; }
+
+/* ───────── mapas: número + letra; el tono es el segundo canal ───────── */
+.el-pips { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.el-pip { align-items: center; border: 1px dotted var(--r3-line-strong); border-radius: 2px; color: var(--r3-muted); display: inline-flex; font: 600 12px/1 var(--f-pmono); gap: 4px; height: 24px; justify-content: center; min-width: 32px; padding: 0 4px; }
+.el-pip[data-state="won-left"], .el-pip[data-state="won-right"] { border-style: solid; color: var(--r3-ink); }
+.el-pip[data-state="won-right"] { border-color: var(--r3-ink); }
+.el-pip[data-state="live"] { background: var(--r3-ink); border-color: var(--r3-ink); border-style: solid; color: var(--r3-bg); }
+.el-pip[data-state="unconfirmed"] { border-style: dashed; color: var(--r3-ink); }
+.el-pip-glyph { font-size: 10px; }
+.el-legend { color: var(--r3-muted); display: flex; flex-wrap: wrap; font: 400 12px/1.5 var(--f-plex); gap: 4px 12px; margin: 0; }
+
+/* ───────── tira de picks ───────── */
+.el-strip { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.el-strip-side { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; min-width: 0; padding: 0; }
+.el-strip-side:last-child { justify-content: flex-end; }
+
+/* ───────── «en vivo»: texto + punto + borde; nunca el rojo de error ───────── */
+.el-indicator { align-items: center; border: 1px solid var(--r3-ink); border-radius: 2px; color: var(--r3-ink); display: inline-flex; font: 700 11px/1 var(--f-plex); gap: 8px; letter-spacing: .04em; padding: 4px 8px; white-space: nowrap; }
+.el-indicator[data-tone="unconfirmed"] { border-style: dashed; }
+.el-indicator[data-tone="demo"] { border-style: dashed; color: var(--r3-muted); }
+.el-dot { background: currentColor; border-radius: 50%; box-shadow: 0 0 0 2px var(--r3-panel), 0 0 0 3px currentColor; height: 6px; width: 6px; }
+.el-indicator[data-tone="demo"] .el-dot { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+
+.el-badges { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+
+/* ───────── secciones de LIVE: el patrón activo del NavBar ───────── */
+.el-tabs { border-bottom: 1px solid var(--r3-line); display: flex; flex-wrap: wrap; gap: 0 4px; }
+.el-tab { border-bottom: 2px solid transparent; color: var(--r3-muted); display: inline-block; font: 600 13px/1 var(--f-plex); padding: 12px; text-decoration: none; transition: color var(--m-fast) var(--m-ease-out), border-color var(--m-fast) var(--m-ease-out); white-space: nowrap; }
+@media (hover: hover) { .el-tab:hover { color: var(--r3-ink); } }
+.el-tab[aria-current="page"] { border-bottom-color: var(--r3-ink); color: var(--r3-ink); }
+.el-filter { align-items: end; display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.el-filter .ap-field { min-width: min(100%, 240px); }
+
+/* ───────── detalle ───────── */
+.el-summary { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); margin: 0; }
+.el-summary dt { color: var(--r3-muted); font: 600 12px/1.3 var(--f-plex); }
+.el-summary dd { font: 500 14px/1.4 var(--f-plex); margin: 4px 0 0; }
+.el-lead-bar { background: var(--r3-raise); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--r3-line); display: flex; height: 8px; margin-top: 8px; overflow: hidden; }
+.el-lead-bar[data-side="right"] { justify-content: flex-end; }
+.el-lead-bar i { background: var(--r3-ink); display: block; }
+.el-map-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.el-map-tab { background: transparent; border: 1px solid var(--r3-line-strong); border-radius: 4px; color: var(--r3-muted); cursor: pointer; font: 600 13px/1 var(--f-plex); min-height: 40px; padding: 0 12px; transition: color var(--m-fast) var(--m-ease-out), border-color var(--m-fast) var(--m-ease-out); }
+@media (hover: hover) { .el-map-tab:hover { border-color: var(--r3-ink); color: var(--r3-ink); } }
+.el-map-tab[aria-selected="true"] { border-color: var(--r3-ink); box-shadow: inset 0 0 0 1px var(--r3-ink); color: var(--r3-ink); }
+.el-map-tab[data-live="true"]::after { content: " ●"; }
+@media (pointer: coarse) { .el-map-tab { min-height: 44px; } }
+.el-draft-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .el-draft-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.el-hero-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.el-hero { align-items: center; display: flex; font: 500 13px/1.3 var(--f-plex); gap: 8px; min-width: 0; }
+.el-hero[data-action="pending"] { border: 1px dashed var(--r3-line-strong); border-radius: 4px; color: var(--r3-muted); min-height: 48px; padding: 0 12px; }
+.el-hero[data-action="ban"] { color: var(--r3-muted); }
+.el-hero-order { color: var(--r3-muted); font: 600 11px/1 var(--f-pmono); }
+.el-table-wrap { max-width: 100%; overflow-x: auto; }
+.el-table { border-collapse: collapse; font: 400 13px/1.4 var(--f-plex); min-width: 560px; width: 100%; }
+.el-table th, .el-table td { border-bottom: 1px solid var(--r3-line); padding: 8px; text-align: left; }
+.el-table thead th { color: var(--r3-muted); font: 600 12px/1.3 var(--f-plex); }
+.el-table tbody th { font: 600 13px/1.3 var(--f-plex); padding-top: 16px; }
+.el-table td:nth-child(n+3) { font-variant-numeric: tabular-nums; }
+.el-coverage { display: grid; gap: 4px; font: 400 13px/1.5 var(--f-plex); list-style: none; margin: 0; padding: 0; }
+.el-coverage li[data-present="false"] { color: var(--r3-muted); }
+.el-note { color: var(--r3-muted); font: 400 12px/1.5 var(--f-plex); margin: 0; }
+.el-note summary { cursor: pointer; font-weight: 600; }
+
+/* ───────── carga: superficies sin desplazamiento; opacidad una sola vez, nunca en bucle ───────── */
+.el-skeleton { display: grid; gap: 8px; }
+.el-skeleton-line { background: var(--r3-raise); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--r3-line); display: block; height: 16px; }
+.el-skeleton-line:nth-child(3) { width: 80%; }
+.el-skeleton-line:nth-child(4) { width: 60%; }
+
+/* ───────── Showcase: copia + escenario; un enlace, nunca el botón primario de la vista ───────── */
+.el-showcase { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 840px) { .el-showcase { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.el-showcase-copy { display: grid; gap: 16px; min-width: 0; }
+.el-showcase-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.el-wordmark { font: 700 20px/1 var(--f-syne); letter-spacing: -.02em; }
+.el-wordmark b { border: 1px solid var(--r3-ink); border-radius: 2px; font: 700 12px/1 var(--f-pmono); letter-spacing: .08em; margin-left: 4px; padding: 4px 8px; vertical-align: middle; }
+.el-pill { border: 1px dashed var(--r3-line-strong); border-radius: 2px; color: var(--r3-ink); font: 700 11px/1 var(--f-plex); letter-spacing: .04em; padding: 4px 8px; }
+.el-points { display: grid; gap: 8px; font: 400 15px/1.5 var(--f-plex); list-style: none; margin: 0; padding: 0; }
+.el-points li { border-top: 1px solid var(--r3-line); padding-top: 8px; }
+.el-cta {
+  align-items: center; border: 1px solid var(--r3-ink); border-radius: 8px; color: var(--r3-ink); display: inline-flex; font: 600 14px/1 var(--f-plex); gap: 8px; justify-self: start;
+  min-height: 44px; padding: 0 16px; text-decoration: none; transition: background-color var(--m-fast) var(--m-ease-out), color var(--m-fast) var(--m-ease-out);
+}
+@media (hover: hover) { .el-cta:hover { background: var(--r3-ink); color: var(--r3-bg); } }
+.el-cta:active { transform: translateY(1px); }
+.el-cta:focus-visible { outline: 2px solid var(--r3-focus); outline-offset: 2px; }
+.el-showcase-stage { min-width: 0; }
+
+@media (max-width: 479px) {
+  .el-matchup { gap: 4px; }
+  .el-team-name { font-size: 13px; }
+  .el-score { font-size: 20px; }
+  .el-strip { grid-template-columns: minmax(0, 1fr); }
+  .el-strip-side:last-child { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-tab, .el-map-tab, .el-cta { transition-duration: 0ms; }
+  .el-cta:active { transform: none; }
+}

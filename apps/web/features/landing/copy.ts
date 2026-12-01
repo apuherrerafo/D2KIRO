@@ -2,6 +2,8 @@
    Honest by construction: no "AI-powered", no "best pick", no rank promises — FORBIDDEN_CLAIMS is
    enforced against the rendered text by Landing01B.test.tsx. */
 
+import type { LiveLabels, ShowcaseCopy } from "@/features/esports-live";
+
 export const CTA_LABEL = "Sign in with Steam";
 
 export const HERO = {
@@ -18,6 +20,7 @@ export const NAV_LINKS = [
   { href: "#memory", label: "Memory" },
   { href: "#counterfactual", label: "For you" },
   { href: "#proposition", label: "What you get" },
+  { href: "#live", label: "LIVE" },
 ] as const;
 
 /** The bridge from the Hero's one call to the Memory Strip. The strip's own words stay in its scenes. */
@@ -57,6 +60,51 @@ export const PROPOSITION = {
     { id: "honest", title: "Says when it is unsure", body: "With thin evidence it shows a neutral starting view and marks it as one." },
   ],
 } as const;
+
+/** D2KIRO LIVE, the companion product: one block after the Coach story, before the close. It never takes the Coach's
+ *  place: no ActionPrimary, a quiet link. The match on its stage is synthetic and says so. */
+export const LIVE_SECTION = {
+  kicker: "Also from D2KIRO",
+  title: "D2KIRO LIVE: pro Dota 2, while it is played.",
+  lede: "Score, maps and the full draft of each pro series in one view, with the source of every figure in sight.",
+} as const;
+
+export const LIVE_SHOWCASE: ShowcaseCopy = {
+  wordmark: "D2KIRO",
+  product: "LIVE",
+  points: ["Live series with picks and bans", "Schedule and tournaments", "Results with their source"],
+  cta: "Explore D2KIRO LIVE",
+  demoPill: "DEMO · SYNTHETIC DATA",
+  demoNote: "Example series: teams, tournament and score are made up. It shows how LIVE reads a series, not a real match.",
+  availability: "LIVE is part of the private beta: you sign in with your Steam account to open it. It is not public yet.",
+  loading: "Loading an example series…",
+  emptyTitle: "No series to show right now",
+  emptyHint: "When a series is live or scheduled it will appear here.",
+};
+
+export const LIVE_SHOWCASE_LABELS: LiveLabels = {
+  toneText: { live: "LIVE", unconfirmed: "IN GAME · UNCONFIRMED", demo: "LIVE · EXAMPLE" },
+  toneLabel: {
+    live: "Live match",
+    unconfirmed: "Match seen in game, not confirmed",
+    demo: "Example of a live match with synthetic data, not a real match",
+  },
+  kindText: { live: "Series in progress", upcoming: "Next series", result: "Latest result" },
+  tbd: "TBD",
+  versus: "vs",
+  scoreLabel: (a, b) => `Score ${a} to ${b}`,
+  mapsLabel: "Maps in the series",
+  mapWord: "Map",
+  mapWon: (n, team) => `Map ${n}: won by ${team}`,
+  mapLive: (n) => `Map ${n}: live`,
+  mapUnconfirmed: (n) => `Map ${n}: seen in game, unconfirmed`,
+  mapPending: (n) => `Map ${n}: pending`,
+  mapNoData: (n) => `Map ${n}: no data`,
+  picksLabel: "Picks in this game",
+  picksOf: (team) => `Picks by ${team}`,
+  matchLabel: (kind, a, b) => `${kind}: ${a} against ${b}`,
+  scheduleTbc: "Time to be confirmed",
+};
 
 /** The closing block. The door in is the real one: Steam sign-in. Without an invitation, the waitlist is one link away. */
 export const ENTRY = {

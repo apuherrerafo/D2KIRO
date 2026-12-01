@@ -21,6 +21,8 @@ interface AdminData {
   requests: PublicEntry[];
   invited: PublicEntry[];
   fixedCount: number;
+  admissions: { applicantId: string; status: "pending" | "approved" | "rejected" | "revoked" | "claimed"; at: number }[];
+  capacity: { used: number; maximum: number };
 }
 
 type AdminState = { kind: "loading" } | { kind: "forbidden" } | { kind: "error" } | { kind: "ready"; data: AdminData };
@@ -44,6 +46,15 @@ async function sendAction(action: Action, ref: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function sendAdmissionAction(action: Action, applicantId: string): Promise<string | null> {
+  try {
+    const response = await fetch("/api/beta-admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, applicantId }) });
+    if (!response.ok) return null;
+    const body = await response.json() as { claimToken?: string };
+    return body.claimToken ?? "ok";
+  } catch { return null; }
 }
 
 function formatDay(at: number): string {
@@ -140,6 +151,12 @@ function CopiedHint({ show }: { show: boolean }) {
 }
 
 function AdminBody({ data, busy, failed, onAction }: { data: AdminData; busy: boolean; failed: boolean; onAction: (action: Action, ref: string) => void }) {
+  const [claimUrl, setClaimUrl] = useState<string | null>(null);
+  async function actOnAdmission(action: Action, applicantId: string) {
+    const result = await sendAdmissionAction(action, applicantId);
+    if (result !== null && result !== "ok") setClaimUrl(`${window.location.origin}/api/auth/beta-claim?token=${result}`);
+    if (result === "ok") window.location.reload();
+  }
   return (
     <>
       <ShareLink url={data.shareUrl} />
@@ -162,6 +179,17 @@ function AdminBody({ data, busy, failed, onAction }: { data: AdminData; busy: bo
         busy={busy}
         onAction={onAction}
       />
+      <section className="ap-block" aria-label="Solicitudes beta por correo">
+        <h2 className="ap-h2">Solicitudes beta</h2>
+        <p className="ap-hint">{data.capacity.used}/{data.capacity.maximum} cupos admitidos.</p>
+        {claimUrl !== null && <p className="ap-hint">Enlace de Steam de un solo uso: {claimUrl}</p>}
+        <ul className="ap-list">{data.admissions.map((entry) => (
+          <li className="ap-row" key={entry.applicantId}><span className="ap-row-name">Solicitud {entry.applicantId.slice(0, 8)}</span><span className="ap-row-meta">{entry.status}</span>
+            {entry.status === "pending" && <span className="ap-actions"><button type="button" className="ap-btn ap-btn--solid" disabled={busy} onClick={() => void actOnAdmission("approve", entry.applicantId)}>Aprobar</button><button type="button" className="ap-btn" disabled={busy} onClick={() => void actOnAdmission("reject", entry.applicantId)}>Rechazar</button></span>}
+            {(entry.status === "approved" || entry.status === "claimed") && <button type="button" className="ap-btn" disabled={busy} onClick={() => void actOnAdmission("revoke", entry.applicantId)}>Revocar</button>}
+          </li>
+        ))}</ul>
+      </section>
       <p className="ap-hint">Antes de aprobar, confirma por otro medio que es tu amigo: cualquiera puede ponerse el mismo nombre y avatar que otra persona.</p>
       <p className="ap-hint">Además hay {data.fixedCount} cuenta(s) fijas de la beta (la tuya incluida) que no se administran desde esta pantalla.</p>
     </>

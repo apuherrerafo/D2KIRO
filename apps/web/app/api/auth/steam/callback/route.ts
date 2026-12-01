@@ -7,6 +7,7 @@ import { steamId64ToSteam32, verifySteamCallback } from "@/lib/steam-openid";
 import { getSteamPlayerProfile, type SteamPlayerProfile } from "@/lib/steam-profile";
 import { isAccountAllowedNow } from "@/lib/beta-access";
 import { saveAccessRequestNotice } from "@/lib/access-request-session";
+import { betaAdmissionFilePath, claimAdmission } from "@/lib/beta-admission-store";
 
 const LOGIN_NONCE_COOKIE = "d2k_login_nonce";
 type SteamVerification = Awaited<ReturnType<typeof verifySteamCallback>>;
@@ -22,6 +23,7 @@ interface CallbackDependencies {
   startSession: (accountId: number, profile: SteamPlayerProfile) => Promise<void>;
   createToken: (accountId: number) => string;
   isAccountAllowed?: (accountId: number) => boolean;
+  claimAdmission?: (accountId: number) => boolean;
   /** Steam ya verificó la identidad pero la cuenta no está en la beta: se sella la identidad (sin abrir sesión) para que la persona envíe su solicitud con mensaje. Nunca lanza hacia el login. */
   onAccessDenied?: (accountId: number, steamId64: bigint) => Promise<void>;
 }
@@ -54,6 +56,8 @@ export function createCallbackHandler(dependencies: CallbackDependencies) {
 
       const accountId = steamId64ToSteam32(verification.steamId64);
       if (!Number.isInteger(accountId) || accountId < 1 || accountId > 4_294_967_295) return loginError(dependencies.publicOrigin, "invalid_steam_identity");
+      // Claim is consumed only after Steam's signed OpenID callback proves the account. Failure never opens access.
+      dependencies.claimAdmission?.(accountId);
       if (!(dependencies.isAccountAllowed?.(accountId) ?? true)) {
         try {
           await dependencies.onAccessDenied?.(accountId, verification.steamId64);
@@ -91,6 +95,8 @@ export async function GET(request: Request) {
   const internalSecret = process.env.INTERNAL_AUTH_SECRET;
   const engineUrl = process.env.ENGINE_INTERNAL_URL;
   const publicOrigin = getCanonicalOrigin();
+  const claimToken = cookieStore.get("d2k_beta_claim")?.value;
+  cookieStore.delete("d2k_beta_claim");
   if (!internalSecret || internalSecret.length < 32 || !engineUrl) return loginError(publicOrigin, "auth_config_invalid");
 
   return createCallbackHandler({
@@ -114,6 +120,12 @@ export async function GET(request: Request) {
       await session.save();
     },
     createToken: (accountId) => mintAccountToken(accountId, internalSecret),
+    claimAdmission: (accountId) => {
+      if (claimToken === undefined) return false;
+      const file = betaAdmissionFilePath(process.env);
+      if (file === null) return false;
+      return claimAdmission(file, claimToken, accountId, Date.now()).kind === "claimed";
+    },
     isAccountAllowed: (accountId) => isAccountAllowedNow(accountId, process.env),
     onAccessDenied: async (accountId, steamId64) => {
       const profile = await getSteamPlayerProfile({ accountId, steamId64, apiKey: process.env.STEAM_WEB_API_KEY, communityOrigin: process.env.STEAM_COMMUNITY_ORIGIN });

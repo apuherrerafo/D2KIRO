@@ -20,6 +20,8 @@ export function buildNavLinks(): NavLinkDef[] {
     { href: "/hero-pool", label: "Mi pool" },
     { href: "/team-groups", label: "Equipos" },
     { href: "/meta", label: "Meta" },
+    // D2KIRO LIVE, el producto complementario. Misma puerta que el resto: sesión + beta en `proxy.ts`.
+    { href: "/esports-live", label: "LIVE" },
   ];
 }
 

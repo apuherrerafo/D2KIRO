@@ -1,0 +1,145 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+// D2KIRO LIVE · integración real en el navegador: portada (visitante) → Showcase → puerta del servidor; producto
+// (miembro de la beta) → LIVE → detalle → COACH. Datos SOLO sintéticos: el runtime E2E no define
+// ENABLE_ESPORTS_LIVE_REAL_DATA, así que esto también verifica el flag apagado por defecto.
+// Capturas opcionales: E2E_EVIDENCE_DIR (fuera del repo); sin la variable no se escribe nada.
+const EVIDENCE_DIR = process.env.E2E_EVIDENCE_DIR;
+const DESKTOP = { width: 1440, height: 900 };
+const MOBILE = { width: 390, height: 844 };
+
+async function capture(page: Page, name: string) {
+  if (!EVIDENCE_DIR) return;
+  mkdirSync(EVIDENCE_DIR, { recursive: true });
+  await page.screenshot({ fullPage: true, path: join(EVIDENCE_DIR, `${name}.png`) });
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+// Cero red de terceros: los retratos del CDN de Valve se cortan (la vista cae al estado «sin arte» canónico). El único
+// aviso que se tolera es el de ese recurso cortado; cualquier otro error de consola o de página hace fallar la prueba.
+const BLOCKED_RESOURCE = /^Failed to load resource/;
+
+async function isolate(page: Page) {
+  const origin = new URL(process.env.E2E_BASE_URL ?? "http://127.0.0.1").origin;
+  await page.route(isThirdParty(origin), abortRoute);
+}
+
+function isThirdParty(origin: string) {
+  return function matches(url: URL): boolean {
+    return url.origin !== origin;
+  };
+}
+
+async function abortRoute(route: { abort: () => Promise<void> }) {
+  await route.abort();
+}
+
+function watchConsole(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && !BLOCKED_RESOURCE.test(message.text())) errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+}
+
+test.beforeEach(async ({ page }) => {
+  await isolate(page);
+});
+
+test.describe("visitante: la portada presenta LIVE y la puerta la cierra el servidor", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const viewport of [DESKTOP, MOBILE]) {
+    test(`Showcase sintético y CTA de LIVE → login (${viewport.width}px)`, async ({ page }) => {
+      const errors = watchConsole(page);
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      const hero = page.locator('[data-section="hero"]');
+      await expect(hero).toBeVisible();
+      const live = page.locator('[data-section="live"]');
+      await live.scrollIntoViewIfNeeded();
+      await expect(live.getByTestId("showcase-demo-pill")).toHaveText("DEMO · SYNTHETIC DATA");
+      await expect(live.getByTestId("live-indicator")).toHaveAttribute("data-tone", "demo");
+      await expect(live.getByTestId("draft-strip")).toBeVisible();
+      await expect(live.locator("button")).toHaveCount(0);
+      await expectNoHorizontalScroll(page);
+      await capture(page, `${viewport.width}-landing`);
+      await live.getByTestId("showcase-cta").click();
+      await page.waitForURL("**/login");
+      expect(new URL(page.url()).pathname).toBe("/login");
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("las rutas de LIVE no se abren sin sesión, ni por URL directa", async ({ page }) => {
+    for (const path of ["/esports-live", "/esports-live/series/s-live-1"]) {
+      await page.goto(path);
+      expect(new URL(page.url()).pathname).toBe("/login");
+      await expect(page.getByTestId("esports-live-page")).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("miembro de la beta: LIVE dentro del producto", () => {
+  test("LIVE con datos sintéticos rotulados, flag de datos reales apagado y navegación coherente con COACH", async ({ page }) => {
+    const errors = watchConsole(page);
+    await page.setViewportSize(DESKTOP);
+    await page.goto("/esports-live");
+    const root = page.getByTestId("esports-live-page");
+    await expect(root).toHaveAttribute("data-source", "synthetic");
+    await expect(page.getByTestId("live-source-unavailable")).toHaveCount(0);
+    await expect(page.getByTestId("live-origin-synthetic")).toContainText("datos sintéticos");
+    await expect(page.getByTestId("live-confirmed").getByTestId("series-card")).toHaveCount(1);
+    await expect(page.locator('.ap-nav-link[href="/esports-live"]')).toHaveAttribute("aria-current", "page");
+    await capture(page, "1440-esports-live");
+
+    await page.getByTestId("live-tabs").getByRole("link", { name: "Resultados" }).click();
+    await page.waitForURL("**/esports-live?view=results");
+    await expect(page.getByTestId("results-disputed")).toBeVisible();
+
+    await page.getByTestId("results").locator('[data-series="s-res-1"]').getByTestId("series-open").click();
+    await page.waitForURL("**/esports-live/series/s-res-1");
+    await expect(page.getByTestId("series-detail")).toBeVisible();
+    await page.getByRole("tab", { name: "Mapa 1" }).click();
+    await expect(page.getByTestId("stats")).toBeVisible();
+    await expect(page.locator('.chm-icon[data-banned="true"]')).toHaveCount(14);
+    await capture(page, "1440-series-detail");
+
+    await page.getByTestId("live-back").click();
+    await page.waitForURL("**/esports-live");
+    await page.getByTestId("live-coach-link").click();
+    await page.waitForURL("**/simulator");
+    expect(new URL(page.url()).pathname).toBe("/simulator");
+    expect(errors).toEqual([]);
+  });
+
+  test("estados de la demostración: error con reintento y datos antiguos", async ({ page }) => {
+    await page.goto("/esports-live?sim=error");
+    await expect(page.getByTestId("live-error")).toHaveAttribute("role", "alert");
+    await page.getByTestId("live-retry").click();
+    await expect(page.getByTestId("live-error")).toContainText("Intentos: 2");
+    await page.goto("/esports-live?sim=stale");
+    await expect(page.getByTestId("live-stale")).toBeVisible();
+    await expect(page.getByTestId("live-confirmed")).toBeVisible();
+  });
+
+  test("móvil 390 px: listado y detalle sin scroll horizontal, con la navegación del producto", async ({ page }) => {
+    await page.setViewportSize(MOBILE);
+    await page.goto("/esports-live");
+    await expect(page.getByTestId("live-confirmed")).toBeVisible();
+    await expect(page.locator('.ap-nav-link[href="/esports-live"]')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await capture(page, "390-esports-live");
+    await page.goto("/esports-live/series/s-live-1");
+    await expect(page.getByTestId("series-detail")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await capture(page, "390-series-detail");
+  });
+});
