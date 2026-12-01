@@ -112,6 +112,7 @@ describe("vínculo con PandaScore por evidencia estructural", () => {
     ["dos mapas con el mismo número no se eligen", [pandaRaw.mapGame(1, 2, "not_started", 930001), pandaRaw.mapGame(2, 2, "not_started", 930001)]],
     ["un mapa en curso sin número no se elige", [{ id: 1, status: "running", match_id: 930001 }]],
     ["un mapa ya terminado no se elige", [pandaRaw.mapGame(1, 2, "finished", 930001)]],
+    ["un mapa en curso sin número bloquea a otro programado con el número esperado", [{ id: 1, status: "running", match_id: 930001 }, pandaRaw.mapGame(2, 2, "not_started", 930001)]],
   ] as const)("la serie se vincula pero el mapa se omite: %s", (_, games) => {
     const resolution = only(resolve([steam(1)], panda({ games: games as never })));
     expect(resolution.status).toBe("matched");
