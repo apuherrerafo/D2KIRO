@@ -1,0 +1,35 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "d4279cb6516380858d3bf1a0973112c4a1d338aa",
+  "reviewedHead": "8678f0115326bd5e485241cf3f2b94152f922442",
+  "diffSha256": "4a515b58a91b8dc43b539f9a14654cabc24171158aa8e95482effc40e95e1dff",
+  "rawOutput": {
+    "file": "docs/reviews/8678f011-claude-internal-security.raw.txt",
+    "sha256": "0c779fe9a48821d366490763694bca247b41e1793dd81040292056c422908dd2"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "las nuevas entradas narran cifras y estados (checks verdes, `beta:verify 32/32`, comparación de Railway `NOT_TESTED`) que no se pueden verificar desde este diff; es solo registro histórico, sin impacto de seguridad, pero conviene que quede trazable en algún artefacto fuera de este archivo si aún no existe.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-276.md",
+      "summary": "cambia `state: doing` → `done` y documenta pendientes reales (permisos comerciales de Valve/OpenDota, MEDIA aceptada sobre `package.json#imports`) de forma explícita, lo cual es correcto y transparente; no representa un riesgo, se registra solo como nota de consistencia con el resto del ticket.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    }
+  ],
+  "verdict": "APROBADO"
+}

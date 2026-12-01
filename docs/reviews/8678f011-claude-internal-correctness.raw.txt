@@ -1,0 +1,23 @@
+Consistente con el formato de cierre de TSK-275. Todo cuadra con la evidencia local disponible.
+
+**Revisión interna — no independiente del autor.** Comparto modelo con quien redactó este cierre; esta pasada no sustituye una revisión externa.
+
+BASE: `d4279cb6516380858d3bf1a0973112c4a1d338aa` — HEAD: `8678f0115326bd5e485241cf3f2b94152f922442`
+
+Archivos revisados: `docs/agents/tasks/TSK-276.md` (completo), `docs/agents/journal.md` (líneas 1035-1053 y el diff), y para verificar las cifras citadas: el listado completo de `docs/reviews/*.review.json` (148 archivos) y el contenido de `docs/reviews/7b0568bb-openai.review.json` / `7b0568bb-claude-internal-correctness.review.json`.
+
+Verificaciones hechas (no solo lectura superficial):
+- Conté los registros de `docs/reviews/` correspondientes a las 15 rondas de TSK-276 (de `9d08ade9` a `7b0568bb`, incluyendo el doble intento de Codex sobre `7baf17da`): da exactamente 30, igual que afirma la ficha.
+- Conté los "RECHAZADO" de Codex (14) y de la pasada interna (1, en la ronda 9 sobre `c6dfd37a`): coincide con "14 rechazos de Codex y 1 de la pasada interna".
+- Confirmé que la ronda final sobre `7b0568bb` tiene ambos veredictos en `APROBADO CON OBSERVACIONES`, y que la MEDIA de Codex ahí (alias vía `package.json#imports` no cubierto por la prueba de higiene) es justo la que la ficha deja pendiente para R06-E — coherente.
+- El commit de merge `d4279cb6` citado coincide con el que aparece en el log de git adjunto (`Merge pull request #186 from apuherrerafo/feat/tsk-276-r06d`).
+- `state: done` sigue el mismo patrón que el cierre previo de TSK-275.
+
+Hallazgos:
+
+1. BAJA — docs/agents/tasks/TSK-276.md: la ficha dice "la ronda final sobre `7b0568bb` aprobó ambas" sin aclarar que ambos veredictos fueron "APROBADO CON OBSERVACIONES" (no "APROBADO" liso); no es engañoso porque el párrafo siguiente sí detalla la MEDIA pendiente, pero el verbo "aprobó" a secas podría leerse como aprobación sin reservas.
+2. BAJA — docs/agents/journal.md: la cifra "8 checks verdes" y el SHA de producción `a36ccbea` (evt-20261201-012) no son verificables desde este repositorio de solo lectura (dependen de CI/Railway externos); no es un defecto del documento, pero quedan como afirmaciones de fuente externa sin evidencia local adjunta.
+
+No encontré contradicciones aritméticas, de SHA o de veredictos entre la ficha, el journal y los artefactos de `docs/reviews/`; es un cambio puramente documental y las cifras que sí son verificables localmente cuadran.
+
+**Veredicto: APROBADO CON OBSERVACIONES**

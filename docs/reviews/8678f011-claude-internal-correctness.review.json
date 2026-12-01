@@ -1,0 +1,35 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "d4279cb6516380858d3bf1a0973112c4a1d338aa",
+  "reviewedHead": "8678f0115326bd5e485241cf3f2b94152f922442",
+  "diffSha256": "4a515b58a91b8dc43b539f9a14654cabc24171158aa8e95482effc40e95e1dff",
+  "rawOutput": {
+    "file": "docs/reviews/8678f011-claude-internal-correctness.raw.txt",
+    "sha256": "7e22e3f41c498e064380a7fe63d17e44fffd4906d904a5768e0cb872981ba4ac"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-276.md",
+      "summary": "la ficha dice \"la ronda final sobre `7b0568bb` aprobó ambas\" sin aclarar que ambos veredictos fueron \"APROBADO CON OBSERVACIONES\" (no \"APROBADO\" liso); no es engañoso porque el párrafo siguiente sí detalla la MEDIA pendiente, pero el verbo \"aprobó\" a secas podría leerse como aprobación sin reservas.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/journal.md",
+      "summary": "la cifra \"8 checks verdes\" y el SHA de producción `a36ccbea` (evt-20261201-012) no son verificables desde este repositorio de solo lectura (dependen de CI/Railway externos); no es un defecto del documento, pero quedan como afirmaciones de fuente externa sin evidencia local adjunta.",
+      "disposition": "accepted",
+      "reason": "Observacion no bloqueante aceptada; documental."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
