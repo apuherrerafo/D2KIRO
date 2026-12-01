@@ -135,12 +135,17 @@ function resultsOf(match: Raw, path: string, reject: Reject): readonly SeriesTea
 
 // Contradicciones internas de una serie: dos marcadores para un mismo equipo, o dos oponentes con el mismo id (un solo
 // equipo no puede jugar contra sí mismo). La serie entera se rechaza.
-function contradictionPath(match: Raw, path: string): string | undefined {
+// Un mapa que declara pertenecer a OTRA serie (match_id distinto del de su contenedor) también la contradice.
+function contradiction(match: Raw, path: string): { code: "duplicate_id" | "inconsistent_reference"; path: string } | undefined {
   const results = Array.isArray(match.results) ? match.results : [];
-  if (duplicatedKeys(results, (record) => externalId(record.team_id)).size > 0) return `${path}.results`;
+  if (duplicatedKeys(results, (record) => externalId(record.team_id)).size > 0) return { code: "duplicate_id", path: `${path}.results` };
   const opponents = Array.isArray(match.opponents) ? match.opponents : [];
   const sameTeam = duplicatedKeys(opponents, (record) => (isRecord(record.opponent) ? externalId(record.opponent.id) : undefined));
-  return sameTeam.size > 0 ? `${path}.opponents` : undefined;
+  if (sameTeam.size > 0) return { code: "duplicate_id", path: `${path}.opponents` };
+  const ownId = externalId(match.id);
+  const games = Array.isArray(match.games) ? match.games : [];
+  const foreign = games.some((game) => isRecord(game) && game.match_id !== undefined && game.match_id !== null && externalId(game.match_id) !== ownId);
+  return foreign ? { code: "inconsistent_reference", path: `${path}.games` } : undefined;
 }
 
 function gamesOf(match: Raw, seriesId: PandaScoreId, path: string, repeated: ReadonlySet<string>, reject: Reject): Game[] {
@@ -221,16 +226,16 @@ export function adaptPandaScoreMatches(rawText: string, acquiredAt: UtcTimestamp
   const accepted = (match: unknown): match is Raw => {
     if (!isRecord(match)) return false;
     const id = externalId(match.id);
-    return id !== undefined && !repeatedSeries.has(id) && contradictionPath(match, "$") === undefined;
+    return id !== undefined && !repeatedSeries.has(id) && contradiction(match, "$") === undefined;
   };
   const allGames = matchList.flatMap((match) => (accepted(match) && Array.isArray(match.games) ? match.games : []));
   const repeatedGames = duplicatedKeys(allGames, (record) => externalId(record.id));
   eachEntity(rawText, reject, (record, id, path) => {
     // Dos marcadores para un mismo equipo: el proveedor se contradice y la serie entera se rechaza (no se vuelve "sin
     // marcador", que dejaría pasar un vínculo sin poder contrastar el estado).
-    const contradiction = contradictionPath(record, path);
-    if (contradiction !== undefined) {
-      reject("duplicate_id", contradiction);
+    const found = contradiction(record, path);
+    if (found !== undefined) {
+      reject(found.code, found.path);
       return;
     }
     const maps = gamesOf(record, id, path, repeatedGames, reject);

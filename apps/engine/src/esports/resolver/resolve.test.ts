@@ -204,6 +204,23 @@ describe("marcadores contradictorios del proveedor", () => {
   });
 });
 
+describe("mapas que declaran otra serie", () => {
+  test("una serie con un mapa cuyo match_id es de otra serie se rechaza entera: el resolver nunca publica ese mapa", () => {
+    const foreign = { games: [pandaRaw.mapGame(940001, 1, "finished", 930001), pandaRaw.mapGame(940002, 2, "running", 930777), pandaRaw.mapGame(940003, 3, "not_started", 930001)] };
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(foreign)), AT);
+    expect(rejections).toEqual([{ code: "inconsistent_reference", path: "$[0].games" }]);
+    expect([series, games]).toEqual([[], []]);
+    expect(only(resolve([steam(1)], { series, games }))).toEqual({ status: "unlinked", reason: "no_candidate", evidence: [] });
+  });
+
+  test("un mapa sin match_id declarado se acepta (el dato no es obligatorio), uno coherente también", () => {
+    const loose = { games: [{ id: 940002, position: 2, status: "running" }, pandaRaw.mapGame(940003, 3, "not_started", 930001)] };
+    const { series, games, rejections } = adaptPandaScoreMatches(pandaRaw.list(pandaRaw.match(loose)), AT);
+    expect(rejections).toEqual([]);
+    expect([series.length, games.length]).toEqual([1, 2]);
+  });
+});
+
 describe("equipos que se contradicen", () => {
   const opponents = [pandaRaw.opponent(920001, "Synthetic Alpha"), pandaRaw.opponent(920001, "Synthetic Beta")];
 

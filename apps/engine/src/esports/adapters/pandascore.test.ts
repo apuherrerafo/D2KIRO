@@ -152,7 +152,8 @@ describe("entrada malformada", () => {
   });
 
   test("un mapa repetido entre series se descarta en todas sus apariciones", () => {
-    const result = matches(raw.list(raw.match(), raw.match({ id: 930009 })));
+    const second = { id: 930009, games: [raw.mapGame(940001, 1, "finished", 930009), raw.mapGame(940002, 2, "running", 930009), raw.mapGame(940003, 3, "not_started", 930009)] };
+    const result = matches(raw.list(raw.match(), raw.match(second)));
     expect(result.games).toEqual([]);
     expect(result.series.every((series) => !("gameIds" in series))).toBe(true);
     expect(result.rejections.map((entry) => entry.code)).toEqual(Array(6).fill("duplicate_id"));
