@@ -240,6 +240,13 @@ describe("continuidad entre mapas y remakes", () => {
     }
   });
 
+  test("con continuidad pero sin marcador de PandaScore la serie se hereda y ningún mapa se nombra", () => {
+    const noResults = { results: [], games: [pandaRaw.mapGame(940002, 2, "running", 930001)] };
+    const resolution = only(resolve([map2()], panda(noResults), linkedMemory()));
+    expect(resolution.status).toBe("matched");
+    if (resolution.status === "matched") expect("pandaScoreGameId" in resolution.link).toBe(false);
+  });
+
   test("sin memoria (arranque en frío) el mismo mapa no se vincula", () => {
     expect(only(resolve([map2()], panda(lagging)))).toMatchObject({ status: "unlinked", reason: "insufficient_evidence" });
   });

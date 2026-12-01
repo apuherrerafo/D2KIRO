@@ -363,6 +363,22 @@ describe("caídas de proveedores", () => {
   });
 });
 
+describe("cliente inyectado defectuoso", () => {
+  test("un fetchText que lanza cuenta como fallo de red y no rechaza la promesa del refresco", async () => {
+    const discovery = createLeagueDiscovery({
+      nowMs: () => Date.UTC(2030, 0, 2),
+      minEntries: 3,
+      fetchText: async () => {
+        throw new Error("boom https://secret.invalid/x");
+      },
+    });
+    const report = await discovery.refreshIfDue();
+    expect(report).toMatchObject({ valve: { failed: "network" }, openDota: { failed: "network" } });
+    expect(JSON.stringify(report)).not.toContain("secret");
+    expect(discovery.classify(L(1)).basis).toBe("no_catalog");
+  });
+});
+
 describe("arranque periódico", () => {
   test("start hace la primera carga, programa el tick y stop lo cancela", async () => {
     const h = new Harness(valveText(VALVE_BASE), odText(OD_BASE));

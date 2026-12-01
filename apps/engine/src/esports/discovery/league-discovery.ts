@@ -6,7 +6,7 @@ import { adaptValveLeagueInfoList } from "../adapters/valve-leagues";
 import { utcTimestamp } from "../contracts";
 import type { LeagueId, LeagueVerdict, OpenDotaLeague, ValveLeague } from "../contracts";
 import { classifyLeague, PROFESSIONAL_MIN_TIER } from "./classify";
-import type { FetchFailure, FetchText } from "./fetch";
+import type { FetchFailure, FetchOutcome, FetchText } from "./fetch";
 
 // Endpoint de dota2.com sin documentación pública: puede cambiar. Si cambia o falla, el servicio degrada (ver abajo).
 export const VALVE_LEAGUES_URL = "https://www.dota2.com/webapi/IDOTA2League/GetLeagueInfoList/v001";
@@ -170,10 +170,19 @@ export class LeagueDiscovery {
     return undefined;
   }
 
+  // Un cliente inyectado que lance no puede tumbar el temporizador: cuenta como un fallo de red más.
+  async #get(url: string, maxBytes: number): Promise<FetchOutcome> {
+    try {
+      return await this.#options.fetchText(url, { timeoutMs: REQUEST_TIMEOUT_MS, maxBytes });
+    } catch {
+      return { ok: false, code: "network" };
+    }
+  }
+
   async #refreshValve(): Promise<{ report: SourceReport }> {
     const state = this.#valve;
     if (this.#options.nowMs() < state.nextDueMs) return { report: "not_due" };
-    const outcome = await this.#options.fetchText(VALVE_LEAGUES_URL, { timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: VALVE_MAX_BYTES });
+    const outcome = await this.#get(VALVE_LEAGUES_URL, VALVE_MAX_BYTES);
     if (!outcome.ok) return { report: this.#fail(state, MIN_VALVE_INTERVAL_MS, outcome.code) };
     const adapted = adaptValveLeagueInfoList(outcome.text, utcTimestamp(new Date(this.#options.nowMs()).toISOString().replace(/\.\d+Z$/, "Z")));
     const problem = this.#plausible(adapted.received, adapted.leagues.length, adapted.rejections.length, state.catalog?.size);
@@ -185,7 +194,7 @@ export class LeagueDiscovery {
   async #refreshOpenDota(): Promise<SourceReport> {
     const state = this.#openDota;
     if (this.#options.nowMs() < state.nextDueMs) return "not_due";
-    const outcome = await this.#options.fetchText(OPENDOTA_LEAGUES_URL, { timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: OPENDOTA_MAX_BYTES });
+    const outcome = await this.#get(OPENDOTA_LEAGUES_URL, OPENDOTA_MAX_BYTES);
     if (!outcome.ok) return this.#fail(state, MIN_OPENDOTA_INTERVAL_MS, outcome.code);
     const adapted = adaptOpenDotaLeagues(outcome.text, utcTimestamp(new Date(this.#options.nowMs()).toISOString().replace(/\.\d+Z$/, "Z")));
     const problem = this.#plausible(adapted.received, adapted.leagues.length, adapted.rejections.length, state.catalog?.size);

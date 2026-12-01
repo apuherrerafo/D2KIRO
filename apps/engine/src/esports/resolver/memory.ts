@@ -16,6 +16,9 @@ export interface TrackedMatch {
 }
 
 export type ResolutionMemory = readonly TrackedMatch[];
+// Hasta dos sustituciones sobre diez jugadores: con menos cuentas conocidas en común (por ejemplo, el resto oculto) no hay
+// evidencia suficiente de que sea el mismo plantel y no se hereda ningún vínculo.
+export const MIN_COMMON_PLAYERS = 8;
 export const EMPTY_MEMORY: ResolutionMemory = [];
 // Una partida que no vuelve a aparecer en este tiempo se olvida (una serie larga dura horas).
 export const MEMORY_TTL_MS = 6 * 60 * 60 * 1000;
@@ -60,7 +63,7 @@ export function rosterOverlap(current: readonly AccountId[], previous: readonly 
 export function sameRoster(current: readonly AccountId[], previous: readonly AccountId[]): number | undefined {
   const overlap = rosterOverlap(current, previous);
   const largest = Math.max(distinctAccounts(current).length, distinctAccounts(previous).length);
-  return overlap >= 4 && overlap >= Math.ceil(largest * 0.8) ? overlap : undefined;
+  return overlap >= MIN_COMMON_PLAYERS && overlap >= Math.ceil(largest * 0.8) ? overlap : undefined;
 }
 
 export interface Continuation {

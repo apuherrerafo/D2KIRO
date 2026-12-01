@@ -72,10 +72,14 @@ describe("continuidad: condiciones una por una", () => {
     expect(found(steam(2, {}, 0, 2), [tracked({ roster: rosterOf(steam(2, {}, 0, 2)) })])).toHaveLength(1);
     expect(found(steam(2, {}, 3, 4), [tracked({ roster: rosterOf(steam(2, {}, 0, 4)) })])).toEqual([]);
   });
-  test("con muy pocas cuentas conocidas no hay evidencia suficiente aunque coincidan todas", () => {
-    const few = steam(2, {}, 0, 7);
-    expect(rosterOf(few)).toHaveLength(3);
-    expect(found(few, [tracked({ roster: rosterOf(few) })])).toEqual([]);
+  test("con pocas cuentas conocidas no hay evidencia suficiente aunque coincidan todas", () => {
+    for (const hidden of [7, 6, 5, 4, 3]) {
+      const few = steam(2, {}, 0, hidden);
+      expect(rosterOf(few)).toHaveLength(10 - hidden);
+      expect(found(few, [tracked({ roster: rosterOf(few) })])).toEqual([]);
+    }
+    const eight = steam(2, {}, 0, 2);
+    expect(found(eight, [tracked({ roster: rosterOf(eight) })])).toHaveLength(1);
   });
   test("una misma cuenta repetida no cuenta como varios jugadores", () => {
     const account = rosterOf(previous)[0]!;

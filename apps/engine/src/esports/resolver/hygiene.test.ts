@@ -36,7 +36,7 @@ describe("módulos de descubrimiento y resolución", () => {
 
   test("sólo importan contratos, adaptadores y su propio módulo", () => {
     for (const { path, text } of files()) {
-      for (const match of text.matchAll(/^import[^;]*?from "([^"]+)";/gm)) {
+      for (const match of text.matchAll(/^(?:import|export)[^;]*?from "([^"]+)";/gm)) {
         expect({ path, specifier: match[1] }).toEqual({ path, specifier: expect.stringMatching(/^(\.\/|\.\.\/(contracts|adapters)(\/[a-z-]+)?$)/) });
       }
     }

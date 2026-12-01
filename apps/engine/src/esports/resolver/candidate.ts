@@ -68,7 +68,8 @@ export function evaluateCandidate(
       // El mapa sólo se nombra si es el único candidato coherente: ni cancelados, ni duplicados, ni sin número.
       const current = games.filter((game) => game.mapNumber === total + 1 && game.status !== "canceled");
       const only = current.length === 1 ? current[0] : undefined;
-      gameId = only !== undefined && (only.status === "running" || only.status === "not_started") ? only.id : undefined;
+      // Sin el marcador de PandaScore para contrastar el total de serie de Steam no se nombra ningún mapa.
+      gameId = stateEqual && only !== undefined && (only.status === "running" || only.status === "not_started") ? only.id : undefined;
     }
     if (stateEqual && snapshot.bestOf !== undefined && series.bestOf !== undefined) {
       structural.push({
