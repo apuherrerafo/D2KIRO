@@ -5,6 +5,8 @@ import { getCanonicalOrigin } from "@/lib/canonical-origin";
 import { getSession } from "@/lib/session";
 import { steamId64ToSteam32, verifySteamCallback } from "@/lib/steam-openid";
 import { getSteamPlayerProfile, type SteamPlayerProfile } from "@/lib/steam-profile";
+import { isAccountAllowedNow } from "@/lib/beta-access";
+import { saveAccessRequestNotice } from "@/lib/access-request-session";
 import { consumeActivation } from "@/lib/activation-session";
 import { bindActivatedMember } from "@/lib/identity-service";
 
@@ -58,11 +60,13 @@ export function createCallbackHandler(dependencies: CallbackDependencies) {
       if (!Number.isInteger(accountId) || accountId < 1 || accountId > 4_294_967_295) return loginError(dependencies.publicOrigin, "invalid_steam_identity");
       // New identities only begin a Steam login after their verified email set this short-lived,
       // httpOnly activation session. Existing tests/integrations can omit the seam while migrating.
-      if (dependencies.consumeActivation !== undefined) {
-        const memberId = await dependencies.consumeActivation();
+      const activationConsumer = dependencies.consumeActivation;
+      const activated = activationConsumer !== undefined;
+      if (activationConsumer !== undefined) {
+        const memberId = await activationConsumer();
         if (memberId === null || dependencies.bindMember === undefined || !await dependencies.bindMember(memberId, accountId)) return redirectToCanonicalPath(dependencies.publicOrigin, "/waitlist");
       }
-      if (!(dependencies.isAccountAllowed?.(accountId) ?? true)) {
+      if (!activated && !(dependencies.isAccountAllowed?.(accountId) ?? true)) {
         try {
           await dependencies.onAccessDenied?.(accountId, verification.steamId64);
         } catch {
@@ -122,6 +126,11 @@ export async function GET(request: Request) {
       await session.save();
     },
     createToken: (accountId) => mintAccountToken(accountId, internalSecret),
+    isAccountAllowed: (accountId) => isAccountAllowedNow(accountId, process.env),
+    onAccessDenied: async (accountId, steamId64) => {
+      const profile = await getSteamPlayerProfile({ accountId, steamId64, apiKey: process.env.STEAM_WEB_API_KEY, communityOrigin: process.env.STEAM_COMMUNITY_ORIGIN });
+      await saveAccessRequestNotice({ accountId, personaName: profile.personaName, avatarUrl: profile.avatarUrl, profileAvailable: profile.available });
+    },
     consumeActivation,
     bindMember: async (memberId, accountId) => (await bindActivatedMember(memberId, accountId, Date.now()))?.kind === "linked",
   })(request);
