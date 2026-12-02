@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import * as schema from "./schema";
-import { activateEmail, createDraftInvitation, createDraftInvitationForEmail, createOrRefreshRegistration, getDraftAccess, linkSteamAccount, listDraftInvitations, purgeExpiredIdentityData, redeemDraftInvitation, revokeDraftInvitation } from "./identity-store";
+import { activateEmail, createDraftInvitation, createDraftInvitationForEmail, createOrRefreshRegistration, getDraftAccess, linkSteamAccount, listDraftInvitations, purgeExpiredIdentityData, redeemDraftInvitation, revokeDraftInvitation, unsubscribeIdentityMember } from "./identity-store";
 import { importLegacyWaitlist } from "./legacy-waitlist-import";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,6 +60,22 @@ describe("identity store", () => {
     expect(activateEmail(db, "expired", 2)).toEqual({ kind: "expired" });
     expect(purgeExpiredIdentityData(db, 2 + 31 * 24 * 60 * 60 * 1000)).toBe(1);
     expect(activateEmail(db, "expired", 3)).toEqual({ kind: "invalid" });
+  });
+
+  test("purge removes every token, invitation and grant that belongs to the expired identity", () => {
+    const db = createTestStore();
+    createOrRefreshRegistration(db, { email: "purge@example.com", tokenHash: "activation-purge", now: 1, expiresAt: 100, memberId: "member-purge" });
+    activateEmail(db, "activation-purge", 2);
+    linkSteamAccount(db, "member-purge", 42, 3);
+    createDraftInvitation(db, { invitationId: "invite-purge", memberId: "member-purge", tokenHash: "invite-purge-token", now: 4, expiresAt: 100 });
+    redeemDraftInvitation(db, "invite-purge-token", 5);
+    unsubscribeIdentityMember(db, "member-purge", 6);
+
+    expect(purgeExpiredIdentityData(db, 6 + 31 * 24 * 60 * 60 * 1000)).toBe(1);
+    expect(db.select().from(schema.identityMembers).all()).toHaveLength(0);
+    expect(db.select().from(schema.identityTokens).all()).toHaveLength(0);
+    expect(db.select().from(schema.draftInvitations).all()).toHaveLength(0);
+    expect(db.select().from(schema.draftAccessGrants).all()).toHaveLength(0);
   });
 
   test("imports PR #176 JSON only once and preserves activation dates", () => {

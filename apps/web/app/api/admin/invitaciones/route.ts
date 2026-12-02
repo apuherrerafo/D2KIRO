@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { isBetaAdmin } from "@/lib/beta-access";
 import { getCanonicalOrigin } from "@/lib/canonical-origin";
-import { createDraftInvitationForEmail, revokeDraftInvitation } from "@/lib/identity-service";
+import { createDraftInvitationForEmail, listDraftInvitations, revokeDraftInvitation } from "@/lib/identity-service";
 import { getSession, renewSessionIfNeeded } from "@/lib/session";
 import { normalizeEmail } from "@/lib/waitlist-handler";
 import { createResendMailer } from "@/lib/waitlist-mailer";
@@ -10,6 +10,14 @@ import { draftInvitationEmail } from "@/lib/waitlist-emails";
 
 const INVITATION_TTL = 7 * 24 * 60 * 60 * 1000;
 const ID = /^[A-Za-z0-9_-]{8,128}$/;
+
+export async function GET() {
+  const session = await getSession();
+  if (!await renewSessionIfNeeded(session)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!isBetaAdmin(session.accountId)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const result = await listDraftInvitations(Date.now());
+  return result === null ? NextResponse.json({ error: "unavailable" }, { status: 503 }) : NextResponse.json(result);
+}
 
 export async function POST(request: Request) {
   const session = await getSession();

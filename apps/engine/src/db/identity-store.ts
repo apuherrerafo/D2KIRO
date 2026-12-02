@@ -62,11 +62,13 @@ export function createDraftInvitationForEmail<TSchema extends Record<string, unk
 export interface AdminInvitation { id: string; email: string; status: "valid" | "expired" | "revoked" | "used"; createdAt: number; expiresAt: number }
 
 export function listDraftInvitations<TSchema extends Record<string, unknown>>(db: Db<TSchema>, now: number): AdminInvitation[] {
-  return db.select().from(draftInvitations).all().flatMap((invitation) => {
-    const member = db.select({ email: identityMembers.email }).from(identityMembers).where(eq(identityMembers.id, invitation.memberId)).limit(1).all()[0];
-    if (member === undefined) return [];
+  return db.select({ invitation: draftInvitations, email: identityMembers.email })
+    .from(draftInvitations)
+    .innerJoin(identityMembers, eq(draftInvitations.memberId, identityMembers.id))
+    .all()
+    .map(({ invitation, email }) => {
     const status = invitation.revokedAt !== null ? "revoked" : invitation.usedAt !== null ? "used" : now >= invitation.expiresAt ? "expired" : "valid";
-    return [{ id: invitation.id, email: member.email, status, createdAt: invitation.createdAt, expiresAt: invitation.expiresAt }];
+    return { id: invitation.id, email, status, createdAt: invitation.createdAt, expiresAt: invitation.expiresAt };
   });
 }
 
@@ -142,6 +144,8 @@ export function purgeExpiredIdentityData<TSchema extends Record<string, unknown>
   db.transaction((tx) => {
     for (const member of members) {
       tx.delete(identityTokens).where(eq(identityTokens.memberId, member.id)).run();
+      tx.delete(draftAccessGrants).where(eq(draftAccessGrants.memberId, member.id)).run();
+      tx.delete(draftInvitations).where(eq(draftInvitations.memberId, member.id)).run();
       tx.delete(identityMembers).where(eq(identityMembers.id, member.id)).run();
     }
   });
