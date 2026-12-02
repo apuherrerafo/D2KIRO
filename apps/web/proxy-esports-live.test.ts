@@ -7,15 +7,17 @@ import { NextRequest } from "next/server";
 import { sessionOptions } from "./lib/session";
 import { proxy } from "./proxy";
 
-// D2KIRO LIVE no es público: la puerta es la del servidor (sesión de Steam + acceso a la beta en `proxy.ts`), la misma
-// que el resto del producto. Ningún control de frontend sustituye a esta.
+// Soft launch: contenido y espectador siguen públicos. La puerta de Steam + invitación protege únicamente Draft Copilot.
 const SESSION_KEY = "test-session-" + "credential-with-at-least-thirty-two-characters";
 const INTERNAL_KEY = "test-internal-" + "credential-with-at-least-thirty-two-characters";
 const MEMBER = 1001;
 const STRANGER = 3003;
 const KEYS = ["SESSION_SECRET", "INTERNAL_AUTH_SECRET", "PUBLIC_BASE_URL", "BETA_ALLOWED_STEAM_IDS", "BETA_ADMIN_STEAM_IDS", "BETA_ACCESS_FILE"] as const;
 const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
-const LIVE_PATHS = ["/esports-live", "/esports-live?view=results", "/esports-live/series/s-live-1"];
+const PUBLIC_CONTENT_PATHS = [
+  "/esports-live", "/esports-live?view=results", "/esports-live/series/s-live-1",
+  "/blog", "/blog/patch-notes", "/discover", "/discover/teams",
+];
 let dir = "";
 
 async function requestAs(accountId: number, path: string) {
@@ -42,25 +44,25 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe("D2KIRO LIVE detrás de la puerta del servidor", () => {
-  test("sin sesión, cada ruta de LIVE redirige al login", async () => {
-    for (const path of LIVE_PATHS) {
+describe("contenido público durante el soft launch", () => {
+  test("sin sesión, LIVE, Blog y Discover no redirigen al login", async () => {
+    for (const path of PUBLIC_CONTENT_PATHS) {
       const response = await proxy(new NextRequest(`https://beta.example${path}`));
-      expect(response.status).toBe(307);
-      expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/login");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
     }
   });
 
-  test("una sesión de alguien fuera de la beta se corta y va a «acceso pendiente»", async () => {
-    for (const path of LIVE_PATHS) {
+  test("una sesión de alguien fuera de la beta conserva acceso al contenido público", async () => {
+    for (const path of PUBLIC_CONTENT_PATHS) {
       const response = await proxy(await requestAs(STRANGER, path));
-      expect(response.status).toBe(307);
-      expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/access-denied");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
     }
   });
 
-  test("un miembro de la beta entra, y LIVE no recibe el token interno del motor", async () => {
-    for (const path of LIVE_PATHS) {
+  test("el contenido público no recibe el token interno del motor", async () => {
+    for (const path of PUBLIC_CONTENT_PATHS) {
       const response = await proxy(await requestAs(MEMBER, path));
       expect(response.status).toBe(200);
       expect(response.headers.get("x-middleware-request-x-account-token")).toBeNull();

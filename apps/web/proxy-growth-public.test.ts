@@ -21,10 +21,15 @@ describe("perímetro público de growth", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("x-middleware-request-x-account-token")).toBeNull();
     }
-    for (const path of ["/blogger", "/blog/draft-basics/more", "/discover/more"]) {
+    for (const path of ["/blogger"]) {
       const response = await proxy(new NextRequest(`http://localhost:3000${path}`));
       expect(response.status).toBe(307);
       expect(response.headers.get("location")).toBe("http://localhost:3000/login");
+    }
+    for (const path of ["/blog/draft-basics/more", "/discover/more"]) {
+      const response = await proxy(new NextRequest(`http://localhost:3000${path}`));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
     }
   });
 });
