@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { mintAccountToken } from "./lib/account-token";
+import { isAccountAllowedNow, isBetaAccessEnforced } from "./lib/beta-access";
 import { getCanonicalOrigin } from "./lib/canonical-origin";
 import { hasDraftAccess } from "./lib/identity-service";
 import { getSession, renewSessionIfNeeded, type SessionCookieStore } from "./lib/session";
@@ -27,6 +28,8 @@ function isPublicContentPath(pathname: string): boolean {
 
 function isPublicPath(pathname: string): boolean {
   return WAITLIST_PUBLIC_PATHS.has(pathname) || PUBLIC_METADATA_PATHS.has(pathname) || isPublicContentPath(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
+}
+
 const DRAFT_COPILOT_PATHS: readonly string[] = ["/draft", "/live-draft", "/random-draft", "/simulator", "/hero-pool", "/team-groups"];
 
 function isDraftCopilotPath(pathname: string): boolean {
@@ -58,6 +61,13 @@ function draftAccessRedirect(): NextResponse {
   return NextResponse.redirect(new URL("/access-denied", origin));
 }
 
+async function revokedAccessRedirect(request: NextRequest): Promise<NextResponse> {
+  const redirect = draftAccessRedirect();
+  if (redirect.status !== 307) return redirect;
+  (await getSession(cookieStoreFor(request, redirect))).destroy();
+  return redirect;
+}
+
 // SECURITY-001: ninguna pantalla usa `next/image`, pero `/_next/image` es una ruta pública de Next (el matcher la excluía del gate de
 // sesión) y el endpoint de los avisos críticos de sharp/libvips. Se corta acá, antes de cualquier trabajo. Next la reconoce por
 // PREFIJO (`startsWith('/_next/image')`), así que el corte hace lo mismo y no depende de que `images.unoptimized` siga en `true`.
@@ -84,7 +94,11 @@ export async function proxy(request: NextRequest) {
 
   if (isDraftCopilotPath(request.nextUrl.pathname)) {
     const access = await hasDraftAccess(session.accountId);
-    if (access?.kind !== "admitted") return draftAccessRedirect();
+    if (access !== null) {
+      if (access.kind !== "admitted") return draftAccessRedirect();
+    } else if (isBetaAccessEnforced() && !isAccountAllowedNow(session.accountId)) {
+      return revokedAccessRedirect(request);
+    }
   }
 
   if (!isEngineRewrite(request.nextUrl.pathname)) return response;
