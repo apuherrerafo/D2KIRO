@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { mintAccountToken } from "./lib/account-token";
 import { getCanonicalOrigin } from "./lib/canonical-origin";
-import { isAccountAllowedNow, isBetaAccessEnforced } from "./lib/beta-access";
+import { hasDraftAccess } from "./lib/identity-service";
 import { getSession, renewSessionIfNeeded, type SessionCookieStore } from "./lib/session";
 
 // TSK-219: Dota's Game State Integration has no session cookie -- its ingest path is public here and
@@ -17,7 +17,7 @@ const COMPANION_INGEST_PREFIX = "/api/live/companion/";
 
 // Waitlist: las dos pantallas y las dos rutas que cualquiera puede usar sin cuenta. Lista exacta (no prefijo): lo que se agregue debajo de
 // ellas exige sesión. Ninguna crea sesión, así que estar en la waitlist no abre nada de lo demás.
-const WAITLIST_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/waitlist", "/waitlist/confirm", "/api/waitlist", "/api/waitlist/confirm"]);
+const WAITLIST_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/waitlist", "/waitlist/confirm", "/api/waitlist", "/api/waitlist/confirm", "/api/waitlist/invitation"]);
 const PUBLIC_CONTENT_PATHS = ["/esports-live", "/blog", "/discover"] as const;
 const PUBLIC_METADATA_PATHS: ReadonlySet<string> = new Set(["/robots.txt", "/sitemap.xml"]);
 
@@ -27,6 +27,11 @@ function isPublicContentPath(pathname: string): boolean {
 
 function isPublicPath(pathname: string): boolean {
   return WAITLIST_PUBLIC_PATHS.has(pathname) || PUBLIC_METADATA_PATHS.has(pathname) || isPublicContentPath(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
+const DRAFT_COPILOT_PATHS: readonly string[] = ["/draft", "/live-draft", "/random-draft", "/simulator", "/hero-pool", "/team-groups"];
+
+function isDraftCopilotPath(pathname: string): boolean {
+  return DRAFT_COPILOT_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+    || pathname.startsWith("/engine/api/session/") || pathname === "/engine/api/suggestions/preview" || pathname.startsWith("/engine/api/hero-pool");
 }
 
 function isEngineRewrite(pathname: string): boolean {
@@ -46,12 +51,11 @@ function loginRedirect(): NextResponse {
   return NextResponse.redirect(new URL("/login", origin));
 }
 
-async function revokedAccessRedirect(request: NextRequest): Promise<NextResponse> {
+function draftAccessRedirect(): NextResponse {
   const origin = getCanonicalOrigin();
   if (origin === null) return new NextResponse("Authentication unavailable", { status: 503 });
-  const redirect = NextResponse.redirect(new URL("/access-denied", origin));
-  (await getSession(cookieStoreFor(request, redirect))).destroy();
-  return redirect;
+  // Keep the public session: lack of beta access must not log a person out of public D2KIRO.
+  return NextResponse.redirect(new URL("/access-denied", origin));
 }
 
 // SECURITY-001: ninguna pantalla usa `next/image`, pero `/_next/image` es una ruta pública de Next (el matcher la excluía del gate de
@@ -78,8 +82,10 @@ export async function proxy(request: NextRequest) {
   const session = await getSession(cookieStoreFor(request, response));
   if (!await renewSessionIfNeeded(session)) return loginRedirect();
 
-  // Retirar a alguien de la beta (lista fija o invitación web) corta también su sesión abierta, no solo el próximo login.
-  if (isBetaAccessEnforced() && !isAccountAllowedNow(session.accountId)) return revokedAccessRedirect(request);
+  if (isDraftCopilotPath(request.nextUrl.pathname)) {
+    const access = await hasDraftAccess(session.accountId);
+    if (access?.kind !== "admitted") return draftAccessRedirect();
+  }
 
   if (!isEngineRewrite(request.nextUrl.pathname)) return response;
 
@@ -93,5 +99,5 @@ export const config = {
   // Las dos rutas de la waitlist que reciben cuerpo quedan fuera: por el proxy, Next copia en memoria hasta 10 MB y no entrega la
   // petición hasta recibirla entera, antes del tope de 8 KB del handler. Son públicas y se protegen solas, así que aquí no pierden
   // ningún control; cualquier control nuevo de este archivo NO corre para ellas. El `$` deja la exclusión exacta.
-  matcher: ["/((?!_next/static|favicon.ico|api/waitlist$|api/waitlist/confirm$).*)"],
+  matcher: ["/((?!_next/static|favicon.ico|api/waitlist$|api/waitlist/confirm$|api/waitlist/invitation$).*)"],
 };

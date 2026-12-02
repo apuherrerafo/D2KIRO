@@ -150,6 +150,19 @@ function BaselineSection({ state }: { state: SettingsState }) {
   );
 }
 
+function IdentityControls() {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function request(action: "unsubscribe" | "delete") {
+    setBusy(true);
+    const response = await fetch("/api/auth/identity", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) }).catch(() => null);
+    if (response?.ok) window.location.assign("/"); else { setFailed(true); setBusy(false); }
+  }
+  function handleUnsubscribe() { void request("unsubscribe"); }
+  function handleDelete() { void request("delete"); }
+  return <section className="ap-block" aria-labelledby="account-privacy-title"><h2 className="ap-h2" id="account-privacy-title">Privacidad</h2><p className="ap-hint">La baja corta correo no esencial y acceso Draft. El borrado elimina tu identidad y acceso de forma permanente.</p>{failed && <AppNotice tone="error" title="No se pudo completar la solicitud"><p>Vuelve a intentarlo.</p></AppNotice>}<div className="ap-actions"><button type="button" className="ap-btn" disabled={busy} onClick={handleUnsubscribe}>Darme de baja</button><button type="button" className="ap-btn" disabled={busy} onClick={handleDelete}>Borrar mi cuenta</button></div></section>;
+}
+
 // <Dominio><Cosa>: "Mi cuenta". Muestra a la persona por su nombre y avatar de Steam, nunca por su identificador, y
 // deja salir de la sesión. Los atajos llevan a lo que el jugador viene a ajustar.
 export function AccountPage() {
@@ -179,6 +192,7 @@ export function AccountPage() {
           <button type="submit" className="ap-btn ap-btn--solid" data-testid="account-logout">Cerrar sesión</button>
         </form>
       </section>
+      <IdentityControls />
     </main>
   );
 }

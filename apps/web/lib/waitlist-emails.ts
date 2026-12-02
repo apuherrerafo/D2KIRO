@@ -39,3 +39,10 @@ export function alreadyListedEmail(): WaitlistEmail {
     ].join("\n"),
   };
 }
+
+export function draftInvitationEmail(link: string): WaitlistEmail {
+  return {
+    subject: "Your private D2KIRO Draft Copilot invitation",
+    text: ["You have been invited to the private D2KIRO Draft Copilot beta.", "", "Accept the invitation here (it works once and expires on the date shown in the message):", link, "", "You must already have a confirmed email and linked Steam account. This invitation does not change public D2KIRO or LIVE access.", "", "If this was not expected, ignore this email."].join("\n"),
+  };
+}
