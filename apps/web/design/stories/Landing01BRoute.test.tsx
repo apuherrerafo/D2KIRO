@@ -27,9 +27,9 @@ describe("Landing route `/`", () => {
   it("renders without a Coach, and every in-page link targets an existing section", () => {
     const screen = render(<LandingPage motionMode="reduced" />);
     const page = screen.getByTestId("landing-01b");
-    for (const link of NAV_LINKS) expect(page.querySelector(link.href)).not.toBeNull();
-    expect(page.querySelector("#proposition")).not.toBeNull();
-    expect(page.querySelector("#entry")).not.toBeNull();
+    for (const link of NAV_LINKS.filter((link) => link.href.startsWith("#"))) expect(page.querySelector(link.href)).not.toBeNull();
+    expect(page.querySelector("#early-access")).not.toBeNull();
+    expect(page.querySelector("#draft-copilot")).not.toBeNull();
     expect(page.querySelectorAll("h1")).toHaveLength(1);
   });
 

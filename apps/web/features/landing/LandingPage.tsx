@@ -3,7 +3,7 @@
    props with safe defaults, so neither arrival changes this file or any section. */
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import "@/design/round-3a-labs.css";
 import "@/design/round-3b-labs.css";
 import "@/design/canonical/tokens.css";
@@ -14,14 +14,12 @@ import "./landing.css";
 import { LabProvider, useReducedMotion, type MotionMode } from "@/design/round-3a/lab-context";
 import { motionCssVars } from "@/design/round-3a/motion-tokens";
 import { CoachSlotProvider, coachCueFor, type CoachCharacter } from "./coach/coach-slot";
-import { CounterfactualSection } from "./components/CounterfactualSection";
 import { LandingFooter } from "./components/LandingFooter";
 import { LandingHero } from "./components/LandingHero";
 import { LandingNav } from "./components/LandingNav";
-import { MemorySection } from "./components/MemorySection";
-import { PropositionSection } from "./components/PropositionSection";
 import { EntrySection } from "./components/EntrySection";
-import { LiveSection } from "./components/LiveSection";
+import { LaunchNarrative } from "./components/LaunchNarrative";
+import { LiveLaunchWidget } from "./components/LiveLaunchWidget";
 import { FAKE_PRODUCT_STATE } from "./product-state/fake-scenario";
 import type { LandingProductState } from "./product-state/types";
 
@@ -42,19 +40,18 @@ function LandingBody({ coach, productState, showCoachPlaceholder }: Required<Pic
   const reduced = useReducedMotion();
   const character = coach ?? null;
   const heroFrame = productState.frames[0];
-  /* One-way latch, local to Hero ↔ Memory: once the bridge is on screen the Hero stays on the locked Puck. */
-  const [departing, setDeparting] = useState(false);
   return (
     <div className="ld-motion" data-motion={reduced ? "reduced" : "full"}>
       <CoachSlotProvider character={character} cue={coachCueFor(heroFrame, null)} reducedMotion={reduced} showPlaceholder={showCoachPlaceholder}>
         <LandingNav />
         <main>
-          <LandingHero departing={departing} />
-          <MemorySection onBridge={setDeparting} reducedMotion={reduced} />
-          <CounterfactualSection reducedMotion={reduced} />
-          <PropositionSection character={character} productState={productState} reducedMotion={reduced} showCoachPlaceholder={showCoachPlaceholder} />
-          <LiveSection />
+          <LandingHero />
+          <aside aria-label="Advertisement placement" className="ld-ad-slot" data-integration="ads" data-testid="ad-slot">
+            <span>Advertisement placement</span>
+          </aside>
           <EntrySection />
+          <LiveLaunchWidget />
+          <LaunchNarrative />
         </main>
         <LandingFooter />
       </CoachSlotProvider>
