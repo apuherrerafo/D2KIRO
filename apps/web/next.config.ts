@@ -4,6 +4,8 @@ import { buildSecurityHeaders } from "./lib/security-headers";
 const ENGINE_INTERNAL_URL = process.env.ENGINE_INTERNAL_URL ?? "http://127.0.0.1:4000";
 
 const ENGINE_REWRITE_SOURCES = [
+  "/engine/api/esports/live",
+  "/engine/api/esports/live/:id",
   "/engine/api/heroes",
   "/engine/api/meta/status",
   "/engine/api/meta/sync",

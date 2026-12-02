@@ -17,7 +17,9 @@ export function createLivePersistence(db: Database, retentionDays = 14): LivePer
           const at = snapshot.acquiredAt as string;
           tx.insert(esportsMatches).values({ steamMatchId: id, leagueId: snapshot.leagueId as number, firstObservedAt: at, lastObservedAt: at })
             .onConflictDoUpdate({ target: esportsMatches.steamMatchId, set: { lastObservedAt: at, leagueId: snapshot.leagueId as number } }).run();
-          tx.insert(esportsSnapshots).values({ steamMatchId: id, acquiredAt: at, gameTimeSeconds: snapshot.gameTimeSeconds, radiantScore: snapshot.score?.radiant, direScore: snapshot.score?.dire, radiantNetWorth: snapshot.netWorth?.radiant, direNetWorth: snapshot.netWorth?.dire })
+          // Keep only fields already normalized by the Steam adapter. This is not a provider payload.
+          const presentation = JSON.stringify({ teams: snapshot.teams, bestOf: snapshot.bestOf, seriesWins: snapshot.seriesWins, draft: snapshot.draft, availability: snapshot.availability, declaredStreamDelaySeconds: snapshot.declaredStreamDelaySeconds });
+          tx.insert(esportsSnapshots).values({ steamMatchId: id, acquiredAt: at, gameTimeSeconds: snapshot.gameTimeSeconds, radiantScore: snapshot.score?.radiant, direScore: snapshot.score?.dire, radiantNetWorth: snapshot.netWorth?.radiant, direNetWorth: snapshot.netWorth?.dire, presentationJson: presentation })
             .onConflictDoNothing().run();
           for (const [index, stat] of (snapshot.playerStats ?? []).entries()) {
             tx.insert(esportsPlayerSnapshots).values({ steamMatchId: id, acquiredAt: at, side: stat.side, playerSlot: stat.playerSlot ?? index, heroId: stat.heroId, kills: stat.kills, deaths: stat.deaths, assists: stat.assists, lastHits: stat.lastHits, denies: stat.denies, level: stat.level, goldPerMin: stat.goldPerMin, xpPerMin: stat.xpPerMin, netWorth: stat.netWorth, gold: stat.gold })

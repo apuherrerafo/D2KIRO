@@ -1,0 +1,10 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": { "provider": "openai", "tool": "Codex subagent", "model": "gpt-5" },
+  "reviewedBase": "07f43c5e2803f1757c371d4d110181caa23ff53b",
+  "reviewedHead": "d2c31cb4956d1d4436cc70e49a31b5811574578c",
+  "diffSha256": "fca869a17dc304e7a6a02e1612aff0c3b5d06da247808860f3c8b639c6b067a2",
+  "rawOutput": { "file": "docs/reviews/d2c31cb4-openai.raw.txt", "sha256": "4f6ddc845a77b92eaa2ef4e6388f9a5d8d924fb7ed3db8e2ef3f69f615c22191" },
+  "findings": [],
+  "verdict": "APROBADO"
+}
