@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
   if (body?.action === "revoke" && typeof body.invitationId === "string" && ID.test(body.invitationId)) {
     const result = await revokeDraftInvitation(body.invitationId, Date.now());
-    return result?.kind === "ok" ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "not_found" }, { status: 404 });
+    return (result as { ok?: boolean } | null)?.ok === true ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   return NextResponse.json({ error: "bad_request" }, { status: 400 });
 }

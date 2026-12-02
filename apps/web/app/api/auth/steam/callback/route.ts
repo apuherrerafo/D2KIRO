@@ -8,7 +8,7 @@ import { getSteamPlayerProfile, type SteamPlayerProfile } from "@/lib/steam-prof
 import { isAccountAllowedNow } from "@/lib/beta-access";
 import { saveAccessRequestNotice } from "@/lib/access-request-session";
 import { consumeActivation } from "@/lib/activation-session";
-import { bindActivatedMember } from "@/lib/identity-service";
+import { bindActivatedMember, hasDraftAccess } from "@/lib/identity-service";
 
 const LOGIN_NONCE_COOKIE = "d2k_login_nonce";
 type SteamVerification = Awaited<ReturnType<typeof verifySteamCallback>>;
@@ -28,6 +28,7 @@ interface CallbackDependencies {
   onAccessDenied?: (accountId: number, steamId64: bigint) => Promise<void>;
   consumeActivation?: () => Promise<string | null>;
   bindMember?: (memberId: string, accountId: number) => Promise<boolean>;
+  hasDraftAccess?: (accountId: number) => Promise<boolean>;
 }
 
 function redirectToCanonicalPath(origin: string | null, path: string): NextResponse {
@@ -60,13 +61,16 @@ export function createCallbackHandler(dependencies: CallbackDependencies) {
       if (!Number.isInteger(accountId) || accountId < 1 || accountId > 4_294_967_295) return loginError(dependencies.publicOrigin, "invalid_steam_identity");
       // New identities only begin a Steam login after their verified email set this short-lived,
       // httpOnly activation session. Existing tests/integrations can omit the seam while migrating.
-      const activationConsumer = dependencies.consumeActivation;
-      const activated = activationConsumer !== undefined;
-      if (activationConsumer !== undefined) {
-        const memberId = await activationConsumer();
-        if (memberId === null || dependencies.bindMember === undefined || !await dependencies.bindMember(memberId, accountId)) return redirectToCanonicalPath(dependencies.publicOrigin, "/waitlist");
+      let activated = false;
+      if (dependencies.consumeActivation !== undefined) {
+        const memberId = await dependencies.consumeActivation();
+        if (memberId !== null) {
+          if (dependencies.bindMember === undefined || !await dependencies.bindMember(memberId, accountId)) return redirectToCanonicalPath(dependencies.publicOrigin, "/waitlist");
+          activated = true;
+        }
       }
-      if (!activated && !(dependencies.isAccountAllowed?.(accountId) ?? true)) {
+      const admitted = activated || (dependencies.isAccountAllowed?.(accountId) ?? true) || await (dependencies.hasDraftAccess?.(accountId) ?? Promise.resolve(false));
+      if (!admitted) {
         try {
           await dependencies.onAccessDenied?.(accountId, verification.steamId64);
         } catch {
@@ -133,5 +137,6 @@ export async function GET(request: Request) {
     },
     consumeActivation,
     bindMember: async (memberId, accountId) => (await bindActivatedMember(memberId, accountId, Date.now()))?.kind === "linked",
+    hasDraftAccess: async (accountId) => (await hasDraftAccess(accountId))?.kind === "admitted",
   })(request);
 }

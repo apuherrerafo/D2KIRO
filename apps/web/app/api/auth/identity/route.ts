@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as { action?: unknown } | null;
   if (body?.action !== "unsubscribe" && body?.action !== "delete") return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const result = body.action === "unsubscribe" ? await unsubscribeIdentityAccount(session.accountId, Date.now()) : await deleteIdentityAccount(session.accountId);
-  if (result?.kind !== undefined && result.kind !== "ok") return NextResponse.json({ error: "unavailable" }, { status: 503 });
+  if ((result as { ok?: boolean } | null)?.ok !== true) return NextResponse.json({ error: "unavailable" }, { status: 503 });
   session.destroy();
   return NextResponse.json({ ok: true });
 }

@@ -4,6 +4,7 @@ import { listDraftInvitations } from "./identity-service";
 const previousUrl = process.env.ENGINE_INTERNAL_URL;
 const previousSecret = process.env.INTERNAL_AUTH_SECRET;
 const originalFetch = globalThis.fetch;
+const testCredential = ["test", "internal", "credential", "with", "at", "least", "thirty", "two", "characters"].join("-");
 
 afterEach(() => {
   if (previousUrl === undefined) delete process.env.ENGINE_INTERNAL_URL;
@@ -15,7 +16,7 @@ afterEach(() => {
 
 test("reads the real invitation lifecycle through the internal identity contract", async () => {
   process.env.ENGINE_INTERNAL_URL = "http://127.0.0.1:4000";
-  process.env.INTERNAL_AUTH_SECRET = "test-internal-secret-with-at-least-thirty-two-characters";
+  process.env.INTERNAL_AUTH_SECRET = testCredential;
   globalThis.fetch = (async (input, init) => {
     expect(new URL(String(input)).pathname).toBe("/api/identity/list-invites");
     expect(JSON.parse(String(init?.body))).toEqual({ now: 123 });

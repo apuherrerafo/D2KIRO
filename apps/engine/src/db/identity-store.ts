@@ -1,6 +1,6 @@
-import { and, eq, isNull, lt } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
-import { accounts, draftAccessGrants, draftInvitations, identityMembers, identityTokens } from "./schema";
+import { accounts, draftAccessGrants, draftInvitations, heroPool, identityMembers, identityTokens, liveGsiLinks, recommendationFeedback, teamGroups, teamMemberPositionPools, teamMembers } from "./schema";
 
 type Db<TSchema extends Record<string, unknown>> = BunSQLiteDatabase<TSchema>;
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -47,7 +47,7 @@ export function linkSteamAccount<TSchema extends Record<string, unknown>>(db: Db
 
 export function createDraftInvitation<TSchema extends Record<string, unknown>>(db: Db<TSchema>, input: { invitationId: string; memberId: string; tokenHash: string; now: number; expiresAt: number }): { kind: "valid" } | { kind: "not_eligible" } {
   const member = db.select().from(identityMembers).where(eq(identityMembers.id, input.memberId)).limit(1).all()[0];
-  if (member?.status !== "activated" || member.steamAccountId === null) return { kind: "not_eligible" };
+  if (member?.status !== "activated" || member.steamAccountId === null || member.unsubscribedAt !== null) return { kind: "not_eligible" };
   db.insert(draftInvitations).values({ id: input.invitationId, memberId: input.memberId, tokenHash: input.tokenHash, createdAt: input.now, expiresAt: input.expiresAt }).run();
   return { kind: "valid" };
 }
@@ -78,6 +78,8 @@ export function redeemDraftInvitation<TSchema extends Record<string, unknown>>(d
   if (invitation.revokedAt !== null) return { kind: "revoked" };
   if (invitation.usedAt !== null) return { kind: "used" };
   if (now >= invitation.expiresAt) return { kind: "expired" };
+  const member = db.select().from(identityMembers).where(eq(identityMembers.id, invitation.memberId)).limit(1).all()[0];
+  if (member === undefined || member.unsubscribedAt !== null) return { kind: "revoked" };
   db.transaction((tx) => {
     tx.update(draftInvitations).set({ usedAt: now }).where(eq(draftInvitations.id, invitation.id)).run();
     tx.insert(draftAccessGrants).values({ memberId: invitation.memberId, invitationId: invitation.id, grantedAt: now }).onConflictDoUpdate({ target: draftAccessGrants.memberId, set: { invitationId: invitation.id, grantedAt: now, revokedAt: null } }).run();
@@ -97,7 +99,7 @@ export function revokeDraftInvitation<TSchema extends Record<string, unknown>>(d
 
 export function getDraftAccess<TSchema extends Record<string, unknown>>(db: Db<TSchema>, steamAccountId: number, _now: number): { kind: "admitted"; memberId: string } | { kind: "not_admitted" } {
   const member = db.select().from(identityMembers).where(eq(identityMembers.steamAccountId, steamAccountId)).limit(1).all()[0];
-  if (member === undefined || member.status !== "activated") return { kind: "not_admitted" };
+  if (member === undefined || member.status !== "activated" || member.unsubscribedAt !== null) return { kind: "not_admitted" };
   const grant = db.select().from(draftAccessGrants).where(and(eq(draftAccessGrants.memberId, member.id), isNull(draftAccessGrants.revokedAt))).limit(1).all()[0];
   return grant === undefined ? { kind: "not_admitted" } : { kind: "admitted", memberId: member.id };
 }
@@ -108,6 +110,7 @@ export function unsubscribeIdentityMember<TSchema extends Record<string, unknown
   if (member === undefined) return false;
   db.transaction((tx) => {
     tx.update(identityMembers).set({ unsubscribedAt: now, purgeAfter: now + RETENTION_MS }).where(eq(identityMembers.id, memberId)).run();
+    tx.update(draftInvitations).set({ revokedAt: now }).where(and(eq(draftInvitations.memberId, memberId), isNull(draftInvitations.usedAt), isNull(draftInvitations.revokedAt))).run();
     tx.update(draftAccessGrants).set({ revokedAt: now }).where(and(eq(draftAccessGrants.memberId, memberId), isNull(draftAccessGrants.revokedAt))).run();
   });
   return true;
@@ -123,13 +126,26 @@ export function unsubscribeIdentityBySteam<TSchema extends Record<string, unknow
 
 /** Explicit account deletion. Related hashes/grants go first so the member row is irrecoverably removed. */
 export function deleteIdentityMember<TSchema extends Record<string, unknown>>(db: Db<TSchema>, memberId: string): boolean {
-  const member = db.select({ id: identityMembers.id }).from(identityMembers).where(eq(identityMembers.id, memberId)).limit(1).all()[0];
+  const member = db.select({ id: identityMembers.id, steamAccountId: identityMembers.steamAccountId }).from(identityMembers).where(eq(identityMembers.id, memberId)).limit(1).all()[0];
   if (member === undefined) return false;
   db.transaction((tx) => {
     tx.delete(identityTokens).where(eq(identityTokens.memberId, memberId)).run();
     tx.delete(draftAccessGrants).where(eq(draftAccessGrants.memberId, memberId)).run();
     tx.delete(draftInvitations).where(eq(draftInvitations.memberId, memberId)).run();
     tx.delete(identityMembers).where(eq(identityMembers.id, memberId)).run();
+    if (member.steamAccountId !== null) {
+      const groups = tx.select({ id: teamGroups.id }).from(teamGroups).where(eq(teamGroups.accountId, member.steamAccountId)).all().map((row) => row.id);
+      if (groups.length > 0) {
+        const members = tx.select({ id: teamMembers.id }).from(teamMembers).where(inArray(teamMembers.teamGroupId, groups)).all().map((row) => row.id);
+        if (members.length > 0) tx.delete(teamMemberPositionPools).where(inArray(teamMemberPositionPools.memberId, members)).run();
+        tx.delete(teamMembers).where(inArray(teamMembers.teamGroupId, groups)).run();
+      }
+      tx.delete(teamGroups).where(eq(teamGroups.accountId, member.steamAccountId)).run();
+      tx.delete(heroPool).where(eq(heroPool.accountId, member.steamAccountId)).run();
+      tx.delete(recommendationFeedback).where(eq(recommendationFeedback.accountId, member.steamAccountId)).run();
+      tx.delete(liveGsiLinks).where(eq(liveGsiLinks.accountId, member.steamAccountId)).run();
+      tx.delete(accounts).where(eq(accounts.steamAccountId, member.steamAccountId)).run();
+    }
   });
   return true;
 }
@@ -141,13 +157,6 @@ export function deleteIdentityBySteam<TSchema extends Record<string, unknown>>(d
 export function purgeExpiredIdentityData<TSchema extends Record<string, unknown>>(db: Db<TSchema>, now: number): number {
   const members = db.select({ id: identityMembers.id }).from(identityMembers)
     .where(and(lt(identityMembers.purgeAfter, now))).all();
-  db.transaction((tx) => {
-    for (const member of members) {
-      tx.delete(identityTokens).where(eq(identityTokens.memberId, member.id)).run();
-      tx.delete(draftAccessGrants).where(eq(draftAccessGrants.memberId, member.id)).run();
-      tx.delete(draftInvitations).where(eq(draftInvitations.memberId, member.id)).run();
-      tx.delete(identityMembers).where(eq(identityMembers.id, member.id)).run();
-    }
-  });
+  for (const member of members) deleteIdentityMember(db, member.id);
   return members.length;
 }

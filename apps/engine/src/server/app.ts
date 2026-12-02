@@ -427,8 +427,7 @@ export function createApp<TSchema extends Record<string, unknown>>(deps: AppDeps
   async function routeApiRequest(request: Request, url: URL): Promise<Response> {
     if (request.method === "POST" && url.pathname.startsWith("/api/identity/")) return identityRoutes.post(request, url.pathname);
     if (request.method === "GET" && url.pathname === "/api/esports/live") {
-      const auth = requireHttpAccount(request);
-      return auth.ok ? esportsLiveRoutes.list() : auth.response;
+      return esportsLiveRoutes.list();
     }
     const esportsMatch = /^\/api\/esports\/live\/([^/]+)$/.exec(url.pathname);
     if (request.method === "GET" && esportsMatch) {

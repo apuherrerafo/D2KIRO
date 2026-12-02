@@ -21,20 +21,21 @@ const COMPANION_INGEST_PREFIX = "/api/live/companion/";
 const WAITLIST_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/waitlist", "/waitlist/confirm", "/api/waitlist", "/api/waitlist/confirm", "/api/waitlist/invitation"]);
 const PUBLIC_CONTENT_PATHS = ["/esports-live", "/blog", "/discover"] as const;
 const PUBLIC_METADATA_PATHS: ReadonlySet<string> = new Set(["/robots.txt", "/sitemap.xml"]);
+const PUBLIC_ENGINE_PATHS: ReadonlySet<string> = new Set(["/engine/api/esports/live"]);
 
 function isPublicContentPath(pathname: string): boolean {
   return PUBLIC_CONTENT_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 function isPublicPath(pathname: string): boolean {
-  return WAITLIST_PUBLIC_PATHS.has(pathname) || PUBLIC_METADATA_PATHS.has(pathname) || isPublicContentPath(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
+  return WAITLIST_PUBLIC_PATHS.has(pathname) || PUBLIC_METADATA_PATHS.has(pathname) || PUBLIC_ENGINE_PATHS.has(pathname) || isPublicContentPath(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
 }
 
 const DRAFT_COPILOT_PATHS: readonly string[] = ["/draft", "/live-draft", "/random-draft", "/simulator", "/hero-pool", "/team-groups"];
 
 function isDraftCopilotPath(pathname: string): boolean {
   return DRAFT_COPILOT_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
-    || pathname.startsWith("/engine/api/session/") || pathname === "/engine/api/suggestions/preview" || pathname.startsWith("/engine/api/hero-pool");
+    || (isEngineRewrite(pathname) && !PUBLIC_ENGINE_PATHS.has(pathname));
 }
 
 function isEngineRewrite(pathname: string): boolean {
