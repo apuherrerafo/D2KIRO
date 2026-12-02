@@ -594,7 +594,8 @@ async function fakeRelease(root: string, corrupt = false): Promise<FakeRelease> 
   const compiled = spawnSync(csc, ["/nologo", "/target:exe", `/out:${exe}`, source], { encoding: "utf8" });
   if (compiled.status !== 0) throw new Error(`could not compile the stub: ${compiled.stdout}${compiled.stderr}`);
   const zipPath = join(work, "visual.zip");
-  const packed = spawnSync("powershell.exe", ["-NoLogo", "-NoProfile", "-Command", `Compress-Archive -Path '${exe}' -DestinationPath '${zipPath}'`], { encoding: "utf8" });
+  const powershell = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const packed = spawnSync(powershell, ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", `Import-Module Microsoft.PowerShell.Archive -ErrorAction Stop; Compress-Archive -Path '${exe}' -DestinationPath '${zipPath}'`], { encoding: "utf8" });
   if (packed.status !== 0) throw new Error(`could not zip the stub: ${packed.stderr}`);
   const zip = readFileSync(zipPath);
   const sha256 = createHash("sha256").update(zip).digest("hex");
