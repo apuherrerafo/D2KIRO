@@ -64,7 +64,12 @@ async function run(): Promise<void> {
         secure: false,
         sameSite: "Lax",
       }],
-      origins: [],
+      // Los flujos autenticados parten de una elección explícita de rechazo. Las pruebas del
+      // banner usan un contexto limpio y verifican la elección desde la interfaz.
+      origins: [{
+        origin: new URL(baseUrl).origin,
+        localStorage: [{ name: "d2copilot-consent-v1", value: JSON.stringify({ advertising: false, measurement: false }) }],
+      }],
     }, null, 2),
   );
 }
