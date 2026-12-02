@@ -18,9 +18,17 @@ const COMPANION_INGEST_PREFIX = "/api/live/companion/";
 // Waitlist: las dos pantallas y las dos rutas que cualquiera puede usar sin cuenta. Lista exacta (no prefijo): lo que se agregue debajo de
 // ellas exige sesión. Ninguna crea sesión, así que estar en la waitlist no abre nada de lo demás.
 const WAITLIST_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/waitlist", "/waitlist/confirm", "/api/waitlist", "/api/waitlist/confirm"]);
+// Soft launch: las piezas editoriales son públicas para que personas y crawlers las puedan leer antes
+// de crear una cuenta. Sólo `blog` tiene subrutas: son artículos estáticos, no una familia de API.
+const PUBLIC_DISCOVERY_PATHS: ReadonlySet<string> = new Set(["/blog", "/discover", "/robots.txt", "/sitemap.xml"]);
+const PUBLIC_BLOG_ARTICLE_PATH = /^\/blog\/[a-z0-9-]+$/;
+
+function isPublicBlogArticle(pathname: string): boolean {
+  return PUBLIC_BLOG_ARTICLE_PATH.test(pathname);
+}
 
 function isPublicPath(pathname: string): boolean {
-  return WAITLIST_PUBLIC_PATHS.has(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
+  return WAITLIST_PUBLIC_PATHS.has(pathname) || PUBLIC_DISCOVERY_PATHS.has(pathname) || isPublicBlogArticle(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
 }
 
 function isEngineRewrite(pathname: string): boolean {
