@@ -353,6 +353,7 @@ jobs:
       # playwright.config.ts inherit it; it is created first because run.ts opens runtime.log
       # before prepareLocalRuntime(). On success run.ts deletes it, as before.
       - name: R1 certification -- verify:r1
+        timeout-minutes: 45
         id: r1
         if: needs.intelligence-ci.outputs.decision != 'NOT_APPLICABLE'
         env:
