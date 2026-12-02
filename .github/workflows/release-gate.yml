@@ -24,7 +24,7 @@ jobs:
       - name: Checkout the protected base branch (never the PR head)
         uses: actions/checkout@v4
 
-      - name: Two independent reviews are declared in the PR description
+      - name: One independent review is declared in the PR description
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: bash scripts/ci/check-independent-review.sh
