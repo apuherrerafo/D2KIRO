@@ -56,10 +56,10 @@ test.describe("beta privada: invitación desde la web", () => {
     await expect(page.getByTestId("beta-admin-page")).not.toContainText(String(FRIEND_ACCOUNT));
     await page.screenshot({ path: resolve(OUT, "2-admin-con-solicitud.png"), fullPage: true });
 
-    // 3 · Sin aprobar, el amigo no entra a nada: cae en «Pide tu acceso a la beta» y se le dice qué hacer.
+    // 3 · Sin aprobar, el amigo no entra a Draft Copilot: cae en «Pide tu acceso a la beta» y se le dice qué hacer.
     const friend = await friendContext(browser);
     const friendPage = await friend.newPage();
-    await friendPage.goto("/meta");
+    await friendPage.goto("/simulator");
     await expect(friendPage).toHaveURL(/\/access-denied$/);
     await expect(friendPage.getByRole("heading", { name: "Pide tu acceso a la beta" })).toBeVisible();
     await expect(friendPage.getByRole("link", { name: "Entrar con Steam" })).toBeVisible();
@@ -70,8 +70,8 @@ test.describe("beta privada: invitación desde la web", () => {
     await expect(page.getByTestId("beta-entry").filter({ hasText: FRIEND_NAME }).getByRole("button", { name: "Quitar acceso" })).toBeVisible();
     // «Ya me aprobaron, entrar»: vuelve a entrar con Steam (el rechazo cortó su sesión de prueba) y ahora pasa.
     await signInFriend(friend);
-    await friendPage.goto("/meta");
-    await expect(friendPage).toHaveURL(/\/meta$/);
+    await friendPage.goto("/simulator");
+    await expect(friendPage).toHaveURL(/\/simulator$/);
     await expect(friendPage.getByTestId("app-nav")).toBeVisible();
     await friendPage.goto("/admin/invitaciones");
     await expect(friendPage.getByTestId("beta-admin-forbidden")).toBeVisible();
@@ -82,7 +82,7 @@ test.describe("beta privada: invitación desde la web", () => {
     // 5 · Retirar el acceso corta también su sesión abierta.
     await page.getByTestId("beta-entry").filter({ hasText: FRIEND_NAME }).getByRole("button", { name: "Quitar acceso" }).click();
     await expect(page.getByText("Todavía no has aprobado a nadie desde aquí.")).toBeVisible();
-    await friendPage.goto("/meta");
+    await friendPage.goto("/simulator");
     await expect(friendPage).toHaveURL(/\/access-denied$/);
     await friend.close();
   });

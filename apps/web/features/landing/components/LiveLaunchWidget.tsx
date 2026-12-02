@@ -19,10 +19,16 @@ export type LiveLaunchWidgetProps = {
 };
 
 function useDeferredLiveMount(host: RefObject<HTMLDivElement | null>, eager: boolean): boolean {
-  const canObserve = typeof IntersectionObserver !== "undefined";
-  const [mounted, setMounted] = useState(eager || !canObserve);
+  // Keep the server and first browser render identical. The former has no
+  // IntersectionObserver while the latter normally does; deriving initial
+  // state from that difference would produce a hydration mismatch.
+  const [mounted, setMounted] = useState(eager);
   useEffect(() => {
-    if (eager || !canObserve) return undefined;
+    if (eager) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      const fallback = window.setTimeout(() => setMounted(true), 0);
+      return () => window.clearTimeout(fallback);
+    }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         setMounted(true);
@@ -31,7 +37,7 @@ function useDeferredLiveMount(host: RefObject<HTMLDivElement | null>, eager: boo
     }, { rootMargin: "320px" });
     if (host.current) observer.observe(host.current);
     return () => observer.disconnect();
-  }, [canObserve, eager, host]);
+  }, [eager, host]);
   return mounted;
 }
 

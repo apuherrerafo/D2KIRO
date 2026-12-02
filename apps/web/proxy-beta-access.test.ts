@@ -14,6 +14,7 @@ const OWNER = 1001;
 const FRIEND = 2002;
 const KEYS = ["SESSION_SECRET", "INTERNAL_AUTH_SECRET", "PUBLIC_BASE_URL", "BETA_ALLOWED_STEAM_IDS", "BETA_ADMIN_STEAM_IDS", "BETA_ACCESS_FILE"] as const;
 const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+const originalFetch = globalThis.fetch;
 let dir = "";
 let file = "";
 
@@ -35,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  globalThis.fetch = originalFetch;
   for (const key of KEYS) {
     if (original[key] === undefined) delete process.env[key];
     else process.env[key] = original[key];
@@ -59,6 +61,14 @@ describe("el acceso a la beta se hace cumplir en cada petición", () => {
     const after = await proxy(await requestAs(FRIEND));
     expect(after.status).toBe(307);
     expect(new URL(after.headers.get("location")!).pathname).toBe("/access-denied");
+  });
+
+  test("la identidad nueva sin grant no bloquea una admisión legacy ya válida", async () => {
+    globalThis.fetch = (async () => Response.json({ kind: "not_admitted" })) as unknown as typeof fetch;
+    expect((await proxy(await requestAs(OWNER))).status).toBe(200);
+    recordAccessRequest(file, { steam32: FRIEND, personaName: "Amigo", avatarUrl: null, at: 1 });
+    applyAccessAction(file, "approve", accessRef(FRIEND, SESSION_KEY), SESSION_KEY, 2);
+    expect((await proxy(await requestAs(FRIEND))).status).toBe(200);
   });
 
   test("un invitado aprobado no es administrador (solo lo es quien figura en BETA_ADMIN_STEAM_IDS)", async () => {

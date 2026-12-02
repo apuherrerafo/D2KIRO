@@ -93,11 +93,20 @@ export async function proxy(request: NextRequest) {
   if (!await renewSessionIfNeeded(session)) return loginRedirect();
 
   if (isDraftCopilotPath(request.nextUrl.pathname)) {
-    const access = await hasDraftAccess(session.accountId);
-    if (access !== null) {
-      if (access.kind !== "admitted") return draftAccessRedirect();
-    } else if (isBetaAccessEnforced() && !isAccountAllowedNow(session.accountId)) {
-      return revokedAccessRedirect(request);
+    // The established beta allowlist remains a valid admission source while the
+    // database-backed invitation lifecycle is rolled out. Check it before the
+    // identity service: an empty identity record must not lock out an existing
+    // owner or a legacy approved invite merely because the engine is available.
+    if (isBetaAccessEnforced() && isAccountAllowedNow(session.accountId)) {
+      // The fixed allowlist, beta admins, and legacy approved invitations are
+      // already evaluated fail-closed by isAccountAllowedNow.
+    } else {
+      const access = await hasDraftAccess(session.accountId);
+      if (access !== null) {
+        if (access.kind !== "admitted") return draftAccessRedirect();
+      } else if (isBetaAccessEnforced() && !isAccountAllowedNow(session.accountId)) {
+        return revokedAccessRedirect(request);
+      }
     }
   }
 

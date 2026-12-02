@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-// D2KIRO LIVE · integración real en el navegador: portada (visitante) → Showcase → puerta del servidor; producto
-// (miembro de la beta) → LIVE → detalle → COACH. Datos SOLO sintéticos: el runtime E2E no define
-// ENABLE_ESPORTS_LIVE_REAL_DATA, así que esto también verifica el flag apagado por defecto.
+// D2KIRO LIVE · integración real en el navegador: portada pública → widget de la proyección → scoreboard público;
+// la beta protege Draft Copilot, no el contenido LIVE. El runtime E2E intercepta la única proyección Steam para
+// verificar el rendering sin inventar datos ni llamar a servicios externos.
 // Capturas opcionales: E2E_EVIDENCE_DIR (fuera del repo); sin la variable no se escribe nada.
 const EVIDENCE_DIR = process.env.E2E_EVIDENCE_DIR;
 const DESKTOP = { width: 1440, height: 900 };
@@ -84,11 +84,11 @@ test.beforeEach(async ({ page }) => {
   await isolate(page);
 });
 
-test.describe("visitante: la portada presenta LIVE y la puerta la cierra el servidor", () => {
+test.describe("visitante: la portada y LIVE son públicos", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const viewport of [DESKTOP, MOBILE]) {
-    test(`Showcase sintético y CTA de LIVE → login (${viewport.width}px)`, async ({ page }) => {
+    test(`widget de LIVE y CTA público (${viewport.width}px)`, async ({ page }) => {
       const errors = watchConsole(page);
       await page.setViewportSize(viewport);
       await page.goto("/");
@@ -96,24 +96,23 @@ test.describe("visitante: la portada presenta LIVE y la puerta la cierra el serv
       await expect(hero).toBeVisible();
       const live = page.locator('[data-section="live"]');
       await live.scrollIntoViewIfNeeded();
-      await expect(live.getByTestId("showcase-demo-pill")).toHaveText("DEMO · SYNTHETIC DATA");
-      await expect(live.getByTestId("live-indicator")).toHaveAttribute("data-tone", "demo");
-      await expect(live.getByTestId("draft-strip")).toBeVisible();
-      await expect(live.locator("button")).toHaveCount(0);
+      await expect(live.getByTestId("live-launch-widget")).toBeVisible();
+      await expect(live.getByTestId("showcase-demo-pill")).toHaveCount(0);
+      await expect(live.getByTestId("live-scoreboard-link")).toHaveAttribute("href", "/esports-live");
       await expectNoHorizontalScroll(page);
       await capture(page, `${viewport.width}-landing`);
-      await live.getByTestId("showcase-cta").click();
-      await page.waitForURL("**/login");
-      expect(new URL(page.url()).pathname).toBe("/login");
+      await live.getByTestId("live-scoreboard-link").click();
+      await page.waitForURL("**/esports-live");
+      await expect(page.getByTestId("esports-live-page")).toBeVisible();
       expect(errors).toEqual([]);
     });
   }
 
-  test("las rutas de LIVE no se abren sin sesión, ni por URL directa", async ({ page }) => {
+  test("las rutas de LIVE se abren sin sesión, incluso por URL directa", async ({ page }) => {
     for (const path of ["/esports-live", "/esports-live/series/s-live-1"]) {
       await page.goto(path);
-      expect(new URL(page.url()).pathname).toBe("/login");
-      await expect(page.getByTestId("esports-live-page")).toHaveCount(0);
+      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(page.getByTestId("esports-live-page")).toBeVisible();
     }
   });
 });
