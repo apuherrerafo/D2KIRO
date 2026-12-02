@@ -1,9 +1,8 @@
 // D2KIRO LIVE · modelo de VISTA de la feature (lo que la UI necesita para dibujar una serie).
 //
 // No es el contrato de dominio: los contratos de esports viven en apps/engine/src/esports/contracts (TSK-272/275) y
-// `apps/web` nunca importa de `apps/engine` (invariantes.md, frontera engine ↔ web). Cuando exista una fuente real
-// certificada, un adaptador del lado web traducirá su respuesta a este modelo; hoy la única fuente es el fixture
-// sintético (fixtures.ts), siempre rotulado como tal.
+// `apps/web` nunca importa de `apps/engine` (invariantes.md, frontera engine ↔ web). El adaptador web consume la
+// proyección pública del collector; los fixtures siguen siendo solo una herramienta de prueba, siempre rotulada.
 
 export type Provider = "steam" | "opendota" | "pandascore" | "manual";
 export type SeriesStatus = "LIVE" | "SCHEDULED" | "FINISHED" | "POSTPONED";
@@ -13,7 +12,7 @@ export type BestOf = 1 | 3 | 5;
  *  PROVIDER_REPORTED: un solo proveedor. REVIEW: hay un candidato en conflicto; NO está confirmada. */
 export type Verification = "CROSS_CONFIRMED" | "MANUAL_VERIFIED" | "PROVIDER_REPORTED" | "REVIEW";
 
-export type SeriesFlag = "OVERDUE" | "STALE_LIVE" | "TEAMS_MISSING" | "REVIEW_PENDING" | "LIVE_UNCONFIRMED";
+export type SeriesFlag = "OVERDUE" | "STALE_LIVE" | "TEAMS_MISSING" | "REVIEW_PENDING" | "LIVE_UNCONFIRMED" | "MAP_INDEX_UNKNOWN";
 
 export type SideIndex = 0 | 1;
 
@@ -43,7 +42,8 @@ export interface ReviewNote {
 export type DraftAction = "ban" | "pick";
 
 export interface DraftStep {
-  order: number;
+  /** Steam reports picks by side, not a global draft order. null preserves that uncertainty. */
+  order: number | null;
   side: SideIndex;
   action: DraftAction;
   hero: string;
@@ -68,6 +68,8 @@ export type MapStatus = "FINISHED" | "LIVE" | "PENDING" | "UNCONFIRMED";
 
 export interface MapDetail {
   number: number;
+  /** False when the source reports the live game but not its ordinal within the series. */
+  numberKnown?: boolean;
   status: MapStatus;
   winner: SideIndex | null;
   durationSec: number | null;
@@ -101,7 +103,7 @@ export interface Series {
   sidesKnown?: boolean;
 }
 
-/** synthetic = fixture de demostración; real = una fuente certificada (todavía no existe en este repo). */
+/** synthetic = fixture de prueba; real = proyección autenticada del collector Steam. */
 export type DataOrigin = "synthetic" | "real";
 
 export interface LiveSnapshot {
@@ -114,7 +116,7 @@ export interface LiveSnapshot {
 /** Modos de la demostración sintética, para revisar cada estado en pantalla sin red. */
 export type SyntheticMode = "ok" | "empty" | "error" | "stale";
 
-/** Qué fuente atiende la página. `real-unavailable`: el flag pidió datos reales pero no hay fuente certificada. */
+/** Qué fuente atiende la página. `real-unavailable` conserva una ruta explícita de indisponibilidad para hosts. */
 export type LiveSourceKind = "synthetic" | "real" | "real-unavailable";
 
 export type LiveView = "live" | "upcoming" | "results" | "tournaments";

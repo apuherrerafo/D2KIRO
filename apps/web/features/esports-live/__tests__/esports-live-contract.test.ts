@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 // Contrato de la feature: Design System canónico (sin segundo DS), cero red, sin frontera rota con el motor y sin
 // atajos de seguridad. Se lee el código fuente, no un render: lo que importa es que nadie pueda saltárselo.
@@ -62,9 +62,15 @@ describe("seguridad y fronteras", () => {
     expect(/api\/auth|steam-openid|iron-session|getSession|\/api\/waitlist|WaitlistSignup/.test(CODE)).toBe(false);
   });
 
-  test("el flag de datos reales se lee solo en el servidor (las rutas), nunca en un componente de cliente", () => {
-    const readers = SOURCES.filter((file) => /readRealDataFlag\(\)/.test(readFileSync(file, "utf8")));
-    expect(readers.length).toBe(2);
-    for (const file of readers) expect(readFileSync(file, "utf8").startsWith('"use client"')).toBe(false);
+  test("las rutas públicas de LIVE siempre piden la proyección real; nunca activan la demostración por query o flag", () => {
+    const routes = SOURCES.filter((file) => file.includes(`${sep}app${sep}esports-live${sep}`) && file.endsWith(`${sep}page.tsx`));
+    expect(routes).toHaveLength(2);
+    for (const file of routes) {
+      const route = readFileSync(file, "utf8");
+      expect(route).toContain('source="real"');
+      expect(route).toContain('mode="ok"');
+      expect(route).not.toContain("parseSyntheticMode");
+      expect(route).not.toContain("readRealDataFlag");
+    }
   });
 });

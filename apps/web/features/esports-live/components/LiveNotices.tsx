@@ -1,9 +1,9 @@
 "use client";
 
 import { AppNotice } from "@/components/app-shell/AppNotice";
-import { ORIGIN_COPY, STATE_COPY } from "../constants";
+import { ORIGIN_COPY, SOURCE_SCOPE_COPY, STATE_COPY } from "../constants";
 import { EL } from "../styles";
-import type { DataOrigin } from "../types";
+import type { DataOrigin, LiveView } from "../types";
 
 // Los estados de LIVE usan el aviso del producto (`AppNotice`): icono + palabras + regla. Ningún estado es silencioso.
 
@@ -21,6 +21,15 @@ export function SourceUnavailableNotice() {
   return (
     <AppNotice testId="live-source-unavailable" title={ORIGIN_COPY.unavailableTitle} tone="warning">
       <p>{ORIGIN_COPY.unavailableBody}</p>
+    </AppNotice>
+  );
+}
+
+/** Limits are product state, not empty UI: the active verified source has a deliberately narrow scope. */
+export function SourceScopeNotice({ view }: { view: LiveView }) {
+  return (
+    <AppNotice testId="live-source-scope" title="Cobertura verificada de la fuente" tone="info">
+      <p>{SOURCE_SCOPE_COPY[view]}</p>
     </AppNotice>
   );
 }

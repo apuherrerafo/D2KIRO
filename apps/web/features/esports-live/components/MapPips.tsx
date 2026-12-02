@@ -28,6 +28,11 @@ function pipFor(map: MapDetail | undefined, number: number, series: Series, labe
 
 /** Un pip por mapa: número + letra del ganador (A/B), ● si está en vivo. El color nunca es el único canal. */
 export function pipsFor(series: Series, labels: LiveLabels): Pip[] {
+  const unknownCurrent = series.maps.find((map) => map.numberKnown === false);
+  if (unknownCurrent) {
+    const state: PipState = unknownCurrent.status === "LIVE" ? "live" : "unconfirmed";
+    return [{ number: 0, state, glyph: state === "live" ? "●" : "?", label: "Mapa en curso: número no informado por la fuente" }];
+  }
   const total = series.bestOf ?? series.maps.length;
   return Array.from({ length: total }, (_unused, index) => pipFor(series.maps[index], index + 1, series, labels));
 }
@@ -49,7 +54,7 @@ export function MapPips({ series }: { series: Series }) {
     <ol aria-label={labels.mapsLabel} className={EL.pips} data-testid="map-pips">
       {pips.map((pip) => (
         <li aria-label={pip.label} className={EL.pip} data-state={pip.state} key={pip.number} title={pip.label}>
-          <span aria-hidden="true">{pip.number}</span>
+          <span aria-hidden="true">{pip.number === 0 ? "?" : pip.number}</span>
           <PipGlyph glyph={pip.glyph} />
         </li>
       ))}
