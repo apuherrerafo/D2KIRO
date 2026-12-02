@@ -25,27 +25,24 @@ function bashPath(path: string): string {
   return path.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, drive: string) => `/${drive.toLowerCase()}`);
 }
 
-// Estas pruebas ejercitan el camino AFTER EDIT/PostToolUse del gate -- diff SIN commitear contra
-// HEAD (ver verify-simplicity.sh, "Base de comparación adaptativa") -- nunca el camino de PR-diff
-// de CI. Cuando este archivo corre DENTRO de un job real de GitHub Actions (matriz `test (root)`
-// de ci.yml), GITHUB_ACTIONS/GITHUB_BASE_REF llegan heredadas de verdad en process.env y, sin
-// este guard, desvían el script hacia su rama de CI -- que con el checkout superficial por
-// defecto de ese job (fetch-depth:1, a diferencia del job dedicado `verify-simplicity` que sí pide
-// fetch-depth:100) no encuentra merge-base con la rama base y cae al árbol vacío, comparando el
-// repo completo contra la nada y reportando violaciones que no existen en ningún diff real.
-function stripCiAmbientEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const sanitized = { ...env };
-  delete sanitized.GITHUB_ACTIONS;
-  delete sanitized.GITHUB_BASE_REF;
-  return sanitized;
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\\"'\\\"'")}'`;
+}
+
+function bashWithEnv(args: string[], env: Record<string, string> = {}): string[] {
+  const exports = Object.entries(env)
+    .map(([key, value]) => `export ${key}=${shellQuote(value)};`)
+    .join("");
+  // Bun con `env` explícito omite parte de la inicialización de MSYS y Git Bash deja de tener
+  // /tmp. Exportamos los overrides dentro de una shell que hereda el entorno real en su lugar.
+  return bashCommand(["-c", `unset GITHUB_ACTIONS GITHUB_BASE_REF BASH_ENV D2K_TRAP_MARKER; ${exports} exec bash \"$@\"`, "bash", ...args]);
 }
 
 async function runGate(env: Record<string, string> = {}): Promise<{ code: number; stdout: string }> {
-  const proc = Bun.spawn(bashCommand(["scripts/verify-simplicity.sh"]), {
+  const proc = Bun.spawn(bashWithEnv(["scripts/verify-simplicity.sh"], env), {
     cwd: REPO,
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...stripCiAmbientEnv(process.env), ...env },
   });
   const [stdout, , code] = await Promise.all([
     new Response(proc.stdout).text(),
@@ -154,11 +151,10 @@ async function runGateUnderTrap(
   const { bashEnv, markerPath, readMarker } = installExecutionTrap();
 
   const before = statSync(HUB_HTML).mtimeMs;
-  const proc = Bun.spawn(bashCommand(["scripts/verify-simplicity.sh"]), {
+  const proc = Bun.spawn(bashWithEnv(["scripts/verify-simplicity.sh"], { ...gateEnv, BASH_ENV: bashEnv, D2K_TRAP_MARKER: bashPath(markerPath) }), {
     cwd: REPO,
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...stripCiAmbientEnv(process.env), ...gateEnv, BASH_ENV: bashEnv, D2K_TRAP_MARKER: bashPath(markerPath) },
   });
   const [, , code] = await Promise.all([
     new Response(proc.stdout).text(),
@@ -194,10 +190,9 @@ test("trampa de ejecución: canario -- confirma que el mecanismo SÍ detecta bun
   const { bashEnv, markerPath, readMarker } = installExecutionTrap();
 
   const proc = Bun.spawn(
-    bashCommand(["-c", "bun test some/suite && bunx tsc --noEmit && tsc --noEmit -p tsconfig.json"]),
+    bashWithEnv(["-c", "bun test some/suite && bunx tsc --noEmit && tsc --noEmit -p tsconfig.json"], { BASH_ENV: bashEnv, D2K_TRAP_MARKER: bashPath(markerPath) }),
     {
       cwd: REPO,
-      env: { ...process.env, BASH_ENV: bashEnv, D2K_TRAP_MARKER: bashPath(markerPath) },
       stdout: "pipe",
       stderr: "pipe",
     },

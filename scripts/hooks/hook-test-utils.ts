@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -134,13 +134,25 @@ export function hookEnv(opts: HookOptions): Record<string, string> {
   return { ...env, ...opts.env };
 }
 
+function bashExecutable(): string {
+  const gitBash = "C:\\Program Files\\Git\\bin\\bash.exe";
+  return process.platform === "win32" && existsSync(gitBash) ? gitBash : "bash";
+}
+
+function bashPath(path: string): string {
+  if (process.platform !== "win32") return path;
+  return path.replace(/^([A-Za-z]):/, (_match, drive: string) => `/${drive.toLowerCase()}`).replaceAll("\\", "/");
+}
+
 export async function runHook(script: string, payload: unknown, opts: HookOptions): Promise<HookRun> {
-  const proc = Bun.spawn(["bash", join(HOOKS_DIR, script)], {
+  const env = hookEnv(opts);
+  if (env.BASH_ENV) env.BASH_ENV = bashPath(env.BASH_ENV);
+  const proc = Bun.spawn([bashExecutable(), join(HOOKS_DIR, script)], {
     cwd: opts.cwd,
     stdin: Buffer.from(typeof payload === "string" ? payload : JSON.stringify(payload)),
     stdout: "pipe",
     stderr: "pipe",
-    env: hookEnv(opts),
+    env,
   });
   const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
   return { code, stderr };
