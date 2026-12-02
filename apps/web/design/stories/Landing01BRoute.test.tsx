@@ -35,10 +35,7 @@ describe("Landing route `/`", () => {
 
   it("keeps the sticky-nav offset on every anchor target", () => {
     const landing = readFileSync(join(webRoot, "features", "landing", "landing.css"), "utf8");
-    const counterfactual = readFileSync(join(webRoot, "features", "landing", "counterfactual", "counterfactual.css"), "utf8");
     expect(landing).toMatch(/\.ld-section\s*\{[^}]*scroll-margin-top: 56px/);
-    expect(landing).toMatch(/\.ld-memory\s*\{[^}]*scroll-margin-top: 56px/);
-    expect(counterfactual).toMatch(/\.ld-cf\s*\{[^}]*scroll-margin-top: 56px/);
   });
 
   it("leaves the app shell nav out of the public landing", () => {

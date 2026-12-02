@@ -1,9 +1,10 @@
 import "@/test-support/happy-dom";
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "bun:test";
 import { LandingPage } from "@/features/landing";
-import { FORBIDDEN_CLAIMS } from "@/features/landing/copy";
+import { FORBIDDEN_CLAIMS, LIVE_SHOWCASE, LIVE_SHOWCASE_LABELS } from "@/features/landing/copy";
+import { EsportsLiveWidget } from "../EsportsLiveWidget";
 
 afterEach(cleanup);
 
@@ -35,5 +36,30 @@ describe("LIVE widget en la portada canónica", () => {
     for (const claim of FORBIDDEN_CLAIMS) expect(claim.test(page.textContent ?? "")).toBe(false);
     expect(page.querySelector("form")).toBeNull();
     expect(page.querySelector('.ld-nav a[href="#live"]')?.textContent).toBe("Live");
+  });
+
+  test("el contrato embebible conserva estados de fuente y permite reintentar", async () => {
+    const failed = render(
+      <EsportsLiveWidget
+        copy={LIVE_SHOWCASE}
+        exploreHref="/esports-live"
+        labels={LIVE_SHOWCASE_LABELS}
+        loader={async () => { throw new Error("offline"); }}
+        source="synthetic"
+      />,
+    );
+    await waitFor(() => expect(failed.container.querySelector('[data-live-state="error"]')).not.toBeNull());
+    expect(failed.getByRole("button", { name: "Retry LIVE" })).toBeTruthy();
+
+    cleanup();
+    const unavailable = render(
+      <EsportsLiveWidget
+        copy={LIVE_SHOWCASE}
+        exploreHref="/esports-live"
+        labels={LIVE_SHOWCASE_LABELS}
+        source="real-unavailable"
+      />,
+    );
+    await waitFor(() => expect(unavailable.container.querySelector('[data-live-state="empty"]')).not.toBeNull());
   });
 });

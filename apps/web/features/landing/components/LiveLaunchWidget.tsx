@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActionQuiet } from "@/design/canonical/primitives";
-import { ESPORTS_LIVE_PATH, LiveLabelsProvider, LiveShowcase, showcaseStateOf } from "@/features/esports-live";
-import { useLiveSnapshot, type SnapshotLoader } from "@/features/esports-live/hooks";
+import { ESPORTS_LIVE_PATH, EsportsLiveWidget } from "@/features/esports-live";
+import type { SnapshotLoader } from "@/features/esports-live/hooks";
 import type { LiveSourceKind, SyntheticMode } from "@/features/esports-live/types";
 import { LIVE_SECTION, LIVE_SHOWCASE, LIVE_SHOWCASE_LABELS } from "../copy";
 import { LandingSection } from "./LandingSection";
@@ -35,29 +35,9 @@ function useDeferredLiveMount(host: RefObject<HTMLDivElement | null>, eager: boo
   return mounted;
 }
 
-function LiveData({ loader, mode, source }: { loader?: SnapshotLoader; mode: SyntheticMode; source: LiveSourceKind }) {
-  const { retry, state } = useLiveSnapshot(source, mode, loader);
-  if (state.phase === "loading") return <p aria-live="polite" className="ld-live-status" data-live-state="loading" role="status">Loading LIVE scoreboard…</p>;
-  if (state.phase === "unavailable") return <p className="ld-live-status" data-live-state="empty">No LIVE coverage is available right now.</p>;
-  if (state.phase === "error") {
-    return (
-      <div className="ld-live-status" data-live-state="error" role="alert">
-        <p>LIVE could not refresh. The dedicated scoreboard may still have the latest update.</p>
-        <ActionQuiet onPress={retry}>Retry LIVE</ActionQuiet>
-      </div>
-    );
-  }
-  const showcase = showcaseStateOf({ phase: "ready", data: state.data });
-  return (
-    <LiveLabelsProvider labels={LIVE_SHOWCASE_LABELS}>
-      <LiveShowcase copy={LIVE_SHOWCASE} exploreHref={ESPORTS_LIVE_PATH} state={showcase} />
-    </LiveLabelsProvider>
-  );
-}
-
 function ExpandedLiveData({ loader, mode, shouldMount, source }: { loader?: SnapshotLoader; mode: SyntheticMode; shouldMount: boolean; source: LiveSourceKind }) {
   if (!shouldMount) return <p aria-live="polite" className="ld-live-status" data-live-state="loading" role="status">LIVE loads when this section enters view.</p>;
-  return <LiveData loader={loader} mode={mode} source={source} />;
+  return <EsportsLiveWidget copy={LIVE_SHOWCASE} exploreHref={ESPORTS_LIVE_PATH} labels={LIVE_SHOWCASE_LABELS} loader={loader} mode={mode} source={source} />;
 }
 
 function WidgetControls({ display, onExpand, onHide, onMinimize }: { display: WidgetDisplay; onExpand: () => void; onHide: () => void; onMinimize: () => void }) {
