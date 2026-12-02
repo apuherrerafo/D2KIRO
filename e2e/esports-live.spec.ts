@@ -109,11 +109,12 @@ test.describe("visitante: la portada y LIVE son públicos", () => {
   }
 
   test("las rutas de LIVE se abren sin sesión, incluso por URL directa", async ({ page }) => {
-    for (const path of ["/esports-live", "/esports-live/series/s-live-1"]) {
-      await page.goto(path);
-      expect(new URL(page.url()).pathname).toBe(path);
-      await expect(page.getByTestId("esports-live-page")).toBeVisible();
-    }
+    await page.goto("/esports-live");
+    expect(new URL(page.url()).pathname).toBe("/esports-live");
+    await expect(page.getByTestId("esports-live-page")).toBeVisible();
+    await page.goto("/esports-live/series/s-live-1");
+    expect(new URL(page.url()).pathname).toBe("/esports-live/series/s-live-1");
+    await expect(page.getByRole("heading", { name: "Detalle de la serie" })).toBeVisible();
   });
 });
 
