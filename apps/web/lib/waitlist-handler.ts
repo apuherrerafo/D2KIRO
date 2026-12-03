@@ -96,7 +96,10 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
     if (dependencies.mailer === null) return false;
     try {
       // Sin cupo hoy la persona igual quedó en la lista; la bienvenida se puede pedir otro día.
-      if (!reserveEmailSend(path, dependencies.now(), dependencies.maxEmailsPerDay)) return false;
+      if (!reserveEmailSend(path, dependencies.now(), dependencies.maxEmailsPerDay)) {
+        console.error("[waitlist] daily email limit reached, welcome email pending");
+        return false;
+      }
       await dependencies.mailer.send(emailFor({ kind: "welcome", id }, to, dependencies.publicOrigin as string));
       markWelcomeSent(path, id, dependencies.now());
       return true;
@@ -166,8 +169,6 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       let plan: SignupPlan;
       try {
         plan = planSignup(file, email, now);
-        // Sin ningún await desde la consulta de arriba: el cupo sigue libre.
-        if (plan.kind !== "skip" && plan.kind !== "full") reserveEmailSend(file, now, dependencies.maxEmailsPerDay);
       } catch {
         console.error("[waitlist] signup not stored");
         return json({ error: "unavailable" }, 503);
@@ -175,6 +176,16 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       if (plan.kind === "full") {
         console.error("[waitlist] list is full");
         return json({ error: "full" }, 503);
+      }
+      // Gasta cupo también el repetido que no envía nada (`skip`): si no, mirando cuándo se llena el día se sabría qué correo ya
+      // está en la lista. Sin ningún await desde la consulta de arriba: el cupo sigue libre.
+      try {
+        reserveEmailSend(file, now, dependencies.maxEmailsPerDay);
+      } catch {
+        console.error("[waitlist] email quota not saved");
+        // El envío no va a salir: se libera para que el reintento no responda «revisa tu correo» sin haber enviado nada.
+        if (plan.kind !== "skip") releaseSend(file, plan.id, now);
+        return json({ error: "unavailable" }, 503);
       }
       if (plan.kind !== "skip") {
         const pending = plan;

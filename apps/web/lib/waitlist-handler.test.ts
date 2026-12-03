@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRateLimiter } from "./rate-limit";
@@ -329,6 +329,22 @@ describe("tope diario de correos", () => {
     }
     expect(outbox).toHaveLength(1);
     expect(stored()).toHaveLength(1);
+  });
+
+  test("un repetido que no envía nada gasta el mismo cupo que uno nuevo", async () => {
+    await signup();
+    fill(MAX_EMAILS_PER_DAY - 2);
+    expect((await signup()).status).toBe(202); // en enfriamiento: no sale correo
+    expect(outbox).toHaveLength(1);
+    expect((await signup("other@example.com")).status).toBe(503);
+  });
+
+  test("si la cuenta no se puede guardar, el reintento sí envía", async () => {
+    mkdirSync(join(dir, `waitlist-sends.json.${process.pid}.tmp`)); // bloquea la escritura
+    expect((await signup()).status).toBe(503);
+    rmSync(join(dir, `waitlist-sends.json.${process.pid}.tmp`), { recursive: true });
+    expect((await signup()).status).toBe(202);
+    expect(outbox).toHaveLength(1);
   });
 
   test("pasadas 24 horas vuelve a aceptar", async () => {
