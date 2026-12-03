@@ -1,0 +1,19 @@
+Revisión INTERNA de correctitud y contratos (prompt v1). No soy independiente del autor: comparto modelo (Claude) con quien escribió el código.
+
+Head revisado: e6ec1e69b79959dd865634dd7ed5e435646c16f9
+Base: 55d3379ea9c941b2000c4b8149170ce5a0a85836
+Alcance: solo el diff, en solo lectura; no se ejecutó código ni pruebas.
+
+Archivos mirados: apps/web/lib (waitlist-quota.ts, waitlist-handler.ts y pruebas), apps/web/features/waitlist (constants, types, pruebas), docs/agents/tasks/TSK-280.md; de contexto waitlist-store.ts, waitlist-abuse.ts, waitlist-mailer.ts.
+
+Hallazgos:
+1. MEDIA — apps/web/lib/waitlist-handler.ts: un repetido en enfriamiento gasta cupo sin enviar; repetir un correo desde unas 15 IPs cierra el registro 24 h. Deliberado para no revelar quién está inscrito.
+2. BAJA — apps/web/lib/waitlist-handler.ts: confirmación y bienvenida comparten los 90: unas 45 altas completas al día.
+3. BAJA — apps/web/lib/waitlist-quota.ts: un envío fallido no devuelve cupo; con el proveedor caído los reintentos pueden agotar el día.
+4. BAJA — apps/web/lib/waitlist-handler.ts: con el día lleno, daily_limit sale antes de los frenos y no hay límite de volumen de log.
+5. BAJA — apps/web/lib/waitlist-quota.ts: el contador arranca vacío al desplegar y no cuenta lo enviado en las 24 h previas.
+6. BAJA — apps/web/lib/waitlist-handler.test.ts: falta probar que daily_limit no gasta los cupos por cliente, red y global.
+
+Comprobado sin hallazgo: sin await entre consulta y reserva; registrado y no registrado gastan y reciben lo mismo; contador ilegible no envía; daily_limit alineado entre handler, tipo, textos y api.ts.
+
+Veredicto: APROBADO CON OBSERVACIONES

@@ -1,0 +1,63 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "55d3379ea9c941b2000c4b8149170ce5a0a85836",
+  "reviewedHead": "e6ec1e69b79959dd865634dd7ed5e435646c16f9",
+  "diffSha256": "70c8bc7f38a23622c71fdc8bfb4d49b0dfc99dd397ee058ad390b88b19fea4d5",
+  "rawOutput": {
+    "file": "docs/reviews/e6ec1e69-claude-internal-correctness.raw.txt",
+    "sha256": "0f9f2a0077d0468ff97d296891de87112633731fc0ff88101c004349356569f8"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "apps/web/lib/waitlist-handler.ts",
+      "summary": "un repetido en enfriamiento gasta cupo sin enviar; repetir un correo desde unas 15 IPs cierra el registro 24 h. Deliberado para no revelar quién está inscrito.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-handler.ts",
+      "summary": "confirmación y bienvenida comparten los 90: unas 45 altas completas al día.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-quota.ts",
+      "summary": "un envío fallido no devuelve cupo; con el proveedor caído los reintentos pueden agotar el día.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-handler.ts",
+      "summary": "con el día lleno, daily_limit sale antes de los frenos y no hay límite de volumen de log.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-quota.ts",
+      "summary": "el contador arranca vacío al desplegar y no cuenta lo enviado en las 24 h previas.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-handler.test.ts",
+      "summary": "falta probar que daily_limit no gasta los cupos por cliente, red y global.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
