@@ -2,6 +2,7 @@ import { createRateLimiter, type RateLimiter } from "./rate-limit";
 import { clientKeys, createSignupLimits, taggedMailboxKey, type SignupLimits } from "./waitlist-abuse";
 import { alreadyListedEmail, verificationEmail, welcomeEmail } from "./waitlist-emails";
 import type { OutgoingEmail, WaitlistMailer } from "./waitlist-mailer";
+import { hasEmailQuota, reserveEmailSend } from "./waitlist-quota";
 import { confirmToken, keepOnlyToken, markWelcomeSent, planSignup, releaseSend, waitlistFilePath, type ConfirmResult, type SignupPlan } from "./waitlist-store";
 
 // Puertas públicas de la waitlist. Ninguna abre sesión, pone cookies ni toca la beta. La respuesta del registro es la misma exista o no
@@ -18,6 +19,8 @@ export interface WaitlistDependencies {
   /** Para pruebas: límites propios en lugar de los del proceso. */
   limits?: SignupLimits;
   confirmLimiter?: RateLimiter;
+  /** Para pruebas de los otros frenos: tope diario de correos distinto del real. */
+  maxEmailsPerDay?: number;
 }
 
 const sharedSignupLimits = createSignupLimits();
@@ -92,6 +95,11 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
   async function sendWelcome(path: string, id: string, to: string): Promise<boolean> {
     if (dependencies.mailer === null) return false;
     try {
+      // Sin cupo hoy la persona igual quedó en la lista; la bienvenida se puede pedir otro día.
+      if (!reserveEmailSend(path, dependencies.now(), dependencies.maxEmailsPerDay)) {
+        console.error("[waitlist] daily email limit reached, welcome email pending");
+        return false;
+      }
       await dependencies.mailer.send(emailFor({ kind: "welcome", id }, to, dependencies.publicOrigin as string));
       markWelcomeSent(path, id, dependencies.now());
       return true;
@@ -145,6 +153,16 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       const { mailer } = dependencies;
       if (mailer === null || file === null) return json({ error: "not_open" }, 503);
       const now = dependencies.now();
+      // Antes de los demás límites y sin mirar el correo: con el día lleno no se guarda nada ni se gasta el cupo de quien pide.
+      try {
+        if (!hasEmailQuota(file, now, dependencies.maxEmailsPerDay)) {
+          console.error("[waitlist] daily email limit reached");
+          return json({ error: "daily_limit" }, 503);
+        }
+      } catch {
+        console.error("[waitlist] email quota not readable");
+        return json({ error: "unavailable" }, 503);
+      }
       const refusal = limitRefusal(request.headers, email, now);
       if (refusal !== null) return refusal;
 
@@ -158,6 +176,20 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       if (plan.kind === "full") {
         console.error("[waitlist] list is full");
         return json({ error: "full" }, 503);
+      }
+      // Gasta cupo también el repetido que no envía nada (`skip`): si no, mirando cuándo se llena el día se sabría qué correo ya
+      // está en la lista. Sin ningún await desde la consulta de arriba: el cupo sigue libre.
+      try {
+        reserveEmailSend(file, now, dependencies.maxEmailsPerDay);
+      } catch {
+        console.error("[waitlist] email quota not saved");
+        // El envío no va a salir: se libera para que el reintento no responda «revisa tu correo» sin haber enviado nada.
+        try {
+          if (plan.kind !== "skip") releaseSend(file, plan.id, now);
+        } catch {
+          // la reserva caduca sola con el enfriamiento; la respuesta es la misma para cualquier correo
+        }
+        return json({ error: "unavailable" }, 503);
       }
       if (plan.kind !== "skip") {
         const pending = plan;

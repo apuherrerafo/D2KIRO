@@ -1,0 +1,35 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "55d3379ea9c941b2000c4b8149170ce5a0a85836",
+  "reviewedHead": "e6ec1e69b79959dd865634dd7ed5e435646c16f9",
+  "diffSha256": "70c8bc7f38a23622c71fdc8bfb4d49b0dfc99dd397ee058ad390b88b19fea4d5",
+  "rawOutput": {
+    "file": "docs/reviews/e6ec1e69-claude-internal-security.raw.txt",
+    "sha256": "87b181fba2ded1aae5d472347a9c3bb851629596549f4bccc9380d2e4c7a0823"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-handler.ts",
+      "summary": "con el día lleno, daily_limit responde antes de limitRefusal: cada petición lee el archivo y escribe un log sin freno por cliente.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-quota.ts",
+      "summary": "un waitlist-sends.json corrupto falla cerrado pero no se recupera solo.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

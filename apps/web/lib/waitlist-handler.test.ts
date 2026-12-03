@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRateLimiter } from "./rate-limit";
 import type { SignupLimits } from "./waitlist-abuse";
 import { createWaitlistHandlers, normalizeEmail, type WaitlistDependencies } from "./waitlist-handler";
 import type { OutgoingEmail } from "./waitlist-mailer";
+import { MAX_EMAILS_PER_DAY, reserveEmailSend } from "./waitlist-quota";
 import { MAX_SENDS_PER_DAY, SEND_COOLDOWN_MS, TOKEN_TTL_MS, UNVERIFIED_RETENTION_MS, verifiedWaitlistMembers, waitlistFilePath } from "./waitlist-store";
 
 // Ningún correo real: el remitente es una lista en memoria. Ningún dato real: archivo en una carpeta temporal.
@@ -309,5 +310,63 @@ describe("verificación", () => {
     expect((await signup()).status).toBe(202);
     expect(outbox.at(-1)?.subject).toBe("You are on the ggcopilot waitlist");
     expect(stored()[0].welcomeSentAt).toBe(clock);
+  });
+});
+
+describe("tope diario de correos", () => {
+  const fill = (count: number) => {
+    for (let sent = 0; sent < count; sent += 1) reserveEmailSend(file, clock);
+  };
+
+  test("con el día lleno no envía ni guarda, y responde lo mismo a cualquier correo", async () => {
+    fill(MAX_EMAILS_PER_DAY - 1);
+    expect((await signup()).status).toBe(202);
+    expect(outbox).toHaveLength(1);
+    for (const email of [EMAIL, "other@example.com"]) {
+      const response = await signup(email);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: "daily_limit" });
+    }
+    expect(outbox).toHaveLength(1);
+    expect(stored()).toHaveLength(1);
+  });
+
+  test("un repetido que no envía nada gasta el mismo cupo que uno nuevo", async () => {
+    await signup();
+    fill(MAX_EMAILS_PER_DAY - 2);
+    expect((await signup()).status).toBe(202); // en enfriamiento: no sale correo
+    expect(outbox).toHaveLength(1);
+    expect((await signup("other@example.com")).status).toBe(503);
+  });
+
+  test("si la cuenta no se puede guardar, el reintento sí envía", async () => {
+    mkdirSync(join(dir, `waitlist-sends.json.${process.pid}.tmp`)); // bloquea la escritura
+    expect((await signup()).status).toBe(503);
+    rmSync(join(dir, `waitlist-sends.json.${process.pid}.tmp`), { recursive: true });
+    expect((await signup()).status).toBe(202);
+    expect(outbox).toHaveLength(1);
+  });
+
+  test("pasadas 24 horas vuelve a aceptar", async () => {
+    fill(MAX_EMAILS_PER_DAY);
+    clock += DAY;
+    expect((await signup()).status).toBe(202);
+    expect(outbox).toHaveLength(1);
+  });
+
+  test("confirmar con el día lleno deja a la persona en la lista, sin bienvenida", async () => {
+    await signup();
+    const token = tokenIn(outbox[0]);
+    fill(MAX_EMAILS_PER_DAY - 1);
+    const response = await confirm(token);
+    expect(await response.json()).toEqual({ status: "waitlisted", welcomeEmail: "pending" });
+    expect(outbox).toHaveLength(1);
+    expect(verifiedWaitlistMembers(file)).toHaveLength(1);
+  });
+
+  test("si la cuenta guardada es ilegible no envía nada", async () => {
+    writeFileSync(join(dir, "waitlist-sends.json"), "{roto");
+    expect((await signup()).status).toBe(503);
+    expect(outbox).toHaveLength(0);
   });
 });

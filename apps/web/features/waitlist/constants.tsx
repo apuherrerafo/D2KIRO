@@ -21,6 +21,7 @@ export const SIGNUP_ERRORS: Record<SignupFailure, string> = {
   rate_limited: "Too many signup attempts. Nothing was sent. Please try again later.",
   busy: "Signups are paused for a while because of high volume. Nothing was saved or sent. Please try again later.",
   full: "The waitlist cannot take signups right now. Nothing was saved or sent. Please come back later.",
+  daily_limit: "We're full for today. We've reached today's sign-up limit. Please come back tomorrow and try again.",
   not_open: "The waitlist is not open yet. Please come back later.",
   unavailable: "We could not save your signup. Try again in a few minutes.",
   network: "We cannot reach ggcopilot. Check your connection and try again.",
