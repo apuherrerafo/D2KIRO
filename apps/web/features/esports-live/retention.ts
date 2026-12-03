@@ -1,4 +1,4 @@
-// D2KIRO LIVE · retención local y limitada del detalle de una serie.
+// ggcopilot LIVE · retención local y limitada del detalle de una serie.
 //
 // Problema: el detalle busca la serie en la última lectura de la fuente. Si la persona recarga y la fuente ya no lista
 // esa serie (terminó o dejó de aparecer), el detalle diría «no encontrada». Aquí se guarda, en sessionStorage de ESTA

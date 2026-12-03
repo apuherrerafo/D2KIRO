@@ -17,9 +17,9 @@ export function LandingNav() {
     window.location.assign(ENTRY_PATH);
   }
   return (
-    <nav aria-label="D2KIRO" className="ld-nav">
+    <nav aria-label="ggcopilot" className="ld-nav">
       <div className="ld-wrap ld-nav-row">
-        <span className="ld-wordmark">D2KIRO</span>
+        <span className="ld-wordmark">ggcopilot</span>
         <NavLinks />
         <ActionQuiet onPress={handleJoin}>{CTA_LABEL}</ActionQuiet>
       </div>

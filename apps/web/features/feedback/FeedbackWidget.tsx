@@ -36,7 +36,7 @@ const SEND_ERROR_TEXT: Record<SendError, string> = {
   image_upload_failed: "No se pudieron subir las capturas. Tu reporte NO se envió: inténtalo de nuevo o envíalo sin imágenes.",
   image_format: "Solo se aceptan capturas PNG, JPG o WebP.",
   too_large: "Una captura pesa demasiado, incluso reducida. Prueba con otra más pequeña.",
-  network: "No hay conexión con D2KIRO. Revisa tu internet e inténtalo de nuevo.",
+  network: "No hay conexión con ggcopilot. Revisa tu internet e inténtalo de nuevo.",
   failed: "No pudimos guardar tu reporte. Inténtalo de nuevo en unos minutos.",
   session: "Tu sesión venció. Vuelve a entrar con Steam y reenvíalo.",
 };
@@ -99,7 +99,7 @@ function ImageStrip({ images }: { images: MyFeedback["images"] }) {
   return (
     <div className="ap-fb-shots">
       {images.map((image) => (
-        // eslint-disable-next-line @next/next/no-img-element -- captura privada servida por la ruta autorizada de D2KIRO, no un asset optimizable
+        // eslint-disable-next-line @next/next/no-img-element -- captura privada servida por la ruta autorizada de ggcopilot, no un asset optimizable
         <img key={image.url} src={image.url} alt="Captura adjunta" className="ap-fb-shot" loading="lazy" />
       ))}
     </div>

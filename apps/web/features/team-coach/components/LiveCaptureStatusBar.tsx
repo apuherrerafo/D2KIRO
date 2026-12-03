@@ -90,7 +90,7 @@ export function visualPill(status: LiveCaptureStatus | null): Pill {
 /** D2KIRO Companion: the local background app that keeps Dota connected (heartbeat every 15 s). */
 export function companionPill(status: LiveCaptureStatus | null, linkExpired = false): Pill {
   // An expired link is its own state: never dressed up as "the PC is off".
-  if (linkExpired) return { className: STATUS_PILL_WARN, text: "● Conexión de D2KIRO vencida" };
+  if (linkExpired) return { className: STATUS_PILL_WARN, text: "● Conexión de ggcopilot vencida" };
   const companion = activeCompanion(status);
   if (companion !== null) return { className: STATUS_PILL_OK, text: "● Companion conectado" };
   if (status?.companion) return { className: STATUS_PILL_WARN, text: "● Companion sin señal · ¿está prendida la PC?" };
@@ -169,7 +169,7 @@ function PartialCaptureNotice({ status }: { status: LiveCaptureStatus }) {
   const seen = status.gsi?.draft;
   return (
     <LiveNotice tone="warn" testId="live-capture-partial" title="Draft automático incompleto">
-      <span className="ll-notice-body">D2KIRO todavía no está recibiendo todo el draft de esta partida. No hay recomendación hasta tener el draft completo.</span>
+      <span className="ll-notice-body">ggcopilot todavía no está recibiendo todo el draft de esta partida. No hay recomendación hasta tener el draft completo.</span>
       <span className="ll-notice-aside" data-testid="live-capture-capabilities">
         Dota informa — bando: {yesNo(seen?.side === true)} · tu héroe: {yesNo(seen?.ownHero === true)} · bans: {yesNo(seen?.bans === true)} · picks aliados: {yesNo(seen?.allyPicks === true)} · picks rivales: {yesNo(seen?.enemyPicks === true)}
       </span>
@@ -185,7 +185,7 @@ function DegradedNotice({ status }: { status: LiveCaptureStatus | null }) {
   if (status?.captureDetail === CAPTURE_NOT_ENABLED) {
     return (
       <LiveNotice tone="bad" testId="live-capture-not-enabled" title={`Captura degradada · ${CAPTURE_NOT_ENABLED}`}>
-        <span className="ll-notice-body">Dota no está enviando datos a D2KIRO. Mira «Opciones avanzadas de conexión» en Conexión con Dota.</span>
+        <span className="ll-notice-body">Dota no está enviando datos a ggcopilot. Mira «Opciones avanzadas de conexión» en Conexión con Dota.</span>
       </LiveNotice>
     );
   }
@@ -201,7 +201,7 @@ function UnresolvedNotice({ status }: { status: LiveCaptureStatus | null }) {
   if (!status || status.draftPhase !== "hero_selection" || status.recommendation?.reason !== "FACTS_UNRESOLVED") return null;
   return (
     <LiveNotice tone="warn" testId="live-draft-unresolved" title="Draft automático incompleto">
-      <span className="ll-notice-body">D2KIRO todavía está leyendo algunos héroes del draft. No hay recomendación hasta que la lectura sea consistente.</span>
+      <span className="ll-notice-body">ggcopilot todavía está leyendo algunos héroes del draft. No hay recomendación hasta que la lectura sea consistente.</span>
     </LiveNotice>
   );
 }

@@ -184,7 +184,7 @@ describe("duplicados", () => {
     clock += SEND_COOLDOWN_MS;
     const again = await signup();
     expect([again.status, await again.json()]).toEqual([202, { status: "check_inbox" }]);
-    expect(outbox.at(-1)?.subject).toBe("You are already on the D2KIRO waitlist");
+    expect(outbox.at(-1)?.subject).toBe("You are already on the ggcopilot waitlist");
     expect(outbox.at(-1)?.text).not.toContain("token=");
     expect(stored()).toHaveLength(1);
     expect(stored()[0].status).toBe("waitlisted");
@@ -247,13 +247,13 @@ describe("verificación", () => {
     expect(verifiedWaitlistMembers(file)).toEqual([{ id: stored()[0].id as string, email: EMAIL, verifiedAt: clock }]);
   });
 
-  test("la bienvenida confirma la lista, anuncia D2KIRO LIVE como próximo y no promete acceso", async () => {
+  test("la bienvenida confirma la lista, anuncia ggcopilot LIVE como próximo y no promete acceso", async () => {
     await signup();
     await confirm(tokenIn(outbox[0]));
     const welcome = outbox[1];
     expect(welcome.to).toBe(EMAIL);
-    expect(welcome.text).toContain("you are on the D2KIRO waitlist");
-    expect(welcome.text).toContain("D2KIRO LIVE");
+    expect(welcome.text).toContain("you are on the ggcopilot waitlist");
+    expect(welcome.text).toContain("ggcopilot LIVE");
     expect(welcome.text).toContain("not available yet");
     expect(welcome.text).toContain("does not open the draft coach");
     expect(welcome.text).not.toMatch(/you (now )?have access|available now|log in now|start using/i);
@@ -307,7 +307,7 @@ describe("verificación", () => {
     expect(stored()[0].welcomeSentAt).toBeUndefined();
     mailFails = false;
     expect((await signup()).status).toBe(202);
-    expect(outbox.at(-1)?.subject).toBe("You are on the D2KIRO waitlist");
+    expect(outbox.at(-1)?.subject).toBe("You are on the ggcopilot waitlist");
     expect(stored()[0].welcomeSentAt).toBe(clock);
   });
 });

@@ -12,8 +12,8 @@ import { isCaptureDegraded, isRecommendationBlocked, LiveCaptureStatusBar } from
 import { LiveManualEntry } from "./LiveManualEntry";
 
 // /live-draft -- el draft REAL de Dota. Dota (Game State Integration -> Railway, TSK-219) es la fuente
-// de lo que el juego informa: el Player no tiene que tocar nada en D2KIRO. Cuando la captura se degrada o
-// es parcial, D2KIRO lo dice y NO recomienda sobre un draft incompleto: la entrada manual ya no es el
+// de lo que el juego informa: el Player no tiene que tocar nada en ggcopilot. Cuando la captura se degrada o
+// es parcial, ggcopilot lo dice y NO recomienda sobre un draft incompleto: la entrada manual ya no es el
 // fallback normal del Player (sólo queda detrás de `debugManualEntry`, para desarrollo).
 
 function EngineNotice({ status }: { status: LiveEngineStatus }) {
@@ -27,7 +27,7 @@ function EngineNotice({ status }: { status: LiveEngineStatus }) {
   }
   return (
     <LiveNotice tone="bad" testId="live-engine-unreachable">
-      <span className="ll-notice-body">No se pudo contactar a D2KIRO. Reintentando...</span>
+      <span className="ll-notice-body">No se pudo contactar a ggcopilot. Reintentando...</span>
     </LiveNotice>
   );
 }

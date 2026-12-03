@@ -1,0 +1,42 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "e83c6b43c1c8d5f2c5581b63a94af8a853633618",
+  "reviewedHead": "8bbbb847ac0511f2d5cf4897333057c26cbc836f",
+  "diffSha256": "92551ec516331bd3e361767c115f13dc7902da4c5801ddbb94ef0b0f4a5231b4",
+  "rawOutput": {
+    "file": "docs/reviews/8bbbb847-claude-internal-correctness.raw.txt",
+    "sha256": "2b3eacde9937cb7915c68cde9ca8eb7115e4dd9cdddf9e367e485b88626e74b9"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/web/server/companion/companion-installer.ts",
+      "summary": "la línea de cabecera del instalador personal sigue diciendo \"Contiene tu conexion personal con D2KIRO: no lo compartas\", que remite al sitio; su equivalente en gsi-windows-installer.ts sí pasó a \"con ggcopilot\". El archivo no está en el diff; solo se ve al abrir el .cmd.",
+      "disposition": "accepted",
+      "reason": "Observacion menor anotada como pendiente; el propietario eligio la opcion 1 (2026-12-03) sin revisar cada linea."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/gsi-windows-installer.ts",
+      "summary": "los diálogos \"No pudimos quitar la configuración de D2KIRO\", \"No había ninguna configuración de D2KIRO...\" y \"se quitó la configuración de D2KIRO\" quedan con el nombre viejo, cuando la web llama a lo mismo \"Descargar configuración ggcopilot\" y \"quitar ggcopilot de Dota\". El diálogo de desinstalación correcta mezcla ambos nombres en un solo texto. Si se considera nombre de archivo o identificador, queda cubierto por lo ya aceptado.",
+      "disposition": "accepted",
+      "reason": "Observacion menor anotada como pendiente; el propietario eligio la opcion 1 (2026-12-03) sin revisar cada linea."
+    },
+    {
+      "severity": "BAJA",
+      "file": "docs/agents/tasks/TSK-278.md",
+      "summary": "el diff toca apps/web/server/companion/companion-scripts.ts y apps/web/lib/gsi-windows-installer.ts (y su prueba), fuera del write_scope declarado. Además \"Pendiente: Companion, instaladores y descargas siguen como D2KIRO\" ya no es exacto, porque las frases de instaladores que remiten al sitio sí cambiaron, y \"Implementado\" no las menciona; el título sigue hablando solo de páginas públicas.",
+      "disposition": "accepted",
+      "reason": "Observacion menor anotada como pendiente; el propietario eligio la opcion 1 (2026-12-03) sin revisar cada linea."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

@@ -208,7 +208,7 @@ function Read-Payload {
   return $cfg + $NL
 }
 
-$NotFound = 'No encontramos Dota 2 en esta PC.' + $NL + $NL + 'Buscamos en todas tus bibliotecas de Steam (C:, D: y las demás). Si Dota 2 está instalado, vuelve a la página de D2KIRO y usa «Instalarlo a mano».' + $NL + $NL + 'No se cambió nada.'
+$NotFound = 'No encontramos Dota 2 en esta PC.' + $NL + $NL + 'Buscamos en todas tus bibliotecas de Steam (C:, D: y las demás). Si Dota 2 está instalado, vuelve a la página de ggcopilot y usa «Instalarlo a mano».' + $NL + $NL + 'No se cambió nada.'
 
 if ($Mode -eq 'uninstall') {
   try {
@@ -222,7 +222,7 @@ if ($Mode -eq 'uninstall') {
     exit 3
   }
   if ($removed -eq 0) { Show-Result ('No había ninguna configuración de D2KIRO instalada en Dota 2.' + $NL + $NL + 'No se cambió nada.') $true; exit 0 }
-  Show-Result ('Listo: se quitó la configuración de D2KIRO de Dota 2.' + $NL + $NL + 'Reinicia Dota 2. Para cortar también la conexión desde el sitio, usa «Desconectar Dota» en la página de D2KIRO.') $true
+  Show-Result ('Listo: se quitó la configuración de D2KIRO de Dota 2.' + $NL + $NL + 'Reinicia Dota 2. Para cortar también la conexión desde el sitio, usa «Desconectar Dota» en la página de ggcopilot.') $true
   exit 0
 }
 
@@ -231,7 +231,7 @@ if ($Mode -ne 'install') { exit 4 }
 $cfgText = $null
 try { $cfgText = Read-Payload } catch { $cfgText = $null }
 if ($null -eq $cfgText) {
-  Show-Result ('Este instalador está incompleto o fue modificado.' + $NL + $NL + 'Descarga uno nuevo desde la página de D2KIRO. No se cambió nada.') $false
+  Show-Result ('Este instalador está incompleto o fue modificado.' + $NL + $NL + 'Descarga uno nuevo desde la página de ggcopilot. No se cambió nada.') $false
   exit 4
 }
 
@@ -246,7 +246,7 @@ foreach ($cfg in $folders) {
     [IO.File]::WriteAllText([IO.Path]::Combine($dir, $CfgName), $cfgText, (New-Object System.Text.UTF8Encoding($false)))
     [void]$installed.Add($dir)
   } catch {
-    Show-Result ('No pudimos guardar el archivo en:' + $NL + $dir + $NL + $NL + 'Cierra Dota 2 y prueba de nuevo descargando otro instalador. Si se repite, usa «Instalarlo a mano» en la página de D2KIRO.') $false
+    Show-Result ('No pudimos guardar el archivo en:' + $NL + $dir + $NL + $NL + 'Cierra Dota 2 y prueba de nuevo descargando otro instalador. Si se repite, usa «Instalarlo a mano» en la página de ggcopilot.') $false
     exit 3
   }
 }
@@ -257,7 +257,7 @@ $launchHint = 'Si todavía no lo hiciste: en Steam, clic derecho en Dota 2 > Pro
 if ($copied) { $launchHint = $launchHint + ' (ya está copiado: solo pégalo).' } else { $launchHint = $launchHint + '.' }
 $restart = 'Último paso: abre Dota 2.'
 if (Get-Process -Name 'dota2' -ErrorAction SilentlyContinue) { $restart = 'Último paso: Dota 2 está abierto, ciérralo y vuélvelo a abrir.' }
-Show-Result ('Listo: D2KIRO quedó conectado con Dota 2.' + $NL + $NL + 'Carpeta: ' + ($installed -join $NL) + $NL + $NL + $restart + ' La página de D2KIRO pasa sola a «Dota conectado».' + $NL + $NL + $launchHint + $NL + $NL + 'Este instalador ya se borró solo: tenía tu conexión personal.') $true
+Show-Result ('Listo: ggcopilot quedó conectado con Dota 2.' + $NL + $NL + 'Carpeta: ' + ($installed -join $NL) + $NL + $NL + $restart + ' La página de ggcopilot pasa sola a «Dota conectado».' + $NL + $NL + $launchHint + $NL + $NL + 'Este instalador ya se borró solo: tenía tu conexión personal.') $true
 exit 0
 ${SCRIPT_END}`;
 
@@ -297,7 +297,7 @@ export function buildWindowsGsiInstaller(cfg: string): string {
       "D2KIRO - instalador de la conexion con Dota 2 (Game State Integration).",
       `Copia UN archivo (${GSI_CFG_FILENAME}) en la carpeta de integraciones de Dota 2.`,
       "No toca ningun otro archivo, no lee tu cuenta de Steam y no se conecta a internet.",
-      "Contiene tu conexion personal con D2KIRO: no lo compartas. Se borra solo al terminar.",
+      "Contiene tu conexion personal con ggcopilot: no lo compartas. Se borra solo al terminar.",
     ]),
     'set "D2KIRO_EXIT=%ERRORLEVEL%"',
     // `(goto)` ends the batch first, so the file can delete itself; the exit code was captured above.

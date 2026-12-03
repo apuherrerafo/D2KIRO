@@ -95,7 +95,7 @@ describe("live diagnostics -- sanitized by construction", () => {
     expect(line(text, "gsi.gameState")).toBe("other");
     expect(line(text, "captureDetail")).toBe("other");
     // Every line is a known key with a bounded value.
-    for (const entry of text.trim().split("\n").filter((value) => value !== "" && value !== "D2KIRO LIVE DIAGNOSTIC")) {
+    for (const entry of text.trim().split("\n").filter((value) => value !== "" && value !== "ggcopilot LIVE DIAGNOSTIC")) {
       expect(entry).toMatch(/^[a-zA-Z0-9.]+: [a-zA-Z0-9_/]+( \(unverified\))?$/);
     }
   });
@@ -229,7 +229,7 @@ describe("Copiar diagnóstico", () => {
       expect(writeText).toHaveBeenCalledTimes(1);
       expect(writeText.mock.calls[0]?.[0]).toBe(
         [
-          "D2KIRO LIVE DIAGNOSTIC",
+          "ggcopilot LIVE DIAGNOSTIC",
           "engine: ok",
           "dotaLink: YES",
           "reading: live",
@@ -315,7 +315,7 @@ describe("Copiar diagnóstico", () => {
         fireEvent.click(view.getByTestId("live-diagnostics-copy"));
       });
       const shown = view.getByTestId("live-diagnostics-report").textContent ?? "";
-      expect(shown.startsWith("D2KIRO LIVE DIAGNOSTIC\n")).toBe(true);
+      expect(shown.startsWith("ggcopilot LIVE DIAGNOSTIC\n")).toBe(true);
       for (const secret of SENTINELS) expect(shown).not.toContain(secret);
       view.unmount();
     } finally {

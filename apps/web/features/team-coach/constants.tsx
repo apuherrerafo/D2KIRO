@@ -37,7 +37,7 @@ export const GSI_DRAFT_PARTIAL = "GSI_DRAFT_PARTIAL";
 // TSK-219 -- conectar Dota (Game State Integration) desde el sitio, sin terminal. Texto para jugadores:
 // nada de herramientas de desarrollo, puertos ni procesos.
 export const GSI_CONFIG_DOWNLOAD_ACTION = "/api/live/gsi-config";
-/** Windows: removes only D2KIRO's file from Dota; no credential inside (app/api/live/gsi-uninstaller). */
+/** Windows: removes only ggcopilot's file from Dota; no credential inside (app/api/live/gsi-uninstaller). */
 export const GSI_UNINSTALLER_URL = "/api/live/gsi-uninstaller";
 export const GSI_CFG_FOLDER = "game\\dota\\cfg\\gamestate_integration";
 export const GSI_CFG_EXAMPLE_PATHS = [
@@ -48,9 +48,9 @@ export const GSI_LAUNCH_OPTION = "-gamestateintegration";
 export const GSI_INSTALL_ONCE = "Instala este archivo una sola vez y reinicia Dota 2.";
 /** D2KIRO Companion (Windows): the one-time installer that keeps Dota connected forever (app/api/live/companion-installer). */
 export const COMPANION_INSTALLER_DOWNLOAD_ACTION = "/api/live/companion-installer";
-export const COMPANION_ONCE = "Instálalo una sola vez. Después solo abre D2KIRO, abre Dota 2 y juega.";
+export const COMPANION_ONCE = "Instálalo una sola vez. Después solo abre ggcopilot, abre Dota 2 y juega.";
 export const COMPANION_SCOPE =
-  "Corre en segundo plano y arranca solo con Windows (solo tu usuario, sin permisos de administrador). Deja Dota 2 conectado a D2KIRO, se reconecta solo si reinicias Dota, el navegador o internet, y guarda diagnósticos solo en tu PC. No pide tu cuenta de Steam. Se desinstala desde Configuración de Windows → Aplicaciones.";
+  "Corre en segundo plano y arranca solo con Windows (solo tu usuario, sin permisos de administrador). Deja Dota 2 conectado a ggcopilot, se reconecta solo si reinicias Dota, el navegador o internet, y guarda diagnósticos solo en tu PC. No pide tu cuenta de Steam. Se desinstala desde Configuración de Windows → Aplicaciones.";
 /** Lifecycle phase labels for the live status bar (Companion phase or GSI phase). */
 export const LIVE_PHASE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   MENU: "Menú",

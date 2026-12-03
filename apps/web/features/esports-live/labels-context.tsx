@@ -1,4 +1,4 @@
-// D2KIRO LIVE · idioma de las piezas compartidas. El producto está en español (por defecto); la portada pública, en
+// ggcopilot LIVE · idioma de las piezas compartidas. El producto está en español (por defecto); la portada pública, en
 // inglés, envuelve el Showcase con sus propias palabras. Ninguna pieza decide su idioma por su cuenta.
 "use client";
 

@@ -23,7 +23,7 @@ export default function GlobalError({ error, unstable_retry }: GlobalErrorProps)
           <div className="ap-light" data-theme="light">
             <main className="ap-main ap-main--center" data-testid="global-error">
               <h1 className="ap-title">Algo salió mal</h1>
-              <p className="ap-lede">D2KIRO no pudo cargar. Tu pool, tus equipos y tu cuenta no se tocaron.</p>
+              <p className="ap-lede">ggcopilot no pudo cargar. Tu pool, tus equipos y tu cuenta no se tocaron.</p>
               <button type="button" className="ap-btn ap-btn--solid" onClick={unstable_retry}>
                 Reintentar
               </button>

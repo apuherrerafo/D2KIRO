@@ -1,4 +1,4 @@
-// D2KIRO LIVE · validación de imágenes de equipo antes de renderizar (web.md: nunca una URL arbitraria de la fuente).
+// ggcopilot LIVE · validación de imágenes de equipo antes de renderizar (web.md: nunca una URL arbitraria de la fuente).
 // Los retratos de héroe no pasan por aquí: salen del catálogo canónico (`@/design/canonical/hero-media`), que ya valida
 // su host contra la allowlist del CDN de Valve.
 

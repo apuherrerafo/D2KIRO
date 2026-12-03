@@ -10,7 +10,7 @@ export const HERO = {
   eyebrow: "Draft coach for Dota 2",
   headlineLead: "Draft data in.",
   headlineAccent: "Your next call out.",
-  sub: "D2KIRO reads your draft and shows one call, with the evidence beside it.",
+  sub: "ggcopilot reads your draft and shows one call, with the evidence beside it.",
   secondary: "Watch a draft play out",
   reassurance: "Private beta: you sign in with your Steam account.",
   illustrative: "Illustrative draft",
@@ -26,7 +26,7 @@ export const NAV_LINKS = [
 /** The bridge from the Hero's one call to the Memory Strip. The strip's own words stay in its scenes. */
 export const MEMORY = {
   kicker: "After the draft",
-  title: "The call is made. D2KIRO keeps it.",
+  title: "The call is made. ggcopilot keeps it.",
 } as const;
 
 /** The payoff of the Memory Strip: the same draft, read by an aggregate and then through the player's model. Fixture copy. */
@@ -38,7 +38,7 @@ export const COUNTERFACTUAL = {
   model: { kicker: "Your player model", idle: "Not read by generic meta.", active: "Read for this draft." },
   stages: {
     generic: { kicker: "Generic meta", line: "Good for this draft.", note: "What a strong aggregate would tell anyone in this spot." },
-    context: { kicker: "Your model joins", line: "Now it knows who is drafting.", note: "What D2KIRO kept about how you play, applied to this draft." },
+    context: { kicker: "Your model joins", line: "Now it knows who is drafting.", note: "What ggcopilot kept about how you play, applied to this draft." },
     reinterpret: { kicker: "Same evidence, read again", line: "The lane that looked like a risk has your games behind it.", note: "Viper is the same Viper. What it means for you is not." },
     reorder: { kicker: "The order moves", line: "One call gains evidence that holds.", note: "The others have none of yours behind them." },
     personal: { kicker: "For you", line: "Good for this draft. Better for how you play.", note: "Puck, with its condition in view." },
@@ -52,7 +52,7 @@ export const PROPOSITION = {
   lede: "A draft played out in four moments. Step through it, or let it run once.",
   replay: "Replay",
   stepperLabel: "Draft moments",
-  pointsLabel: "What D2KIRO does",
+  pointsLabel: "What ggcopilot does",
   illustrative: "Illustrative draft. The numbers show how the product reads a draft, not a promise about any game.",
   points: [
     { id: "reads", title: "Reads the draft and you", body: "Bans, picks, who is revealed, the position you are filling and how you have played." },
@@ -61,19 +61,19 @@ export const PROPOSITION = {
   ],
 } as const;
 
-/** D2KIRO LIVE, the companion product: one block after the Coach story, before the close. It never takes the Coach's
+/** ggcopilot LIVE, the companion product: one block after the Coach story, before the close. It never takes the Coach's
  *  place: no ActionPrimary, a quiet link. The match on its stage is synthetic and says so. */
 export const LIVE_SECTION = {
-  kicker: "Also from D2KIRO",
-  title: "D2KIRO LIVE: pro Dota 2, while it is played.",
+  kicker: "Also from ggcopilot",
+  title: "ggcopilot LIVE: pro Dota 2, while it is played.",
   lede: "Score, maps and the full draft of each pro series in one view, with the source of every figure in sight.",
 } as const;
 
 export const LIVE_SHOWCASE: ShowcaseCopy = {
-  wordmark: "D2KIRO",
+  wordmark: "ggcopilot",
   product: "LIVE",
   points: ["Live series with picks and bans", "Schedule and tournaments", "Results with their source"],
-  cta: "Explore D2KIRO LIVE",
+  cta: "Explore ggcopilot LIVE",
   demoPill: "DEMO · SYNTHETIC DATA",
   demoNote: "Example series: teams, tournament and score are made up. It shows how LIVE reads a series, not a real match.",
   availability: "LIVE is part of the private beta: you sign in with your Steam account to open it. It is not public yet.",
@@ -110,13 +110,13 @@ export const LIVE_SHOWCASE_LABELS: LiveLabels = {
 export const ENTRY = {
   kicker: "Private beta",
   title: "Take it into your next draft.",
-  lede: "D2KIRO sees the draft, remembers how you play and shows why a call moved. You sign in with your Steam account: your pool and your teams are saved to it.",
+  lede: "ggcopilot sees the draft, remembers how you play and shows why a call moved. You sign in with your Steam account: your pool and your teams are saved to it.",
   note: "Access is by invitation while the beta lasts.",
   waitlist: "Not invited yet? Join the waitlist",
 } as const;
 
 export const FOOTER = {
-  notAffiliated: "D2KIRO is an independent project, not affiliated with or endorsed by Valve.",
+  notAffiliated: "ggcopilot is an independent project, not affiliated with or endorsed by Valve.",
 } as const;
 
 /** Claims the landing must never make. Enforced against rendered text by test. */

@@ -88,7 +88,7 @@ export function AccountHome() {
           <p className="ap-kicker">Coach de draft para Dota 2</p>
           <h1 className="ap-title">{greeting}</h1>
           <p className="ap-lede">
-            D2KIRO lee los bans y los picks de tu draft, mira tu pool de héroes y te muestra qué elegir en tu turno, con el
+            ggcopilot lee los bans y los picks de tu draft, mira tu pool de héroes y te muestra qué elegir en tu turno, con el
             porqué al lado. Si la evidencia es poca, te lo dice.
           </p>
         </header>

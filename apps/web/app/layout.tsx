@@ -11,7 +11,7 @@ const canonicalOrigin = getCanonicalOrigin();
 
 export const metadata: Metadata = {
   metadataBase: canonicalOrigin === null ? undefined : new URL(canonicalOrigin),
-  title: "D2KIRO",
+  title: "ggcopilot — Dota 2 draft coach",
   description: "Coach de draft para Dota 2: lee bans, picks y tu pool de héroes y te dice qué elegir, con el porqué.",
 };
 

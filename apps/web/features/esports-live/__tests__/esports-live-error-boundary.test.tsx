@@ -9,7 +9,7 @@ afterEach(cleanup);
 // Hallazgo MEDIA de la revisión independiente (Codex) sobre b2471c49: el boundary leía `unstable_retry`, prop que Next 16.4
 // ya no entrega (solo `retry` y `reset`, ver node_modules/next/dist/client/components/error-boundary.js), así que
 // «Reintentar» llamaba a undefined. Se renderiza con exactamente las props que pasa Next.
-describe("error boundary de D2KIRO LIVE", () => {
+describe("error boundary de ggcopilot LIVE", () => {
   test("«Reintentar» llama al `retry` que entrega Next", () => {
     const silence = spyOn(console, "error").mockImplementation(() => undefined);
     let calls = 0;
@@ -21,7 +21,7 @@ describe("error boundary de D2KIRO LIVE", () => {
     }
     const nextProps = { error: new Error("falla de render"), retry, reset };
     const screen = render(<EsportsLiveError {...nextProps} />);
-    expect(screen.container.textContent).toContain("No pudimos mostrar D2KIRO LIVE");
+    expect(screen.container.textContent).toContain("No pudimos mostrar ggcopilot LIVE");
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(calls).toBe(1);
     silence.mockRestore();

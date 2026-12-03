@@ -59,7 +59,7 @@ export function LiveDotaView({ setupError = null, fetchImpl, now = Date.now }: L
     return (
       <Shell>
         <LiveNotice tone="bad" testId="live-dota-unreachable">
-          <span className="ll-notice-body">No se pudo contactar a D2KIRO.</span>
+          <span className="ll-notice-body">No se pudo contactar a ggcopilot.</span>
           <div>
             <ActionQuiet onPress={handleRetry}>Reintentar</ActionQuiet>
           </div>

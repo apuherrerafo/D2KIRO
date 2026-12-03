@@ -62,7 +62,7 @@ function DetailOrigin({ source }: { source: LiveSourceKind }) {
   return <OriginNotice origin="synthetic" />;
 }
 
-/** <Dominio><Cosa>: la página de detalle de una serie en D2KIRO LIVE. */
+/** <Dominio><Cosa>: la página de detalle de una serie en ggcopilot LIVE. */
 export function SeriesDetailPage({ id, loader, mode, source }: SeriesDetailPageProps) {
   const { state, retry } = useLiveSnapshot(source, mode, loader);
   return (

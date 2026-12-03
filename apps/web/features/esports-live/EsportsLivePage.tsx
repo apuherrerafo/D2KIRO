@@ -60,7 +60,7 @@ function HeadOrigin({ source }: { source: LiveSourceKind }) {
   return <OriginNotice origin="synthetic" />;
 }
 
-/** <Dominio><Cosa>: la página de D2KIRO LIVE dentro del producto (beta privada; la sesión la exige `proxy.ts`). */
+/** <Dominio><Cosa>: la página de ggcopilot LIVE dentro del producto (beta privada; la sesión la exige `proxy.ts`). */
 export function EsportsLivePage({ loader, mode, source, tournament, view }: EsportsLivePageProps) {
   const { state, retry } = useLiveSnapshot(source, mode, loader);
   return (

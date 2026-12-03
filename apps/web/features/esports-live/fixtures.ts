@@ -1,4 +1,4 @@
-// D2KIRO LIVE · fixture SINTÉTICO. Equipos, torneos, jugadores y resultados son ficticios. Es la única fuente de datos
+// ggcopilot LIVE · fixture SINTÉTICO. Equipos, torneos, jugadores y resultados son ficticios. Es la única fuente de datos
 // de LIVE en este repo hasta que exista una fuente real certificada; todo lo que se dibuja desde aquí lleva el rótulo
 // «datos sintéticos». Los nombres de héroe son reales (los retratos salen del catálogo canónico del producto).
 import type { BestOf, DraftStep, LiveSnapshot, MapDetail, PlayerLine, ReviewNote, Series, SeriesFlag, SideIndex, SourceRef, Team, Tournament, Verification } from "./types";

@@ -34,7 +34,7 @@ import type { RequestStatus, TeamCoachBoardData, TeamCoachCandidate, TeamCoachCo
 // <Dominio><Cosa>: el Team Coach Board -- UN componente compartido por /simulator y /live-draft.
 //
 // Muestra, contra el MISMO snapshot, el ranking de cada posición humana y marca con "★ PICK NOW" la
-// posición que D2KIRO recomienda. La recomendación es consultiva: toda posición legal (eligibleNow)
+// posición que ggcopilot recomienda. La recomendación es consultiva: toda posición legal (eligibleNow)
 // sigue seleccionable y cualquiera de sus héroes se puede elegir, en cualquier orden. Nada se puntúa
 // ni se decide acá -- todo se lee verbatim del motor.
 

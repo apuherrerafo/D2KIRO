@@ -1,4 +1,4 @@
-// D2KIRO LIVE · de dónde salen los datos.
+// ggcopilot LIVE · de dónde salen los datos.
 //
 // El flag `ENABLE_ESPORTS_LIVE_REAL_DATA` lo lee SOLO el servidor (app/esports-live/*/page.tsx), nunca el navegador
 // (no lleva prefijo NEXT_PUBLIC_). Apagado por defecto: cualquier valor distinto de "true" exacto es «apagado».

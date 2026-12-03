@@ -157,7 +157,7 @@ describe.skipIf(!onWindows)("Windows GSI installer (real cmd.exe + PowerShell ru
     expect(readFileSync(installedCfg(machine, "SteamLibrary"), "utf8").replace(/\r\n/g, "\n")).toBe(CFG);
     expect(existsSync(join(machine.downloads, GSI_WINDOWS_INSTALLER_FILENAME))).toBe(false);
     expect(output).not.toContain(TOKEN);
-    expect(output).toContain("D2KIRO qued"); // piped console output is not UTF-8: match ASCII only
+    expect(output).toContain("ggcopilot qued"); // piped console output is not UTF-8: match ASCII only
     // Only our file in the integrations folder; nothing else written next to the installer.
     expect(readdirSync(join(machine.dotaCfg("SteamLibrary"), "gamestate_integration"))).toEqual([GSI_CFG_FILENAME]);
     expect(readdirSync(machine.downloads)).toEqual([]);
