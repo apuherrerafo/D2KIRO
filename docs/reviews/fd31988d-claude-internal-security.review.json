@@ -1,0 +1,20 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "4e556de0ea4d7f9b1f36b6a6d563f4515732f4f7",
+  "reviewedHead": "fd31988d2e5c7983612ab9d7ab14284b061c41b4",
+  "diffSha256": "cc1e83e42eea7a58f8801d9e68661ed695da5342534af02839e6396b01bd5b7c",
+  "rawOutput": {
+    "file": "docs/reviews/fd31988d-claude-internal-security.raw.txt",
+    "sha256": "bc9688cfda3b070688a71c8b8fcec7fa58eab0ab763c11b30bbe5d6642cdd2fc"
+  },
+  "findings": [],
+  "verdict": "APROBADO"
+}

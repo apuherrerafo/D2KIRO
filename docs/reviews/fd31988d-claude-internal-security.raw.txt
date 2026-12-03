@@ -1,0 +1,15 @@
+Revisión INTERNA de seguridad (prompt v1). No soy independiente del autor: comparto modelo (Claude) con quien escribió el código.
+
+Head revisado: fd31988d2e5c7983612ab9d7ab14284b061c41b4
+Base: 4e556de0ea4d7f9b1f36b6a6d563f4515732f4f7
+Alcance: solo el diff (10 archivos). Solo git diff, git grep y git log; no se ejecutó código del PR.
+
+Archivos mirados: CLAUDE.md; apps/web/app/public-seo-fallbacks.test.ts; apps/web/brand-visible-names.test.ts; apps/web/design/stories/Landing01BRoute.test.tsx; apps/web/lib/gsi-windows-installer.ts; apps/web/server/companion/companion-installer.ts; apps/web/server/companion/companion-scripts.ts; docs/agents/tasks/TSK-277.md, TSK-278.md, TSK-279.md.
+
+Hallazgos: ninguno.
+
+Comprobado: los instaladores solo cambian el nombre visible; sin interpolación nueva; validación del cfg, marcadores, cabecera y variables sin cambios; nada lee Publisher; sin secretos ni PII; sin llamadas de red; sin cambios en workflows ni dependencias; las reglas de CLAUDE.md no relajan ningún gate.
+
+Límite: no se verificaron las afirmaciones de los tickets ni se probaron los instaladores en Windows.
+
+Veredicto: APROBADO
