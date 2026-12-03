@@ -9,8 +9,8 @@ interface EsportsLiveErrorProps {
   retry: () => void;
 }
 
-// Error boundary propio de D2KIRO LIVE (web.md: cada feature con el suyo). Vive dentro del shell: COACH y la
+// Error boundary propio de ggcopilot LIVE (web.md: cada feature con el suyo). Vive dentro del shell: COACH y la
 // navegación siguen disponibles aunque LIVE falle.
 export default function EsportsLiveError({ error, retry }: EsportsLiveErrorProps) {
-  return <ErrorState what="D2KIRO LIVE" error={error} onRetry={retry} testId="esports-live-error" />;
+  return <ErrorState what="ggcopilot LIVE" error={error} onRetry={retry} testId="esports-live-error" />;
 }

@@ -20,7 +20,7 @@ export function buildNavLinks(): NavLinkDef[] {
     { href: "/hero-pool", label: "Mi pool" },
     { href: "/team-groups", label: "Equipos" },
     { href: "/meta", label: "Meta" },
-    // D2KIRO LIVE, el producto complementario. Misma puerta que el resto: sesión + beta en `proxy.ts`.
+    // ggcopilot LIVE, el producto complementario. Misma puerta que el resto: sesión + beta en `proxy.ts`.
     { href: "/esports-live", label: "LIVE" },
   ];
 }
@@ -50,14 +50,14 @@ export function isHiddenForVisitor(signedIn: boolean, pathname: string | null): 
 function BrandLink() {
   return (
     <Link href="/" className="ap-brand">
-      D2KIRO
+      ggcopilot
     </Link>
   );
 }
 
 function VisitorBar() {
   return (
-    <nav aria-label="D2KIRO" className="ap-nav" data-testid="app-nav">
+    <nav aria-label="ggcopilot" className="ap-nav" data-testid="app-nav">
       <div className="ap-nav-row">
         <BrandLink />
       </div>

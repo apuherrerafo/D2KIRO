@@ -1,4 +1,4 @@
-// D2KIRO LIVE · API pública de la feature. Las rutas (app/esports-live/**) y la portada importan solo desde aquí.
+// ggcopilot LIVE · API pública de la feature. Las rutas (app/esports-live/**) y la portada importan solo desde aquí.
 export { EsportsLivePage, type EsportsLivePageProps } from "./EsportsLivePage";
 export { SeriesDetailPage, type SeriesDetailPageProps } from "./SeriesDetailPage";
 export { LiveShowcase, type LiveShowcaseProps } from "./LiveShowcase";

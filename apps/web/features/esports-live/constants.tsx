@@ -1,4 +1,4 @@
-// D2KIRO LIVE · cada palabra de la feature en un solo lugar. Los estados internos (REVIEW, PROVIDER_REPORTED…) no
+// ggcopilot LIVE · cada palabra de la feature en un solo lugar. Los estados internos (REVIEW, PROVIDER_REPORTED…) no
 // cambian: solo cambia lo que se lee. Regla: ningún texto puede hacer que algo no confirmado suene a confirmado; los
 // dos niveles firmes son los únicos que usan «confirmada» o «verificada».
 import type { LiveLabels, LiveView, Provider, SeriesFlag, Verification } from "./types";
@@ -56,7 +56,7 @@ export const VIEW_TABS: ReadonlyArray<{ view: LiveView; label: string }> = [
 ];
 
 export const PAGE_COPY = {
-  kicker: "D2KIRO LIVE · beta",
+  kicker: "ggcopilot LIVE · beta",
   title: "Dota 2 profesional, en vivo",
   lede: "Marcador, mapas y draft de cada serie en una sola vista, con la procedencia de cada dato a la vista.",
   coachLink: "Volver a COACH",

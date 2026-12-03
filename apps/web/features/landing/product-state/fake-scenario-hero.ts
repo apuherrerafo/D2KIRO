@@ -57,7 +57,7 @@ const SCENARIO_PUCK: StoryScenario = {
     ] },
   ],
   decision: ["Strong vs the enemy picks", "Pairs with your supports", "Strong personal performance"],
-  summary: "Illustrative: round 1 is blind. Your two support picks are locked while the enemy's stay hidden. When the enemy picks are revealed, D2KIRO adds counter, team synergy and your own context, the Mid scores move for those reasons, Puck ranks first at 91 and is locked into Pos 2.",
+  summary: "Illustrative: round 1 is blind. Your two support picks are locked while the enemy's stay hidden. When the enemy picks are revealed, ggcopilot adds counter, team synergy and your own context, the Mid scores move for those reasons, Puck ranks first at 91 and is locked into Pos 2.",
 };
 
 const SCENARIO_EMBER: StoryScenario = {

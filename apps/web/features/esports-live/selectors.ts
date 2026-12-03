@@ -1,4 +1,4 @@
-// D2KIRO LIVE · lógica pura sobre el modelo de vista: selección, orden y formato. Sin React, sin red, sin reloj propio.
+// ggcopilot LIVE · lógica pura sobre el modelo de vista: selección, orden y formato. Sin React, sin red, sin reloj propio.
 import { REVIEW_CODE_LABEL } from "./constants";
 import type { BestOf, MapDetail, Series, SideIndex, Team, Tournament, Verification } from "./types";
 

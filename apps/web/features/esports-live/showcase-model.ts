@@ -1,4 +1,4 @@
-// D2KIRO LIVE · qué serie presenta el Showcase. Lógica pura: recibe un snapshot ya adaptado.
+// ggcopilot LIVE · qué serie presenta el Showcase. Lógica pura: recibe un snapshot ya adaptado.
 import { liveSeries, tournamentName } from "./selectors";
 import type { LiveSnapshot, Series, ShowcaseItem, ShowcaseState } from "./types";
 

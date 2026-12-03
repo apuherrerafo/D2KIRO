@@ -1,4 +1,4 @@
-// D2KIRO LIVE · nombres de clase de la feature. Las reglas viven en esports-live.css, que solo lee tokens canónicos
+// ggcopilot LIVE · nombres de clase de la feature. Las reglas viven en esports-live.css, que solo lee tokens canónicos
 // (--r3-*, --f-*, --m-*) sobre el alcance Canonical Light del producto; la composición de página reutiliza las clases
 // `ap-*` del shell. No hay un segundo Design System: nada aquí declara un color, una fuente o una duración propia.
 export const EL = {

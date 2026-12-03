@@ -60,7 +60,7 @@ const ENEMY_REVEAL: DraftFrame = {
 const THIN_EVIDENCE: DraftFrame = {
   id: "thin-evidence",
   label: "Thin evidence",
-  narrative: "An uncommon enemy pick. Too few matches to rank with conviction, so D2KIRO says so.",
+  narrative: "An uncommon enemy pick. Too few matches to rank with conviction, so ggcopilot says so.",
   allies: allies(null),
   enemies: ["Storm Spirit", "Axe", "Crystal Maiden", "Muerta", null],
   bans: BANS,

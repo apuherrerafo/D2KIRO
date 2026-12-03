@@ -1,4 +1,4 @@
-// D2KIRO LIVE · Showcase: el bloque de descubrimiento de LIVE. Reutiliza las mismas piezas que la vista completa
+// ggcopilot LIVE · Showcase: el bloque de descubrimiento de LIVE. Reutiliza las mismas piezas que la vista completa
 // (SeriesMatchup, MapPips, DraftStrip, LiveIndicator): un cambio en LIVE se refleja aquí sin duplicar código.
 // No lleva encabezado propio: el host (la portada) pone su sección con su h2 y este bloque vive debajo.
 "use client";

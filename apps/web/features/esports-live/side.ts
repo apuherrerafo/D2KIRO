@@ -1,4 +1,4 @@
-// D2KIRO LIVE · nombre accesible de cada lado. Solo una fuente que sabe qué equipo es Radiant puede decirlo; si no,
+// ggcopilot LIVE · nombre accesible de cada lado. Solo una fuente que sabe qué equipo es Radiant puede decirlo; si no,
 // el lado se nombra por posición, sin inventarlo.
 import type { Series, SideIndex, SideLabel } from "./types";
 

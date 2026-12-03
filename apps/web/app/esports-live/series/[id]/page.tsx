@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { parseSyntheticMode, readRealDataFlag, resolveSourceKind, SeriesDetailPage } from "@/features/esports-live";
 
-// Detalle de una serie de D2KIRO LIVE. Misma puerta que el listado: sesión + beta en `proxy.ts`, en el servidor.
+// Detalle de una serie de ggcopilot LIVE. Misma puerta que el listado: sesión + beta en `proxy.ts`, en el servidor.
 export const metadata: Metadata = {
-  title: "Serie · D2KIRO LIVE",
+  title: "Serie · ggcopilot LIVE",
 };
 
 type Params = Promise<{ id: string }>;

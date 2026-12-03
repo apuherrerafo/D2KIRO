@@ -1,4 +1,4 @@
-// D2KIRO LIVE · modelo de VISTA de la feature (lo que la UI necesita para dibujar una serie).
+// ggcopilot LIVE · modelo de VISTA de la feature (lo que la UI necesita para dibujar una serie).
 //
 // No es el contrato de dominio: los contratos de esports viven en apps/engine/src/esports/contracts (TSK-272/275) y
 // `apps/web` nunca importa de `apps/engine` (invariantes.md, frontera engine ↔ web). Cuando exista una fuente real

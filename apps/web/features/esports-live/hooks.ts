@@ -1,4 +1,4 @@
-// D2KIRO LIVE · estado de carga de la vista. Un solo hook para listado y detalle: carga, error con reintento, datos
+// ggcopilot LIVE · estado de carga de la vista. Un solo hook para listado y detalle: carga, error con reintento, datos
 // antiguos (la última lectura correcta tras un refresco fallido) y fuente no disponible. Ningún estado silencioso.
 "use client";
 
