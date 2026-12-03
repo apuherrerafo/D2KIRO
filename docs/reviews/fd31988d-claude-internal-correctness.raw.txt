@@ -1,0 +1,18 @@
+Revisión INTERNA de correctitud y contratos (prompt v1). No soy independiente del autor: comparto modelo (Claude) con quien escribió el código.
+
+Head revisado: fd31988d2e5c7983612ab9d7ab14284b061c41b4
+Base: 4e556de0ea4d7f9b1f36b6a6d563f4515732f4f7
+
+Hallazgos:
+1. BAJA — apps/web/brand-visible-names.test.ts: el patrón no detecta d2kiro en minúsculas, D2kiro, Ggcopilot ni GgCopilot como texto visible.
+2. BAJA — apps/web/brand-visible-names.test.ts: no recorre .css, .txt, .md ni .cjs.
+3. BAJA — apps/web/brand-visible-names.test.ts: withoutComments puede ocultar un nombre dentro de cadenas o plantillas (caso borde).
+4. BAJA — apps/web/server/companion/companion-scripts.ts: cambia texto del runtime y Publisher pero COMPANION_VERSION sigue en 0.1.1.
+
+Comprobado sin hallazgo: en los instaladores solo cambian comentarios, títulos, mensajes, una línea de log y Publisher; cabecera "D2KIRO", marcadores, variables, rutas y nombres de archivo intactos; sin cambios en apps/engine ni tipos espejo; las pruebas SEO coinciden con metadata.ts, robots.ts y sitemap.ts.
+
+Archivos mirados: el diff de los 10 archivos; como contexto features/landing/metadata.ts, app/robots.ts, app/sitemap.ts, package.json raíz y partes de las pruebas de instaladores.
+
+No verificado: no se ejecutaron pruebas ni código; instaladores no probados en una PC; no se leyó lib/canonical-origin.ts ni el componente de la portada.
+
+Veredicto: APROBADO CON OBSERVACIONES

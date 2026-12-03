@@ -36,7 +36,7 @@ function assertEmbeddableCfg(cfg: string): void {
 
 export function buildWindowsCompanionInstaller(cfg: string | null): string {
   if (cfg !== null) assertEmbeddableCfg(cfg);
-  const lines = [...batchHeader("install", "D2KIRO Companion - instalacion", cfg === null ? DESCRIPTION : [...DESCRIPTION, "Contiene tu conexion personal con D2KIRO: no lo compartas. Se borra solo al terminar."])];
+  const lines = [...batchHeader("install", "D2KIRO Companion - instalacion", cfg === null ? DESCRIPTION : [...DESCRIPTION, "Contiene tu conexion personal con ggcopilot: no lo compartas. Se borra solo al terminar."])];
   lines.push('set "D2KIRO_EXIT=%ERRORLEVEL%"');
   // Personal: `(goto)` ends the batch first so the file can delete itself. Nothing below is batch code.
   lines.push(cfg === null ? "exit /b %D2KIRO_EXIT%" : '(goto) 2>nul & del "%~f0" & exit /b %D2KIRO_EXIT%');

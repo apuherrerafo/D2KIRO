@@ -33,6 +33,11 @@ describe("Landing route `/`", () => {
     expect(page.querySelectorAll("h1")).toHaveLength(1);
   });
 
+  it("declares itself in English", () => {
+    const screen = render(<LandingPage motionMode="reduced" />);
+    expect(screen.getByTestId("landing-01b").getAttribute("lang")).toBe("en");
+  });
+
   it("keeps the sticky-nav offset on every anchor target", () => {
     const landing = readFileSync(join(webRoot, "features", "landing", "landing.css"), "utf8");
     const counterfactual = readFileSync(join(webRoot, "features", "landing", "counterfactual", "counterfactual.css"), "utf8");

@@ -1,0 +1,49 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "correctness",
+    "promptSha256": "0dd144ed2966b24d407722f4f42d1e46e0f20e77cbc89e11f2e77d43e0bf322c",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "4e556de0ea4d7f9b1f36b6a6d563f4515732f4f7",
+  "reviewedHead": "fd31988d2e5c7983612ab9d7ab14284b061c41b4",
+  "diffSha256": "cc1e83e42eea7a58f8801d9e68661ed695da5342534af02839e6396b01bd5b7c",
+  "rawOutput": {
+    "file": "docs/reviews/fd31988d-claude-internal-correctness.raw.txt",
+    "sha256": "a20c0c681036c8704e2cee0b116dbbec37f1736929113d79337dcaeaeaae0c7b"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/web/brand-visible-names.test.ts",
+      "summary": "el patrón no detecta d2kiro en minúsculas, D2kiro, Ggcopilot ni GgCopilot como texto visible.",
+      "disposition": "accepted",
+      "reason": "Menor, sin cambio de comportamiento; queda anotado. El propietario no lo ha revisado."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/brand-visible-names.test.ts",
+      "summary": "no recorre .css, .txt, .md ni .cjs.",
+      "disposition": "accepted",
+      "reason": "Menor, sin cambio de comportamiento; queda anotado. El propietario no lo ha revisado."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/brand-visible-names.test.ts",
+      "summary": "withoutComments puede ocultar un nombre dentro de cadenas o plantillas (caso borde).",
+      "disposition": "accepted",
+      "reason": "Menor, sin cambio de comportamiento; queda anotado. El propietario no lo ha revisado."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/server/companion/companion-scripts.ts",
+      "summary": "cambia texto del runtime y Publisher pero COMPANION_VERSION sigue en 0.1.1.",
+      "disposition": "accepted",
+      "reason": "Menor, sin cambio de comportamiento; queda anotado. El propietario no lo ha revisado."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
