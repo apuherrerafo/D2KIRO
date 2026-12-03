@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { isBetaAdmin, isSessionStillAllowed } from "@/lib/beta-access";
+import { isBetaAdmin } from "@/lib/beta-access";
+import { canAccessBetaSession } from "@/lib/beta-session-access";
 import { getCanonicalOrigin } from "@/lib/canonical-origin";
 import { getSession, getSessionProfile, renewSessionIfNeeded } from "@/lib/session";
 import { steam32ToSteamId64 } from "@/lib/steam-openid";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
   const session = await getSession();
   if (!await renewSessionIfNeeded(session)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!isSessionStillAllowed(session.accountId)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!await canAccessBetaSession(session.accountId)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
   const profile = await getSteamPlayerProfile({ accountId: session.accountId, steamId64: steam32ToSteamId64(session.accountId), apiKey: process.env.STEAM_WEB_API_KEY, communityOrigin: process.env.STEAM_COMMUNITY_ORIGIN });
   if (profile.available) {
