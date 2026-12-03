@@ -1,0 +1,33 @@
+Revisión INTERNA de seguridad (prompt v1). No soy independiente del autor: comparto modelo (Claude) con quien escribió el código.
+
+Head revisado: 8bbbb847ac0511f2d5cf4897333057c26cbc836f
+Base: origin/release/mvp-beta (e83c6b43c1c8d5f2c5581b63a94af8a853633618)
+Alcance: solo el diff (5 commits, 65 archivos). Solo lectura; no se ejecutó código del PR ni sus pruebas.
+
+Archivos mirados:
+- apps/web/lib: gsi-windows-installer.ts y su test, waitlist-emails.ts, waitlist-handler.test.ts
+- apps/web/server/companion/companion-scripts.ts
+- apps/web/app: layout, login/page, waitlist/page, waitlist/confirm/page, public-metadata.test.ts, opengraph-image, global-error, not-found, access-denied, esports-live/*
+- apps/web/features: auth, team-coach, waitlist, landing, esports-live, feedback, live-light, access-request, account-home, beta-admin
+- apps/web/components/nav-bar/NavBar.tsx, apps/web/design/stories (3 tests), docs/agents/tasks/TSK-278.md
+
+Hallazgos:
+1. BAJA — apps/web/features/waitlist/constants.tsx: cambia el texto de privacidad que la persona acepta y la waitlist no guarda qué versión aceptó cada registro (ya anotado como pendiente en TSK-278).
+2. BAJA — apps/web/lib/waitlist-emails.ts: asunto y cuerpo dicen ggcopilot pero el remitente (WAITLIST_EMAIL_FROM) queda fuera del diff; si sigue con la marca anterior, un enlace de confirmación con nombre distinto al remitente parece suplantación. Verificar antes de publicar.
+3. BAJA — apps/web/server/companion/companion-scripts.ts y apps/web/lib/gsi-windows-installer.ts: los diálogos mezclan ambas marcas (título, publisher y nombre del programa siguen como D2KIRO; la web citada es ggcopilot), lo que dificulta al usuario saber si el instalador es legítimo. Pendiente declarado en TSK-278.
+
+Mensajes dentro de los scripts PowerShell/batch generados:
+- Las cadenas PowerShell cambiadas están entre comillas simples; el texto nuevo (ggcopilot) es ASCII sin apóstrofos, comillas, $, backtick ni %, así que no rompe el literal ni introduce interpolación. Las comillas latinas «» ya existían.
+- La única línea batch tocada es un rem de gsi-windows-installer.ts; no añade %, !, &, |, <, > ni ^.
+- Los marcadores #D2KIRO-*, las variables D2KIRO_*, la validación del cfg ("D2KIRO" inicial y patrón de forma), el bootstrap y las rutas no cambian.
+
+Resto de categorías:
+- Inyección, SSRF, path traversal: el diff no añade entradas, consultas, peticiones ni rutas de archivo.
+- Secretos y PII: búsqueda sobre líneas añadidas (secret, token, password, api key, SteamID, Steam32, dominios, URLs) sin coincidencias; no hay logs ni respuestas nuevas con datos de cuenta.
+- Validación de input externo: sin cambios.
+- Workflows, pull_request_target, SHA de acciones, falsificación de checks: no se toca nada fuera de apps/web y docs.
+- /login añade robots noindex y /waitlist un canonical relativo constante, resuelto con el metadataBase ya existente; ninguno depende de input.
+- Cambios en tests: solo actualizan la marca; quitar replaceAll("D2KIRO","") en Counterfactual.test.tsx no debilita la aserción.
+- El texto "Funciona" de TSK-278 remite al CI del PR #200; no lo verifiqué.
+
+Veredicto: APROBADO CON OBSERVACIONES

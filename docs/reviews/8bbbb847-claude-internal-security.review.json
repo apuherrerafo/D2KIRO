@@ -1,0 +1,42 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "e83c6b43c1c8d5f2c5581b63a94af8a853633618",
+  "reviewedHead": "8bbbb847ac0511f2d5cf4897333057c26cbc836f",
+  "diffSha256": "92551ec516331bd3e361767c115f13dc7902da4c5801ddbb94ef0b0f4a5231b4",
+  "rawOutput": {
+    "file": "docs/reviews/8bbbb847-claude-internal-security.raw.txt",
+    "sha256": "6c0bab71c483dcfa540750902931f56feb7f97abbaefa578cfd486d2b9b8a5ff"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/waitlist/constants.tsx",
+      "summary": "cambia el texto de privacidad que la persona acepta y la waitlist no guarda qué versión aceptó cada registro (ya anotado como pendiente en TSK-278).",
+      "disposition": "accepted",
+      "reason": "Observacion menor anotada como pendiente; el propietario eligio la opcion 1 (2026-12-03) sin revisar cada linea."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-emails.ts",
+      "summary": "asunto y cuerpo dicen ggcopilot pero el remitente (WAITLIST_EMAIL_FROM) queda fuera del diff; si sigue con la marca anterior, un enlace de confirmación con nombre distinto al remitente parece suplantación. Verificar antes de publicar.",
+      "disposition": "accepted",
+      "reason": "Observacion menor anotada como pendiente; el propietario eligio la opcion 1 (2026-12-03) sin revisar cada linea."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/server/companion/companion-scripts.ts",
+      "summary": "los diálogos mezclan ambas marcas (título, publisher y nombre del programa siguen como D2KIRO; la web citada es ggcopilot), lo que dificulta al usuario saber si el instalador es legítimo. Pendiente declarado en TSK-278.",
+      "disposition": "accepted",
+      "reason": "Observacion menor anotada como pendiente; el propietario eligio la opcion 1 (2026-12-03) sin revisar cada linea."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}

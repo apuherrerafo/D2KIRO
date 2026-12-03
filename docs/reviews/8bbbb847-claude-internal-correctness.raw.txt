@@ -1,0 +1,31 @@
+Revisión interna de Claude (correctitud y contratos, v1). No es independiente del autor: comparte modelo con quien escribió el código.
+
+Base: origin/release/mvp-beta (e83c6b43c1c8d5f2c5581b63a94af8a853633618)
+Head: 8bbbb847ac0511f2d5cf4897333057c26cbc836f
+Método: solo lectura (git diff, git grep, sed). No se ejecutó código, pruebas ni CI.
+
+Hallazgos
+
+1. BAJA — apps/web/server/companion/companion-installer.ts: la línea de cabecera del instalador personal sigue diciendo "Contiene tu conexion personal con D2KIRO: no lo compartas", que remite al sitio; su equivalente en gsi-windows-installer.ts sí pasó a "con ggcopilot". El archivo no está en el diff; solo se ve al abrir el .cmd.
+2. BAJA — apps/web/lib/gsi-windows-installer.ts: los diálogos "No pudimos quitar la configuración de D2KIRO", "No había ninguna configuración de D2KIRO..." y "se quitó la configuración de D2KIRO" quedan con el nombre viejo, cuando la web llama a lo mismo "Descargar configuración ggcopilot" y "quitar ggcopilot de Dota". El diálogo de desinstalación correcta mezcla ambos nombres en un solo texto. Si se considera nombre de archivo o identificador, queda cubierto por lo ya aceptado.
+3. BAJA — docs/agents/tasks/TSK-278.md: el diff toca apps/web/server/companion/companion-scripts.ts y apps/web/lib/gsi-windows-installer.ts (y su prueba), fuera del write_scope declarado. Además "Pendiente: Companion, instaladores y descargas siguen como D2KIRO" ya no es exacto, porque las frases de instaladores que remiten al sitio sí cambiaron, y "Implementado" no las menciona; el título sigue hablando solo de páginas públicas.
+
+Comprobado sin hallazgos
+- Contratos engine/web: sin cambios de tipos, rutas, claves, esquemas ni identificadores. apps/engine no está en el diff.
+- Los marcadores #D2KIRO-*, variables D2KIRO_*, nombres de archivo, la cabecera '"D2KIRO"' del cfg y RETENTION_KEY siguen intactos.
+- En esports-live y landing, las líneas añadidas que no son comentarios son solo texto visible y sus pruebas.
+- Búsqueda de aserciones con el nombre viejo sobre texto cambiado en e2e, qa y pruebas: no se encontraron (búsqueda por patrón, no por ejecución).
+- Las nuevas cadenas en PowerShell no introducen comillas que rompan los literales.
+- Ningún text-transform visto en las clases de marca y kicker revisadas que altere la grafía en minúsculas.
+- Metadatos de /login (noindex) y /waitlist (canonical): coherentes con la prueba nueva, que sí comprueba lo que declara.
+- Quitar replaceAll("D2KIRO","") en Counterfactual.test.tsx es correcto: la marca nueva no tiene dígitos.
+
+Límites y notas (no son hallazgos)
+- La aserción "ggcopilot qued" de gsi-windows-installer.test.ts está en una suite que solo corre en Windows; no la ejecuté y un CI en Linux la omite.
+- El texto del runtime del Companion cambió sin subir COMPANION_VERSION (0.1.1): dos contenidos distintos comparten número. Solo es texto.
+- El título por defecto de layout.tsx ("Dota 2 draft coach") difiere en orden del de la portada ("Draft coach for Dota 2").
+- No revisé el contenido gráfico de favicon.ico.
+
+Archivos mirados: el diff completo base...head (app/, components/nav-bar, design/stories, features/, lib/gsi-windows-installer*, lib/waitlist-*, server/companion/companion-scripts.ts, docs/agents/tasks/TSK-278.md; en esports-live y landing parte se revisó filtrando líneas no comentario), más companion-installer.ts, proxy.ts y las hojas CSS de marca como contexto.
+
+Veredicto: APROBADO CON OBSERVACIONES
