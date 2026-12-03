@@ -85,7 +85,7 @@ describe("Counterfactual: the ranking is derived, and the change has a cause", (
 
   it("stays qualitative: no number, percentage or win rate is ever rendered", () => {
     for (const stage of COUNTERFACTUAL_STAGES) {
-      const text = (renderObject(stage).textContent ?? "").replaceAll("GG Copilot", "");
+      const text = (renderObject(stage).textContent ?? "").replaceAll("ggcopilot", "");
       expect(/\d+(\.\d+)?\s*%/.test(text)).toBe(false);
       expect(/win ?rate|probab|confidence|\bpts\b|\bmmr\b/i.test(text)).toBe(false);
       /* The only digits on the object are the seats (Pos 2) and the three rank numerals. */

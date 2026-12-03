@@ -51,7 +51,7 @@ const ERROR_TEXT: Record<SubmitError, string> = {
   rate_limited: "Hiciste demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.",
   cooldown: "Tu solicitud anterior fue rechazada hace poco. Podrás volver a pedir acceso pasadas 24 horas.",
   unavailable: "No pudimos guardar tu solicitud. Inténtalo de nuevo en unos minutos.",
-  network: "No hay conexión con GG Copilot. Revisa tu internet e inténtalo de nuevo.",
+  network: "No hay conexión con ggcopilot. Revisa tu internet e inténtalo de nuevo.",
   expired: "Pasó demasiado tiempo desde que entraste con Steam. Vuelve a entrar con Steam y envía tu solicitud.",
 };
 

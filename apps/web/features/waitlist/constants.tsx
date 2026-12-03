@@ -3,10 +3,10 @@ import type { ConfirmFailure, SignupFailure } from "./types";
 // Todo el texto visible de la waitlist, en inglés como la portada desde la que se llega.
 
 export const SIGNUP_COPY = {
-  title: "Join the GG Copilot waitlist",
-  lede: "Leave your email and confirm it. GG Copilot LIVE is coming later for people on the waitlist; it is not available yet.",
+  title: "Join the ggcopilot waitlist",
+  lede: "Leave your email and confirm it. ggcopilot LIVE is coming later for people on the waitlist; it is not available yet.",
   access: "The waitlist does not open the draft coach. The beta is private and by invitation.",
-  privacy: "We keep your email only to run this waitlist and to send you news about the beta and GG Copilot LIVE.",
+  privacy: "We keep your email only to run this waitlist and to send you news about the beta and ggcopilot LIVE.",
   label: "Email",
   trap: "Leave this field empty",
   submit: "Join the waitlist",
@@ -23,18 +23,18 @@ export const SIGNUP_ERRORS: Record<SignupFailure, string> = {
   full: "The waitlist cannot take signups right now. Nothing was saved or sent. Please come back later.",
   not_open: "The waitlist is not open yet. Please come back later.",
   unavailable: "We could not save your signup. Try again in a few minutes.",
-  network: "We cannot reach GG Copilot. Check your connection and try again.",
+  network: "We cannot reach ggcopilot. Check your connection and try again.",
 };
 
 export const CONFIRM_COPY = {
   title: "Confirm your email",
-  lede: "Press the button to confirm your spot on the GG Copilot waitlist.",
+  lede: "Press the button to confirm your spot on the ggcopilot waitlist.",
   submit: "Confirm my email",
   busy: "Confirming…",
   doneTitle: "You are on the waitlist",
   doneSent: "Your email is confirmed. We sent you a welcome email.",
   donePending: "Your email is confirmed, but the welcome email could not be sent. Enter your email on the waitlist page again later to receive it.",
-  doneAccess: "This does not open the draft coach: admission to the private beta is a separate step. GG Copilot LIVE is coming later.",
+  doneAccess: "This does not open the draft coach: admission to the private beta is a separate step. ggcopilot LIVE is coming later.",
   failedTitle: "Your email is not confirmed",
   signupAgain: "Go to the waitlist page",
 } as const;
@@ -44,5 +44,5 @@ export const CONFIRM_ERRORS: Record<ConfirmFailure, string> = {
   expired_link: "This link expired. Enter your email on the waitlist page again to get a new one.",
   rate_limited: "Too many attempts. Wait a few minutes and try again.",
   unavailable: "We could not confirm your email. Try again in a few minutes.",
-  network: "We cannot reach GG Copilot. Check your connection and try again.",
+  network: "We cannot reach ggcopilot. Check your connection and try again.",
 };

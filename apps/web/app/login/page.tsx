@@ -10,7 +10,7 @@ function singleParam(value: string | string[] | undefined): string | null {
   return null;
 }
 
-export const metadata: Metadata = { title: "Entrar · GG Copilot", robots: { index: false } };
+export const metadata: Metadata = { title: "Entrar · ggcopilot", robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;

@@ -172,7 +172,7 @@ describe("Memory Strip on the real landing", () => {
     expect(hero.querySelector('[data-testid="memory-strip"]')).toBeNull();
     expect(memory.querySelectorAll('[data-testid="memory-strip"]')).toHaveLength(1);
     expect(memory.querySelector('[data-testid="memory-strip"]')?.getAttribute("data-scene")).toBe("match-01");
-    expect(memory.querySelector("h2")?.textContent).toBe("The call is made. GG Copilot keeps it.");
+    expect(memory.querySelector("h2")?.textContent).toBe("The call is made. ggcopilot keeps it.");
     const stage = memory.querySelector(".ld-memory-stage") as HTMLElement;
     expect(stage.getAttribute("data-beat")).toBe("handoff");
     expect(stage.querySelector('[data-coach-slot="memory"]')).not.toBeNull();

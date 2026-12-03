@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CONFIRM_COPY } from "@/features/waitlist/constants";
 import { WaitlistConfirmPanel } from "@/features/waitlist";
 
-export const metadata: Metadata = { title: "Confirm your email · GG Copilot", robots: { index: false } };
+export const metadata: Metadata = { title: "Confirm your email · ggcopilot", robots: { index: false } };
 
 export default function WaitlistConfirmPage() {
   return (

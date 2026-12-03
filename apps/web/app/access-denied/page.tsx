@@ -37,7 +37,7 @@ function PrivateProfileHint({ show }: { show: boolean }) {
 
 function GenericNotice() {
   return (
-    <AppNotice tone="info" title="GG Copilot está en beta privada" testId="access-request-status">
+    <AppNotice tone="info" title="ggcopilot está en beta privada" testId="access-request-status">
       <p>Entra con tu cuenta de Steam: si todavía no estás en la lista, podrás enviar tu solicitud con un mensaje para el dueño.</p>
       <div className="ap-notice-actions">
         <AppLink href="/login" look="solid">
