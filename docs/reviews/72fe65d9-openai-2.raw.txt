@@ -1,0 +1,11 @@
+Head revisado: `72fe65d9fbccdc4ffcbf015155ad574eb82b3ba7`
+
+1. MEDIA — apps/web/proxy-seo-access.test.ts: las pruebas sólo invocan `proxy()`; no verifican que `robots.txt`, `sitemap.xml` u `opengraph-image` existan, rendericen ni devuelvan 200 en Next, por lo que pueden pasar aunque falle la ruta de metadata.
+2. BAJA — apps/web/app/robots.ts: `allow: "/"` habilita el rastreo de todas las rutas web autenticadas; sólo excluye API y engine, aunque el sitemap declara que las únicas páginas públicas indexables son `/` y `/waitlist`.
+3. BAJA — apps/web/features/landing/LandingPage.tsx: el documento conserva `<html lang="es">`; poner `lang="en"` en un `div` no corrige el idioma declarado del documento para la portada inglesa.
+
+Archivos revisados: `apps/web/app/opengraph-image.tsx`, `apps/web/app/robots.ts`, `apps/web/app/sitemap.ts`, `apps/web/features/landing/LandingPage.tsx`, `apps/web/features/landing/metadata.ts`, `apps/web/proxy-seo-access.test.ts`, `apps/web/proxy.ts`, `docs/agents/journal.md`, `docs/agents/tasks/TSK-277.md`.
+
+No ejecuté código ni pruebas.
+
+APROBADO CON OBSERVACIONES

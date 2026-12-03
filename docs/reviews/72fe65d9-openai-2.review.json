@@ -1,0 +1,39 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "openai-2",
+    "tool": "codex-cli 0.159.0 (correccion)",
+    "model": "gpt-5.6-terra"
+  },
+  "reviewedBase": "1872be00a11683035342b9e117eb3c6fdf079f8e",
+  "reviewedHead": "72fe65d9fbccdc4ffcbf015155ad574eb82b3ba7",
+  "diffSha256": "3525c644db8febc30b16ad3f2b68ba906a7900be96eafb1e6d8d34814fda32e9",
+  "rawOutput": {
+    "file": "docs/reviews/72fe65d9-openai-2.raw.txt",
+    "sha256": "20406e19c875fe4568692a2dc7361e0bb91a19fc25fa36dc3dded9928b3fa09d"
+  },
+  "findings": [
+    {
+      "severity": "MEDIA",
+      "file": "apps/web/proxy-seo-access.test.ts",
+      "summary": "las pruebas sólo invocan `proxy()`",
+      "disposition": "accepted",
+      "reason": "Aceptado por el propietario el 2026-12-03. Rutas comprobadas a mano con next start; queda como deuda de pruebas."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/app/robots.ts",
+      "summary": "habilita el rastreo de todas las rutas web autenticadas",
+      "disposition": "accepted",
+      "reason": "Aceptado por el propietario el 2026-12-03. Las rutas con sesion redirigen al login."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/landing/LandingPage.tsx",
+      "summary": "el documento conserva `<html lang=\"es\">`",
+      "disposition": "accepted",
+      "reason": "Aceptado por el propietario el 2026-12-03. Idioma por ruta queda para despues."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
