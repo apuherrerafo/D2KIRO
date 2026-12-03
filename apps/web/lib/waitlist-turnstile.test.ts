@@ -95,6 +95,12 @@ describe("el portero en el registro", () => {
     expect(existsSync(file)).toBe(false);
   });
 
+  test("con una sola clave, el envío sin token responde «no disponible»", async () => {
+    const half = createTurnstileVerifier({ TURNSTILE_SITE_KEY: KEYS.TURNSTILE_SITE_KEY });
+    expect(await signup(half, { turnstileToken: undefined })).toEqual({ status: 503, error: "unavailable" });
+    expect(outbox).toEqual([]);
+  });
+
   test("lo que no pasa el portero no gasta los intentos de la conexión", async () => {
     for (let index = 0; index < CLIENT_PER_DAY + 3; index += 1) await signup(gate("failed"));
     expect((await signup(gate("passed"))).status).toBe(202);

@@ -13,6 +13,8 @@ export const MAX_TURNSTILE_TOKEN_CHARS = 2048;
 export type TurnstileOutcome = "passed" | "failed" | "unavailable";
 
 export interface TurnstileVerifier {
+  /** Falta una de las dos claves: no se acepta a nadie, venga o no token. */
+  misconfigured?: boolean;
   verify(token: string, expectedHostname: string): Promise<TurnstileOutcome>;
 }
 
@@ -33,7 +35,7 @@ export function turnstileSiteKey(env: Env): string | null {
 export function createTurnstileVerifier(env: Env, fetchImpl: typeof fetch = fetch): TurnstileVerifier | null {
   const { siteKey, secretKey } = keys(env);
   if (siteKey === "" && secretKey === "") return null;
-  if (siteKey === "" || secretKey === "") return { verify: async () => "unavailable" };
+  if (siteKey === "" || secretKey === "") return { misconfigured: true, verify: async () => "unavailable" };
   return {
     async verify(token, expectedHostname) {
       try {

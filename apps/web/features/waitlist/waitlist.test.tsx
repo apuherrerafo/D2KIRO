@@ -84,6 +84,18 @@ describe("portero en pantalla", () => {
     delete window.turnstile;
   });
 
+  it("si la casilla no se puede pintar, se avisa", async () => {
+    window.turnstile = {
+      render: () => {
+        throw new Error("bad key");
+      },
+      remove: () => {},
+    };
+    const screen = render(<WaitlistSignupPanel siteKey="site" />);
+    await waitFor(() => expect(screen.getByRole("status").hidden).toBe(false));
+    delete window.turnstile;
+  });
+
   it("sin clave no pinta ninguna casilla", () => {
     const screen = render(<WaitlistSignupPanel />);
     expect(screen.queryByTestId("waitlist-challenge")).toBeNull();

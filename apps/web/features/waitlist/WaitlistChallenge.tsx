@@ -7,6 +7,8 @@ import { SIGNUP_COPY } from "./constants";
 // La casilla de Cloudflare Turnstile. Sin clave no pinta nada ni carga nada de terceros.
 
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+// Pasado este tiempo sin casilla se avisa: un botón apagado sin explicación no sirve.
+const LOAD_TIMEOUT_MS = 10_000;
 
 interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
@@ -19,24 +21,18 @@ declare global {
   }
 }
 
+/** Pide el script de nuevo: una etiqueta que quedó de antes sin cargar ya no avisa de nada. */
 function loadScript(onReady: () => void, onError: () => void): () => void {
-  let script = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_URL}"]`);
-  if (script === null) {
-    script = document.createElement("script");
-    script.src = SCRIPT_URL;
-    script.async = true;
-    document.head.appendChild(script);
-  }
-  const target = script;
-  function failed() {
-    target.remove(); // el próximo montaje lo vuelve a pedir
-    onError();
-  }
-  target.addEventListener("load", onReady);
-  target.addEventListener("error", failed);
+  document.querySelector(`script[src="${SCRIPT_URL}"]`)?.remove();
+  const script = document.createElement("script");
+  script.src = SCRIPT_URL;
+  script.async = true;
+  script.addEventListener("load", onReady);
+  script.addEventListener("error", onError);
+  document.head.appendChild(script);
   return () => {
-    target.removeEventListener("load", onReady);
-    target.removeEventListener("error", failed);
+    script.removeEventListener("load", onReady);
+    script.removeEventListener("error", onError);
   };
 }
 
@@ -64,19 +60,30 @@ export function WaitlistChallenge({ siteKey, onToken }: Props) {
       onToken(token);
     }
     function draw() {
-      if (widgetId !== null || container.current === null || window.turnstile === undefined) return;
-      widgetId = window.turnstile.render(container.current, {
-        sitekey: siteKey,
-        action: TURNSTILE_ACTION,
-        callback: solve,
-        "expired-callback": expire,
-        "error-callback": fail,
-      });
+      if (widgetId !== null || container.current === null) return;
+      // Un bloqueador puede responder con un script vacío.
+      if (window.turnstile === undefined) return fail();
+      try {
+        widgetId = window.turnstile.render(container.current, {
+          sitekey: siteKey,
+          action: TURNSTILE_ACTION,
+          callback: solve,
+          "expired-callback": expire,
+          "error-callback": fail,
+        });
+      } catch {
+        fail();
+      }
+    }
+    function giveUp() {
+      if (widgetId === null) fail();
     }
     let unload: (() => void) | null = null;
     if (window.turnstile === undefined) unload = loadScript(draw, fail);
-    draw();
+    else draw();
+    const timer = window.setTimeout(giveUp, LOAD_TIMEOUT_MS);
     return () => {
+      window.clearTimeout(timer);
       unload?.();
       if (widgetId !== null) window.turnstile?.remove(widgetId);
     };

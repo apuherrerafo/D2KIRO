@@ -145,11 +145,19 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
   async function challengeRefusal(headers: Headers, token: unknown, origin: string, now: number): Promise<Response | null> {
     const verifier = dependencies.turnstile ?? null;
     if (verifier === null) return null;
+    if (verifier.misconfigured === true) {
+      console.error("[waitlist] challenge keys incomplete");
+      return json({ error: "unavailable" }, 503);
+    }
     if (typeof token !== "string" || token.length === 0 || token.length > MAX_TURNSTILE_TOKEN_CHARS) return json({ error: "challenge_failed" }, 403);
     if (!limits.challenge.allow(clientKeys(headers).client, now)) return json({ error: "rate_limited" }, 429);
     const outcome = await verifier.verify(token, new URL(origin).hostname);
     if (outcome === "passed") return null;
-    if (outcome === "failed") return json({ error: "challenge_failed" }, 403);
+    if (outcome === "failed") {
+      // Muchos seguidos con gente real apuntan a claves de otro widget o a un dominio sin dar de alta.
+      console.error("[waitlist] challenge rejected");
+      return json({ error: "challenge_failed" }, 403);
+    }
     console.error("[waitlist] challenge verification unavailable");
     return json({ error: "unavailable" }, 503);
   }
