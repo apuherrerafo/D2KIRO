@@ -184,7 +184,11 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       } catch {
         console.error("[waitlist] email quota not saved");
         // El envío no va a salir: se libera para que el reintento no responda «revisa tu correo» sin haber enviado nada.
-        if (plan.kind !== "skip") releaseSend(file, plan.id, now);
+        try {
+          if (plan.kind !== "skip") releaseSend(file, plan.id, now);
+        } catch {
+          // la reserva caduca sola con el enfriamiento; la respuesta es la misma para cualquier correo
+        }
         return json({ error: "unavailable" }, 503);
       }
       if (plan.kind !== "skip") {
