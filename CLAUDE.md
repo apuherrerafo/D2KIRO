@@ -46,9 +46,10 @@ Dos procesos locales, independientes (`apps/web` nunca importa de `apps/engine`)
 - **Solo lo pedido, solo lo comprobado**: no se hace nada que no se haya pedido (lo demás se menciona en
   una línea, no se ejecuta) y no se afirma nada sin comprobarlo; lo no verificado se marca como tal. Un
   tema nuevo se investiga y se presenta antes de implementarlo.
-- **Marca**: el producto se llama `ggcopilot`. Ningún nombre viejo visible (D2KIRO, D2-Copilot); lo
-  controla `apps/web/brand-visible-names.test.ts`. Los identificadores técnicos (cookies, claves,
-  marcadores de instalador, carpetas, repo) no se renombran sin plan de migración.
+- **Marca**: el producto se llama `ggcopilot`. Ningún nombre viejo visible (D2KIRO, D2-Copilot); el control
+  automático es `apps/web/brand-visible-names.test.ts` (no cubre todo). No se renombran sin plan de
+  migración los identificadores técnicos (cookies, claves, marcadores de instalador, carpetas, archivos
+  descargables, repo) ni los nombres de programa instalado (`D2KIRO Companion`, `D2KIRO Visual`).
 - **Seguridad desde el diseño** (gate, no checklist): input externo validado en el borde; queries sólo
   vía Drizzle; sin `innerHTML` con datos; secretos sólo en `process.env` (literal sospechoso = FAIL);
   mínimo privilegio por agente; `@redteam` con seguridad como gate binario; `/castoff` obligatorio
