@@ -40,7 +40,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2 (fijado por SHA)
 
-      - name: Review evidence is real, bound to this exact diff, current and from 2+ providers
+      - name: Review evidence is bound to this exact diff and current
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
