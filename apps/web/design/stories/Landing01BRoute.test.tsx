@@ -51,7 +51,7 @@ describe("Landing route `/`", () => {
 describe("Landing metadata", () => {
   it("is specific to the product and makes no forbidden claim", () => {
     const description = String(LANDING_METADATA.description);
-    expect(String(LANDING_METADATA.title)).toContain("D2KIRO");
+    expect(String(LANDING_METADATA.title)).toContain("GG Copilot");
     expect(description).toContain("draft");
     expect(LANDING_METADATA.openGraph?.title).toBe(LANDING_METADATA.title as string);
     expect(LANDING_METADATA.openGraph?.description).toBe(description);

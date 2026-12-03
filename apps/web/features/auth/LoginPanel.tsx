@@ -17,20 +17,20 @@ function LoginFailureNotice({ show }: { show: boolean }) {
   );
 }
 
-// <Dominio><Cosa>: la pantalla de acceso. Dice qué pasa al entrar (Steam confirma quién eres, D2KIRO no ve tu contraseña)
+// <Dominio><Cosa>: la pantalla de acceso. Dice qué pasa al entrar (Steam confirma quién eres, GG Copilot no ve tu contraseña)
 // y si el intento anterior falló. Una sola acción.
 export function LoginPanel({ failed }: { failed: boolean }) {
   return (
     <Glass className="ap-login" surfaceLevel="3">
       <header className="ap-head">
-        <p className="ap-kicker">D2KIRO · beta privada</p>
+        <p className="ap-kicker">GG Copilot · beta privada</p>
         <h1 className="ap-title">Entra con tu cuenta de Steam</h1>
         <p className="ap-lede">Tu pool de héroes, tus equipos y tus drafts quedan guardados en tu cuenta.</p>
       </header>
       <LoginFailureNotice show={failed} />
       <ol className="ap-steps">
         <li className="ap-step">Steam te pide confirmar que eres tú, en su propia página.</li>
-        <li className="ap-step">D2KIRO nunca ve ni guarda tu contraseña de Steam.</li>
+        <li className="ap-step">GG Copilot nunca ve ni guarda tu contraseña de Steam.</li>
         <li className="ap-step">Vuelves aquí con tu sesión abierta.</li>
       </ol>
       <div className="ap-actions">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SIGNUP_COPY } from "@/features/waitlist/constants";
 import { WaitlistSignupPanel } from "@/features/waitlist";
 
-export const metadata: Metadata = { title: "Waitlist · D2KIRO", description: SIGNUP_COPY.lede };
+export const metadata: Metadata = { title: "Waitlist · GG Copilot", description: SIGNUP_COPY.lede, alternates: { canonical: "/waitlist" } };
 
 export default function WaitlistPage() {
   return (

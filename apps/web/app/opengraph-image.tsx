@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "D2KIRO — Draft coach for Dota 2";
+export const alt = "GG Copilot — Draft coach for Dota 2";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -23,7 +23,7 @@ export default function OpengraphImage() {
   return new ImageResponse(
     (
       <div style={FRAME}>
-        <div style={{ fontSize: 40 }}>D2KIRO · Draft coach for Dota 2</div>
+        <div style={{ fontSize: 40 }}>GG Copilot · Draft coach for Dota 2</div>
         <div style={{ fontSize: 88, marginTop: 32 }}>Draft data in.</div>
         <div style={{ fontSize: 88 }}>Your next call out.</div>
       </div>
