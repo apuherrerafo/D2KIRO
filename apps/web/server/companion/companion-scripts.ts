@@ -132,7 +132,7 @@ function New-HexToken {
   return -join ($bytes | ForEach-Object { $_.ToString('x2') })
 }
 
-# A cfg D2KIRO's site generated (direct Dota -> https link) -> its origin, live id and link token. Exact shape or
+# A cfg ggcopilot's site generated (direct Dota -> https link) -> its origin, live id and link token. Exact shape or
 # nothing: the same anchored pattern the GSI installer validates with. Never printed, never logged.
 function Read-RemoteLink([string]$Text) {
   if ($null -eq $Text -or $Text.Length -gt 4096) { return $null }
@@ -310,8 +310,8 @@ while (-not $Shared.Stop) {
 export const COMPANION_RUNTIME_PS = String.raw`# D2KIRO Companion ${COMPANION_VERSION} -- corre en segundo plano en tu PC (Windows PowerShell, nada extra que instalar).
 # Que hace:
 #   - mantiene ${GSI_CFG_FILENAME} en Dota 2 apuntando a ESTA PC (127.0.0.1);
-#   - recibe lo que Dota informa (Game State Integration) y lo reenvia a tu sesion en vivo de D2KIRO,
-#     solo las secciones que D2KIRO ya usaba (${COMPANION_FORWARD_SECTIONS.join(", ")}) y, de los eventos,
+#   - recibe lo que Dota informa (Game State Integration) y lo reenvia a tu sesion en vivo de ggcopilot,
+#     solo las secciones que ggcopilot ya usaba (${COMPANION_FORWARD_SECTIONS.join(", ")}) y, de los eventos,
 #     unicamente el numero de cada heroe baneado (nada mas de ningun evento);
 #   - guarda diagnosticos SOLO en esta PC (diagnostics\), acotados y rotados, sin el token de conexion.
 # Que NO hace: no pide tu cuenta de Steam, no lee la memoria de Dota, no sube los diagnosticos a ningun lado.
@@ -507,10 +507,10 @@ function Set-Link($Remote) {
   $Shared.Upstream = 'connecting'
   $Shared.HeartbeatDirty = $true
   $Shared.LinkVersion = $Shared.LinkVersion + 1
-  Write-Log 'paired with a new D2KIRO link (adopted from a downloaded cfg)'
+  Write-Log 'paired with a new ggcopilot link (adopted from a downloaded cfg)'
 }
 
-# Keeps OUR cfg in every Dota folder. A D2KIRO cfg the site generated (a fresh "instalador para Windows"
+# Keeps OUR cfg in every Dota folder. A ggcopilot cfg the site generated (a fresh "instalador para Windows"
 # download) is not overwritten blindly: its link is adopted first, so re-pairing is just downloading it again.
 function Sync-DotaCfg {
   $S.lastCfgSync = [DateTime]::UtcNow
@@ -1114,7 +1114,7 @@ $Runtime = $null
 try { $Runtime = Read-Block 'RUNTIME' } catch { $Runtime = $null }
 if ($null -eq $Runtime -or $Runtime.Length -lt 1000) { Show-Result ('Este instalador está incompleto o fue modificado.' + $NL + $NL + 'Descarga uno nuevo desde la página de ggcopilot. No se cambió nada.') $false; exit 4 }
 
-# Pairing, freshest first: the link inside this download, then a D2KIRO cfg the site generated that is
+# Pairing, freshest first: the link inside this download, then a ggcopilot cfg the site generated that is
 # installed in Dota (e.g. «Descargar instalador para Windows»), then the Companion's previous pairing.
 $Link = $null
 $Embedded = $null
@@ -1174,7 +1174,7 @@ if (-not $NoAutostart) {
     New-Item -Path $UninstallKey -Force | Out-Null
     Set-ItemProperty -Path $UninstallKey -Name 'DisplayName' -Value 'D2KIRO Companion'
     Set-ItemProperty -Path $UninstallKey -Name 'DisplayVersion' -Value $CompanionVersion
-    Set-ItemProperty -Path $UninstallKey -Name 'Publisher' -Value 'D2KIRO'
+    Set-ItemProperty -Path $UninstallKey -Name 'Publisher' -Value 'ggcopilot'
     Set-ItemProperty -Path $UninstallKey -Name 'InstallLocation' -Value $AppDir
     Set-ItemProperty -Path $UninstallKey -Name 'UninstallString' -Value ('"' + $UninstallCmdPath + '"')
     Set-ItemProperty -Path $UninstallKey -Name 'NoModify' -Value 1 -Type DWord

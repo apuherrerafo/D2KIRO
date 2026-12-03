@@ -164,7 +164,7 @@ function Find-AllDotaCfgFolders([bool]$IncludeLeftovers) {
 // `D2KIRO_TEST_STEAM_ROOT` / `D2KIRO_TEST_NO_DIALOG` exist only for the Windows integration test: the
 // first replaces Steam discovery with one folder (no registry, no drive scan), the second skips the dialog.
 const POWERSHELL_SCRIPT = String.raw`${SCRIPT_BEGIN}
-# D2KIRO -- conexion con Dota 2 (Game State Integration).
+# ggcopilot -- conexion con Dota 2 (Game State Integration).
 # Que hace: busca Dota 2 en tus bibliotecas de Steam y copia UN archivo,
 #   gamestate_integration_d2kiro.cfg, en game\dota\cfg\gamestate_integration\ (o lo quita).
 # Que NO hace: no toca ningun otro archivo de Dota ni de Steam, no lee tu cuenta de Steam,
@@ -185,7 +185,7 @@ function Show-Result([string]$Text, [bool]$Ok) {
     Add-Type -AssemblyName System.Windows.Forms
     $icon = [System.Windows.Forms.MessageBoxIcon]::Information
     if (-not $Ok) { $icon = [System.Windows.Forms.MessageBoxIcon]::Warning }
-    [void][System.Windows.Forms.MessageBox]::Show($Text, 'D2KIRO', [System.Windows.Forms.MessageBoxButtons]::OK, $icon)
+    [void][System.Windows.Forms.MessageBox]::Show($Text, 'ggcopilot', [System.Windows.Forms.MessageBoxButtons]::OK, $icon)
   } catch {
     [void](Read-Host 'Presiona Enter para cerrar')
   }
@@ -193,7 +193,7 @@ function Show-Result([string]$Text, [bool]$Ok) {
 
 ${DOTA_DISCOVERY_PS}
 # The cfg rides at the end of this file as data. Exact shape or nothing: the very file the site generates
-# (one https uri to the D2KIRO ingest path, one 64-hex token, fixed keys), printable ASCII only.
+# (one https uri to the ggcopilot ingest path, one 64-hex token, fixed keys), printable ASCII only.
 function Read-Payload {
   $self = [IO.File]::ReadAllText($env:D2KIRO_SELF)
   $begin = '#D2KIRO-' + 'CFG-BEGIN'
@@ -218,11 +218,11 @@ if ($Mode -eq 'uninstall') {
       if ([IO.File]::Exists($file)) { [IO.File]::Delete($file); $removed++ }
     }
   } catch {
-    Show-Result ('No pudimos quitar la configuración de D2KIRO. Cierra Dota 2 y prueba de nuevo.') $false
+    Show-Result ('No pudimos quitar la configuración de ggcopilot. Cierra Dota 2 y prueba de nuevo.') $false
     exit 3
   }
-  if ($removed -eq 0) { Show-Result ('No había ninguna configuración de D2KIRO instalada en Dota 2.' + $NL + $NL + 'No se cambió nada.') $true; exit 0 }
-  Show-Result ('Listo: se quitó la configuración de D2KIRO de Dota 2.' + $NL + $NL + 'Reinicia Dota 2. Para cortar también la conexión desde el sitio, usa «Desconectar Dota» en la página de ggcopilot.') $true
+  if ($removed -eq 0) { Show-Result ('No había ninguna configuración de ggcopilot instalada en Dota 2.' + $NL + $NL + 'No se cambió nada.') $true; exit 0 }
+  Show-Result ('Listo: se quitó la configuración de ggcopilot de Dota 2.' + $NL + $NL + 'Reinicia Dota 2. Para cortar también la conexión desde el sitio, usa «Desconectar Dota» en la página de ggcopilot.') $true
   exit 0
 }
 
@@ -293,8 +293,8 @@ function assertEmbeddableCfg(cfg: string): void {
 export function buildWindowsGsiInstaller(cfg: string): string {
   assertEmbeddableCfg(cfg);
   return toCrlf([
-    ...batchHeader("install", "D2KIRO - Conectar Dota 2", [
-      "D2KIRO - instalador de la conexion con Dota 2 (Game State Integration).",
+    ...batchHeader("install", "ggcopilot - Conectar Dota 2", [
+      "ggcopilot - instalador de la conexion con Dota 2 (Game State Integration).",
       `Copia UN archivo (${GSI_CFG_FILENAME}) en la carpeta de integraciones de Dota 2.`,
       "No toca ningun otro archivo, no lee tu cuenta de Steam y no se conecta a internet.",
       "Contiene tu conexion personal con ggcopilot: no lo compartas. Se borra solo al terminar.",
@@ -313,8 +313,8 @@ export function buildWindowsGsiInstaller(cfg: string): string {
 /** The uninstaller: removes only `gamestate_integration_d2kiro.cfg` from every Dota folder found. No credential inside. */
 export function buildWindowsGsiUninstaller(): string {
   return toCrlf([
-    ...batchHeader("uninstall", "D2KIRO - Quitar la conexion con Dota 2", [
-      "D2KIRO - quita la conexion con Dota 2 (Game State Integration).",
+    ...batchHeader("uninstall", "ggcopilot - Quitar la conexion con Dota 2", [
+      "ggcopilot - quita la conexion con Dota 2 (Game State Integration).",
       `Borra solo ${GSI_CFG_FILENAME} de la carpeta de integraciones de Dota 2.`,
       "No toca ningun otro archivo, no lee tu cuenta de Steam y no se conecta a internet.",
     ]),
