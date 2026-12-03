@@ -160,7 +160,7 @@ function Panel(props: { requests: PendingRequest[]; busy: boolean; failed: boole
         ))}
       </ul>
       <SoundToggle enabled={soundEnabled} blocked={soundBlocked} onToggle={onToggleSound} />
-      <p className="ap-hint">Los avisos y el sonido funcionan solo con D2KIRO abierto en el navegador. Con el navegador cerrado no te llega nada.</p>
+      <p className="ap-hint">Los avisos y el sonido funcionan solo con ggcopilot abierto en el navegador. Con el navegador cerrado no te llega nada.</p>
       <Link href="/admin/feedback" className="ap-btn ap-btn--quiet" data-testid="admin-bell-feedback-link">Bandeja de feedback</Link>
     </div>
   );

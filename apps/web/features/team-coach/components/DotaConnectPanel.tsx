@@ -137,7 +137,7 @@ export function AdvancedConnectionOptions({ manualLabel, onDownload }: AdvancedC
           </ol>
         </details>
         <span className="ll-text ll-text--muted">
-          ¿Quieres quitar D2KIRO de Dota en esta PC?{" "}
+          ¿Quieres quitar ggcopilot de Dota en esta PC?{" "}
           <a href={GSI_UNINSTALLER_URL} download className="ll-link" data-testid="gsi-uninstaller-download">
             Descargar el desinstalador
           </a>
@@ -237,7 +237,7 @@ function ConnectBody({ open, awaitingDownload, onConnect, onDownload }: { open: 
   }
   return (
     <>
-      <DotaSetupSteps manualLabel="Descargar configuración D2KIRO" showInstaller onDownload={onDownload} />
+      <DotaSetupSteps manualLabel="Descargar configuración ggcopilot" showInstaller onDownload={onDownload} />
       <AwaitingDownload awaiting={awaitingDownload} />
     </>
   );
@@ -303,7 +303,7 @@ function LifetimeNotice({ lifetime }: { lifetime: LinkLifetime }) {
   if (lifetime === "healthy") return null;
   if (lifetime === "expiring") return <span className="ll-text ll-text--muted" role="status" data-testid="dota-link-expiring">La conexión vence pronto</span>;
   return (
-    <LiveNotice tone="warn" testId="dota-link-expired" title="Conexión de D2KIRO vencida">
+    <LiveNotice tone="warn" testId="dota-link-expired" title="Conexión de ggcopilot vencida">
       <span className="ll-notice-body">Vuelve a vincular el Companion para continuar.</span>
     </LiveNotice>
   );

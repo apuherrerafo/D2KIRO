@@ -93,5 +93,5 @@ export function mineRelationOf(seat: LiveSeat): "mine" | "mine-unconfirmed" {
 
 export const LIVE_FOOT_NOTE = "Abrir el análisis no elige el héroe ni envía nada a Dota. El pick lo haces tú dentro de Dota.";
 export const LIVE_EMPTY_COLUMN_COPY = "Sin recomendaciones disponibles con la información actual. Cuando Dota informe más del draft, esta columna se recalcula sola.";
-export const LIVE_BLOCKED_COPY = "Sin recomendaciones por ahora: la captura del draft está incompleta y D2KIRO no recomienda sobre un draft a medias. En cuanto Dota informe lo que falta, el tablero aparece solo.";
-export const LIVE_PICK_SEAT_COPY = "Elige tu posición para ver tu columna. Se guarda en tu draft en vivo y D2KIRO no supone cuál eres.";
+export const LIVE_BLOCKED_COPY = "Sin recomendaciones por ahora: la captura del draft está incompleta y ggcopilot no recomienda sobre un draft a medias. En cuanto Dota informe lo que falta, el tablero aparece solo.";
+export const LIVE_PICK_SEAT_COPY = "Elige tu posición para ver tu columna. Se guarda en tu draft en vivo y ggcopilot no supone cuál eres.";

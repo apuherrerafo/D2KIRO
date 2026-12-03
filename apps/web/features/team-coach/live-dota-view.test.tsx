@@ -115,7 +115,7 @@ describe("LiveDotaView -- connect Dota", () => {
       expect(companion.textContent).toBe("Instalar D2KIRO Companion");
       expect(companion.closest("form")!.getAttribute("method")).toBe("post");
       expect(companion.closest("form")!.getAttribute("action")).toBe("/api/live/companion-installer");
-      expect(view.getByTestId("companion-install").textContent).toContain("Instálalo una sola vez. Después solo abre D2KIRO, abre Dota 2 y juega.");
+      expect(view.getByTestId("companion-install").textContent).toContain("Instálalo una sola vez. Después solo abre ggcopilot, abre Dota 2 y juega.");
       expect(view.getByTestId("companion-install").textContent).toContain("arranca solo con Windows");
       // The legacy GSI installer is gone from the normal flow: no button, no form, no wording.
       expect(view.queryByTestId("gsi-installer-download")).toBeNull();
@@ -132,7 +132,7 @@ describe("LiveDotaView -- connect Dota", () => {
       expect(view.getByTestId("gsi-uninstaller-download").getAttribute("href")).toBe("/api/live/gsi-uninstaller");
       expect(steps.textContent).toContain("game\\dota\\cfg\\gamestate_integration");
       const download = view.getByTestId("gsi-download");
-      expect(download.textContent).toBe("Descargar configuración D2KIRO");
+      expect(download.textContent).toBe("Descargar configuración ggcopilot");
       expect(download.closest("form")!.getAttribute("action")).toBe("/api/live/gsi-config");
       expect(view.getByTestId("live-dota").textContent).not.toMatch(DEVELOPER_TERMS);
       view.unmount();
@@ -194,7 +194,7 @@ describe("LiveDotaView -- connect Dota", () => {
       expect(statusText).toContain("Dire");
       const partial = view.getByTestId("live-capture-partial").textContent ?? "";
       expect(partial).toContain("Draft automático incompleto");
-      expect(partial).toContain("D2KIRO todavía no está recibiendo todo el draft de esta partida.");
+      expect(partial).toContain("ggcopilot todavía no está recibiendo todo el draft de esta partida.");
       expect(view.getByTestId("live-capture-status").textContent ?? "").not.toMatch(/entrada manual|cargá|cargar|a mano|bans y picks/i);
       expect(view.getByTestId("live-capture-capabilities").textContent).toBe("Dota informa — bando: sí · tu héroe: sí · bans: no · picks aliados: no · picks rivales: no");
       expect(view.queryByTestId("live-manual-entry")).toBeNull();
@@ -445,9 +445,9 @@ describe("LiveDotaView -- link lifetime (frontend defense)", () => {
     const site = await renderWithExpiry(new Date(NOW - 1000).toISOString(), liveStatus(LINK.sessionId, { companion: SILENT }));
     await withSite(site, async () => {
       const view = render(<LiveDotaView now={() => NOW} />);
-      await waitFor(() => expect(view.getByTestId("dota-link-expired").textContent).toContain("Conexión de D2KIRO vencida"));
+      await waitFor(() => expect(view.getByTestId("dota-link-expired").textContent).toContain("Conexión de ggcopilot vencida"));
       expect(view.getByTestId("dota-link-expired").textContent).toContain("Vuelve a vincular el Companion para continuar.");
-      expect(view.getByTestId("live-capture-status").textContent).toContain("Conexión de D2KIRO vencida");
+      expect(view.getByTestId("live-capture-status").textContent).toContain("Conexión de ggcopilot vencida");
       expect(view.container.textContent).not.toContain("Companion sin señal");
       // The existing pairing is offered (no second installer) and the setup is open.
       expect(view.getAllByTestId("companion-installer-download")).toHaveLength(1);

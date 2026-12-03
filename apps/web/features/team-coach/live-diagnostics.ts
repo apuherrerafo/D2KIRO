@@ -230,7 +230,7 @@ export function rosterCandidate(diagnostics: Pick<LiveDiagnostics, "structure">)
 /** The text "Copiar diagnóstico" puts on the clipboard: stable keys, no identifiers. */
 export function formatLiveDiagnosticReport(diagnostics: LiveDiagnostics): string {
   const lines = [
-    "D2KIRO LIVE DIAGNOSTIC",
+    "ggcopilot LIVE DIAGNOSTIC",
     `engine: ${diagnostics.engine}`,
     `dotaLink: ${yesNo(diagnostics.dotaLink)}`,
     `reading: ${diagnostics.reading}`,

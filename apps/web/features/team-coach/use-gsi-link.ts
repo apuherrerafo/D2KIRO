@@ -6,7 +6,7 @@ import { GSI_LINK_POLL_MS, GSI_LINK_REFRESH_MS } from "./constants";
 import type { GsiLinkView } from "./types";
 
 // TSK-219 -- the account's Dota link as /live-draft sees it. Read once on load; after "Descargar
-// configuración D2KIRO" it is re-read every GSI_LINK_POLL_MS until the NEW link shows up (the download
+// configuración ggcopilot" it is re-read every GSI_LINK_POLL_MS until the NEW link shows up (the download
 // is a plain form POST, so the page learns about it only by asking). Never holds the link's token.
 
 /** Give up waiting for a download after this many polls (~2 min); the Player can always reload. */

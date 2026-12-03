@@ -148,7 +148,7 @@ export function LiveDiagnosticsPanel(props: LiveDiagnosticsPanelProps) {
             <Row label="Primer paquete de Dota recibido" presence={presenceOfFlag(diagnostics.firstGsiPacket)} testId="diag-connection-first-packet" />
             <ValueRow label="Estado" value={lastKnown(diagnostics, connectionText(diagnostics))} testId="diag-connection-state" />
             <ValueRow label="Último paquete hace" value={lastKnown(diagnostics, ageText(diagnostics.lastUpdateAgeMs))} testId="diag-connection-age" />
-            <Row label="Dota → D2KIRO por HTTPS activo" presence={presenceOfFlag(diagnostics.remoteGsiHttps)} testId="diag-connection-remote-https" />
+            <Row label="Dota → ggcopilot por HTTPS activo" presence={presenceOfFlag(diagnostics.remoteGsiHttps)} testId="diag-connection-remote-https" />
           </ul>
         </div>
         <div className="ll-item" data-testid="diag-visual">

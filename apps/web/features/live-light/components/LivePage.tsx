@@ -15,7 +15,7 @@ export function LivePage({ testId, children }: LivePageProps) {
   return (
     <main className="ll-main" data-testid={testId}>
       <SimulatorLightScope className="ll-page">
-        <h1 className="ll-title">D2KIRO · Draft en vivo</h1>
+        <h1 className="ll-title">ggcopilot · Draft en vivo</h1>
         {children}
       </SimulatorLightScope>
     </main>
