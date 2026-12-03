@@ -37,6 +37,7 @@ function api() {
     now: () => clock,
     mailer: { send: async (email) => void outbox.push(email) },
     limits,
+    maxEmailsPerDay: 100_000, // aquí se prueban los otros frenos; el tope real tiene sus pruebas en waitlist-handler.test.ts
   });
 }
 
