@@ -9,4 +9,5 @@ export const LANDING_METADATA: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: { title: TITLE, description: DESCRIPTION, type: "website", siteName: "D2KIRO" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };

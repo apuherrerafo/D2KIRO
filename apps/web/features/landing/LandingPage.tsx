@@ -64,7 +64,7 @@ function LandingBody({ coach, productState, showCoachPlaceholder }: Required<Pic
 
 export function LandingPage({ coach, motionMode = "system", productState = FAKE_PRODUCT_STATE, showCoachPlaceholder = false }: LandingPageProps) {
   return (
-    <div className="r3-page ld-root" data-landing="01b" data-testid="landing-01b" style={MOTION_VARS}>
+    <div className="r3-page ld-root" lang="en" data-landing="01b" data-testid="landing-01b" style={MOTION_VARS}>
       {/* Canonical Light, igual que el resto del producto: el tema lo declara el hijo `data-theme="light"` del alcance `.r3-page`. */}
       <div className="ld-theme" data-theme="light">
         <LabProvider value={{ autoplay: false, mode: motionMode }}>
