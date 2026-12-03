@@ -76,7 +76,7 @@ function DraftHero({ banned, step }: { banned: boolean; step: DraftStep }) {
     <li className={EL.hero} data-action={step.action}>
       <HeroIcon alt={step.hero} banned={banned} hero={step.heroId ?? step.hero} name={step.hero} size={banned ? "md" : "lg"} />
       <span>
-        <span className={EL.heroOrder}>{step.order}</span> {step.hero}
+        {step.order === null ? null : <span className={EL.heroOrder}>{step.order}</span>} {step.hero}
       </span>
     </li>
   );

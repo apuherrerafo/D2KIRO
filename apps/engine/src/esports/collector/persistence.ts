@@ -17,8 +17,8 @@ export function createLivePersistence(db: Database, retentionDays = 14): LivePer
           const at = snapshot.acquiredAt as string;
           tx.insert(esportsMatches).values({ steamMatchId: id, leagueId: snapshot.leagueId as number, firstObservedAt: at, lastObservedAt: at })
             .onConflictDoUpdate({ target: esportsMatches.steamMatchId, set: { lastObservedAt: at, leagueId: snapshot.leagueId as number } }).run();
-          // Keep only fields already normalized by the Steam adapter. This is not a provider payload.
-          const presentation = JSON.stringify({ teams: snapshot.teams, bestOf: snapshot.bestOf, seriesWins: snapshot.seriesWins, draft: snapshot.draft, availability: snapshot.availability, declaredStreamDelaySeconds: snapshot.declaredStreamDelaySeconds });
+          // Keep only public scoreboard draft fields. `Draft.playerHeroes` may carry AccountId in memory.
+          const presentation = JSON.stringify({ teams: snapshot.teams, bestOf: snapshot.bestOf, seriesWins: snapshot.seriesWins, draft: publicDraft(snapshot.draft), availability: snapshot.availability, declaredStreamDelaySeconds: snapshot.declaredStreamDelaySeconds });
           tx.insert(esportsSnapshots).values({ steamMatchId: id, acquiredAt: at, gameTimeSeconds: snapshot.gameTimeSeconds, radiantScore: snapshot.score?.radiant, direScore: snapshot.score?.dire, radiantNetWorth: snapshot.netWorth?.radiant, direNetWorth: snapshot.netWorth?.dire, presentationJson: presentation })
             .onConflictDoNothing().run();
           for (const [index, stat] of (snapshot.playerStats ?? []).entries()) {
@@ -37,4 +37,9 @@ export function createLivePersistence(db: Database, retentionDays = 14): LivePer
       });
     },
   };
+}
+
+function publicDraft(draft: ResolverOutput["professional"][number]["snapshot"]["draft"]) {
+  if (!draft?.scoreboard) return undefined;
+  return { scoreboard: { picks: draft.scoreboard.picks, bans: draft.scoreboard.bans } };
 }

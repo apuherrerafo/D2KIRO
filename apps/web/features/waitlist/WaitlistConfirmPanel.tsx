@@ -14,6 +14,10 @@ function tokenFromHash(): string {
   return new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
 }
 
+function invitationFromHash(): string {
+  return new URLSearchParams(window.location.hash.slice(1)).get("invite") ?? "";
+}
+
 function failureOf(state: ConfirmState): ConfirmFailure | null {
   if (state.kind !== "ready") return null;
   return state.failure;
@@ -55,7 +59,8 @@ export function WaitlistConfirmPanel() {
 
   async function confirm() {
     setState({ kind: "sending" });
-    const next = await requestConfirmation(tokenFromHash());
+    const invitation = invitationFromHash();
+    const next = invitation.length > 0 ? await requestInvitation(invitation) : await requestConfirmation(tokenFromHash());
     // El enlace ya se gastó: se quita de la barra de direcciones y del historial.
     if (next.kind === "done") window.history.replaceState(null, "", window.location.pathname);
     setState(next);
@@ -69,6 +74,9 @@ export function WaitlistConfirmPanel() {
       <AppNotice tone="success" title={CONFIRM_COPY.doneTitle} testId="waitlist-confirm-done">
         <p>{welcomeLine(state.welcomeSent)}</p>
         <p>{CONFIRM_COPY.doneAccess}</p>
+        <div className="ap-notice-actions">
+          <a className="ap-btn ap-btn--solid" href="/api/auth/steam/login">{CONFIRM_COPY.linkSteam}</a>
+        </div>
         {!state.welcomeSent && <SignupLink />}
       </AppNotice>
     );
@@ -83,4 +91,12 @@ export function WaitlistConfirmPanel() {
       </button>
     </div>
   );
+}
+
+async function requestInvitation(token: string): Promise<ConfirmState> {
+  try {
+    const response = await fetch("/api/waitlist/invitation", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
+    if (response.ok) return { kind: "done", welcomeSent: true };
+    return { kind: "ready", failure: response.status === 410 ? "expired_link" : "invalid_link" };
+  } catch { return { kind: "ready", failure: "network" }; }
 }

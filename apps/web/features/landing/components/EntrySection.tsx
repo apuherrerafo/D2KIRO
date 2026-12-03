@@ -16,8 +16,8 @@ export function EntrySection() {
   }
 
   return (
-    <LandingSection id="entry" kicker={ENTRY.kicker} layout="split" lede={ENTRY.lede} title={ENTRY.title}>
-      <div className="ld-waitlist">
+    <LandingSection id="early-access" kicker={ENTRY.kicker} layout="split" lede={ENTRY.lede} title={ENTRY.title}>
+      <div className="ld-waitlist" data-testid="waitlist-integration">
         <div className="ld-waitlist-action">
           <ActionPrimary onPress={handleEnter} testId="landing-enter">{CTA_LABEL}</ActionPrimary>
         </div>

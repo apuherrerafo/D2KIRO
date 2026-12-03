@@ -40,6 +40,7 @@ import { createSimulatorSessionRoutes } from "./routes/simulator-sessions";
 import { createTelemetryRoutes } from "./routes/telemetry";
 import { createTeamGroupRoutes } from "./routes/team-groups";
 import { createEsportsLiveRoutes } from "./routes/esports-live";
+import { createIdentityRoutes } from "./routes/identity";
 import { ProtocolSessionStore } from "./protocol-session";
 import { withHeroPoolOverride } from "./hero-pool-override";
 import { SessionStore, buildServerMessage, type ClientMessage } from "./session";
@@ -185,6 +186,7 @@ export function createApp<TSchema extends Record<string, unknown>>(deps: AppDeps
   const accountRoutes = createAccountRoutes(deps.db);
   const teamGroupRoutes = createTeamGroupRoutes({ db: deps.db });
   const esportsLiveRoutes = createEsportsLiveRoutes(deps.db);
+  const identityRoutes = createIdentityRoutes(deps.db, deps.internalAuthSecret);
   const simulatorRoutes = createSimulatorSessionRoutes({ db: deps.db });
   const metaRoutes = createMetaRoutes({ db: deps.db, openDotaClient: deps.openDotaClient, heroPositions: deps.heroPositions, metaSyncPolicy: deps.metaSyncPolicy });
   const draftPathsRoutes = createDraftPathsRoutes({
@@ -423,9 +425,9 @@ export function createApp<TSchema extends Record<string, unknown>>(deps: AppDeps
   }
 
   async function routeApiRequest(request: Request, url: URL): Promise<Response> {
+    if (request.method === "POST" && url.pathname.startsWith("/api/identity/")) return identityRoutes.post(request, url.pathname);
     if (request.method === "GET" && url.pathname === "/api/esports/live") {
-      const auth = requireHttpAccount(request);
-      return auth.ok ? esportsLiveRoutes.list() : auth.response;
+      return esportsLiveRoutes.list();
     }
     const esportsMatch = /^\/api\/esports\/live\/([^/]+)$/.exec(url.pathname);
     if (request.method === "GET" && esportsMatch) {

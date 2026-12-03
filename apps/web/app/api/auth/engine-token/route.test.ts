@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { verifyAccountToken } from "../../../../../engine/src/server/account-token";
 import { mintAccountToken } from "@/lib/account-token";
 import { createEngineTokenHandler } from "./route";
+import { canAccessBetaSession } from "@/lib/beta-session-access";
 
 const NOW = 1_787_500_000_000;
 const ACCOUNT_ID = 35_488_109;
@@ -12,6 +13,27 @@ function session(accountId = ACCOUNT_ID) {
 }
 
 describe("GET /api/auth/engine-token", () => {
+  test("invitado de base de datos recibe token y deja de recibirlo al revocarse", async () => {
+    let admitted = true;
+    const handler = createEngineTokenHandler({
+      getSession: async () => session(), renewSession: async () => true,
+      mint: () => "fixture-token", now: () => NOW, secret: () => INTERNAL_KEY,
+      isAllowed: (id) => canAccessBetaSession(id, { BETA_ALLOWED_STEAM_IDS: "111" }, async () => ({ kind: admitted ? "admitted" : "denied" })),
+    });
+    expect((await handler()).status).toBe(200);
+    admitted = false;
+    expect((await handler()).status).toBe(403);
+  });
+  test("espera la decisión asíncrona y no entrega token si fue revocado", async () => {
+    let minted = false;
+    const response = await createEngineTokenHandler({
+      getSession: async () => session(), renewSession: async () => true,
+      mint: () => { minted = true; return "unused"; }, now: () => NOW,
+      secret: () => INTERNAL_KEY, isAllowed: async () => false,
+    })();
+    expect(response.status).toBe(403);
+    expect(minted).toBe(false);
+  });
   test("sin sesión válida responde 401", async () => {
     const response = await createEngineTokenHandler({
       getSession: async () => session(),

@@ -92,6 +92,47 @@ export const accounts = sqliteTable("accounts", {
   createdAt: text("created_at").notNull(),
 });
 
+// Identity lifecycle: email activation establishes a public account; linking Steam establishes
+// the session identity; a separate, revocable grant opens Draft Copilot.  None of these tables
+// stores a SteamID64 or a raw email/invitation token.
+export const identityMembers = sqliteTable("identity_members", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  status: text("status").notNull().$type<"pending" | "activated" | "deleted">(),
+  createdAt: integer("created_at").notNull(),
+  activatedAt: integer("activated_at"),
+  steamAccountId: integer("steam_account_id").unique().references(() => accounts.steamAccountId),
+  unsubscribedAt: integer("unsubscribed_at"),
+  purgeAfter: integer("purge_after"),
+});
+
+export const identityTokens = sqliteTable("identity_tokens", {
+  hash: text("hash").primaryKey(),
+  memberId: text("member_id").notNull().references(() => identityMembers.id),
+  purpose: text("purpose").notNull().$type<"activation" | "recovery">(),
+  expiresAt: integer("expires_at").notNull(),
+  usedAt: integer("used_at"),
+  revokedAt: integer("revoked_at"),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const draftInvitations = sqliteTable("draft_invitations", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id").notNull().references(() => identityMembers.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: integer("created_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  usedAt: integer("used_at"),
+  revokedAt: integer("revoked_at"),
+});
+
+export const draftAccessGrants = sqliteTable("draft_access_grants", {
+  memberId: text("member_id").primaryKey().references(() => identityMembers.id),
+  invitationId: text("invitation_id").notNull().unique().references(() => draftInvitations.id),
+  grantedAt: integer("granted_at").notNull(),
+  revokedAt: integer("revoked_at"),
+});
+
 // Fase 1b (TSK-017, SPEC.md §9.4): hasta 5 héroes de comodidad del usuario local. `steam_account_id`
 // y `personal_baseline_winrate` vivían como filas de `settings` -- migradas a `accounts` en Fase 5
 // (migración 0005).

@@ -12,7 +12,7 @@ function StripSide({ picks, teamLabel }: { picks: DraftStep[]; teamLabel: string
   return (
     <ul aria-label={teamLabel} className={EL.stripSide}>
       {picks.map((pick) => (
-        <li key={pick.order} title={pick.hero}>
+        <li key={`${pick.side}-${pick.action}-${pick.heroId ?? pick.hero}`} title={pick.hero}>
           <HeroIcon alt={pick.hero} hero={pick.heroId ?? pick.hero} name={pick.hero} size="md" />
         </li>
       ))}

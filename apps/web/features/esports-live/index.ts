@@ -2,6 +2,7 @@
 export { EsportsLivePage, type EsportsLivePageProps } from "./EsportsLivePage";
 export { SeriesDetailPage, type SeriesDetailPageProps } from "./SeriesDetailPage";
 export { LiveShowcase, type LiveShowcaseProps } from "./LiveShowcase";
+export { EsportsLiveWidget, type EsportsLiveWidgetProps } from "./EsportsLiveWidget";
 export { LiveLabelsProvider } from "./labels-context";
 export { pickShowcase, showcaseStateOf } from "./showcase-model";
 export { parseLiveView } from "./components/LiveTabs";

@@ -3,9 +3,16 @@ import {
   blockersOf,
   computeFunctionalHash,
   computeMachineCertification,
+  gate,
   type FunctionalCertificationInputs,
   type GateResult,
 } from "./certify";
+
+test("un gate que excede su límite falla e identifica el timeout", () => {
+  const result = gate("timeout_test", "required", 'bun -e "setTimeout(() => {}, 5000)"', undefined, 100);
+  expect(result.status).toBe("FAIL");
+  expect(result.summary).toContain("timeout");
+});
 
 // R1 S7 (final blocker repair, Blocker 2 + Blocker 3) -- these tests exercise the PURE decision
 // functions certify.ts's `main()` calls, with fabricated inputs. None of them shell out, run the

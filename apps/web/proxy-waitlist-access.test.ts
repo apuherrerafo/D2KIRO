@@ -23,7 +23,7 @@ const KEYS = ["SESSION_SECRET", "INTERNAL_AUTH_SECRET", "PUBLIC_BASE_URL", "BETA
 const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 const originalFetch = globalThis.fetch;
 const COACH_PATHS = [
-  "/simulator", "/live-draft", "/draft", "/random-draft", "/hero-pool", "/heroes", "/meta", "/settings", "/team-groups", "/admin/invitaciones",
+  "/simulator", "/live-draft", "/draft", "/random-draft", "/hero-pool", "/settings", "/team-groups", "/admin/invitaciones",
   "/engine/api/session/protocol", "/engine/api/session/protocol/abc/recommendations", "/engine/api/suggestions/preview", "/engine/api/hero-pool",
   "/api/live/gsi-config", "/api/live/companion-installer", "/api/feedback",
   // La lista pública es exacta: nada colgado debajo de la waitlist queda abierto.
@@ -75,6 +75,9 @@ async function becomeWaitlisted(email: string): Promise<Response[]> {
 }
 
 describe("la waitlist no concede acceso", () => {
+  test("LIVE y contenido de soft launch permanecen públicos", async () => {
+    for (const path of ["/", "/esports-live", "/blog", "/blog/draft-basics", "/discover"]) expect((await proxy(new NextRequest(`${ORIGIN}${path}`))).status).toBe(200);
+  });
   test("las pantallas y rutas de la waitlist son públicas", async () => {
     for (const path of ["/waitlist", "/waitlist/confirm", "/api/waitlist", "/api/waitlist/confirm"]) {
       expect((await proxy(new NextRequest(`${ORIGIN}${path}`))).headers.get("location")).toBeNull();

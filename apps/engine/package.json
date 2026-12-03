@@ -9,7 +9,9 @@
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "bun run src/db/migrate.ts"
+    "db:migrate": "bun run src/db/migrate.ts",
+    "db:import-legacy-waitlist": "bun run src/db/import-legacy-waitlist.ts",
+    "db:purge-identity": "bun run src/db/purge-identity.ts"
   },
   "// ALLOWED": "drizzle-orm: NO es una dependencia nueva, ya estaba en uso desde TSK-001 (ORM unico del motor); solo se fija de 'latest' a la version exacta que ya resolvia bun.lock (0.45.2), sin cambio de codigo ni de version real.",
   "dependencies": {

@@ -27,18 +27,15 @@ describe("Landing route `/`", () => {
   it("renders without a Coach, and every in-page link targets an existing section", () => {
     const screen = render(<LandingPage motionMode="reduced" />);
     const page = screen.getByTestId("landing-01b");
-    for (const link of NAV_LINKS) expect(page.querySelector(link.href)).not.toBeNull();
-    expect(page.querySelector("#proposition")).not.toBeNull();
-    expect(page.querySelector("#entry")).not.toBeNull();
+    for (const link of NAV_LINKS.filter((link) => link.href.startsWith("#"))) expect(page.querySelector(link.href)).not.toBeNull();
+    expect(page.querySelector("#early-access")).not.toBeNull();
+    expect(page.querySelector("#draft-copilot")).not.toBeNull();
     expect(page.querySelectorAll("h1")).toHaveLength(1);
   });
 
   it("keeps the sticky-nav offset on every anchor target", () => {
     const landing = readFileSync(join(webRoot, "features", "landing", "landing.css"), "utf8");
-    const counterfactual = readFileSync(join(webRoot, "features", "landing", "counterfactual", "counterfactual.css"), "utf8");
     expect(landing).toMatch(/\.ld-section\s*\{[^}]*scroll-margin-top: 56px/);
-    expect(landing).toMatch(/\.ld-memory\s*\{[^}]*scroll-margin-top: 56px/);
-    expect(counterfactual).toMatch(/\.ld-cf\s*\{[^}]*scroll-margin-top: 56px/);
   });
 
   it("leaves the app shell nav out of the public landing", () => {

@@ -281,12 +281,9 @@ test("un ticket de otra herramienta (codex) no encierra a Claude Code", async ()
 });
 
 test("fail-closed: python3 roto -> el wrapper devuelve 2, nunca 1/127 (non-blocking)", async () => {
-  const fakeBin = join(fam.base, "fakebin");
-  mkdirSync(fakeBin, { recursive: true });
-  await Bun.write(join(fakeBin, "python3"), "#!/bin/sh\nexit 1\n");
-  Bun.spawnSync(["chmod", "+x", join(fakeBin, "python3")]);
-  const sep = process.platform === "win32" ? ";" : ":";
-  const opts = { ...session(fam.main), env: { PATH: `${fakeBin}${sep}${process.env.PATH ?? ""}` } };
+  const bashEnv = join(fam.base, "broken-python.bash");
+  writeFileSync(bashEnv, "python3() { return 1; }\nexport -f python3\n");
+  const opts = { ...session(fam.main), env: { BASH_ENV: bashEnv } };
   expect(await edit(join(fam.main, "a.ts"), opts)).toBe(2);
 });
 

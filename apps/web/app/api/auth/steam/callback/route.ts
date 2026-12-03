@@ -7,6 +7,8 @@ import { steamId64ToSteam32, verifySteamCallback } from "@/lib/steam-openid";
 import { getSteamPlayerProfile, type SteamPlayerProfile } from "@/lib/steam-profile";
 import { isAccountAllowedNow } from "@/lib/beta-access";
 import { saveAccessRequestNotice } from "@/lib/access-request-session";
+import { consumeActivation } from "@/lib/activation-session";
+import { bindActivatedMember, hasDraftAccess } from "@/lib/identity-service";
 
 const LOGIN_NONCE_COOKIE = "d2k_login_nonce";
 type SteamVerification = Awaited<ReturnType<typeof verifySteamCallback>>;
@@ -24,6 +26,9 @@ interface CallbackDependencies {
   isAccountAllowed?: (accountId: number) => boolean;
   /** Steam ya verificó la identidad pero la cuenta no está en la beta: se sella la identidad (sin abrir sesión) para que la persona envíe su solicitud con mensaje. Nunca lanza hacia el login. */
   onAccessDenied?: (accountId: number, steamId64: bigint) => Promise<void>;
+  consumeActivation?: () => Promise<string | null>;
+  bindMember?: (memberId: string, accountId: number) => Promise<boolean>;
+  hasDraftAccess?: (accountId: number) => Promise<boolean>;
 }
 
 function redirectToCanonicalPath(origin: string | null, path: string): NextResponse {
@@ -54,7 +59,18 @@ export function createCallbackHandler(dependencies: CallbackDependencies) {
 
       const accountId = steamId64ToSteam32(verification.steamId64);
       if (!Number.isInteger(accountId) || accountId < 1 || accountId > 4_294_967_295) return loginError(dependencies.publicOrigin, "invalid_steam_identity");
-      if (!(dependencies.isAccountAllowed?.(accountId) ?? true)) {
+      // New identities only begin a Steam login after their verified email set this short-lived,
+      // httpOnly activation session. Existing tests/integrations can omit the seam while migrating.
+      let activated = false;
+      if (dependencies.consumeActivation !== undefined) {
+        const memberId = await dependencies.consumeActivation();
+        if (memberId !== null) {
+          if (dependencies.bindMember === undefined || !await dependencies.bindMember(memberId, accountId)) return redirectToCanonicalPath(dependencies.publicOrigin, "/waitlist");
+          activated = true;
+        }
+      }
+      const admitted = activated || (dependencies.isAccountAllowed?.(accountId) ?? true) || await (dependencies.hasDraftAccess?.(accountId) ?? Promise.resolve(false));
+      if (!admitted) {
         try {
           await dependencies.onAccessDenied?.(accountId, verification.steamId64);
         } catch {
@@ -117,9 +133,10 @@ export async function GET(request: Request) {
     isAccountAllowed: (accountId) => isAccountAllowedNow(accountId, process.env),
     onAccessDenied: async (accountId, steamId64) => {
       const profile = await getSteamPlayerProfile({ accountId, steamId64, apiKey: process.env.STEAM_WEB_API_KEY, communityOrigin: process.env.STEAM_COMMUNITY_ORIGIN });
-      // Steam ya confirmó quién es: se sella esa identidad en una cookie de una hora. NO se registra ningún pedido todavía: la persona debe
-      // escribir «¿Quién eres y de dónde nos conoces?» y enviarlo ella misma desde /access-denied.
       await saveAccessRequestNotice({ accountId, personaName: profile.personaName, avatarUrl: profile.avatarUrl, profileAvailable: profile.available });
     },
+    consumeActivation,
+    bindMember: async (memberId, accountId) => (await bindActivatedMember(memberId, accountId, Date.now()))?.kind === "linked",
+    hasDraftAccess: async (accountId) => (await hasDraftAccess(accountId))?.kind === "admitted",
   })(request);
 }

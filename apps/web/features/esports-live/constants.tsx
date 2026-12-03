@@ -31,6 +31,7 @@ export const FLAG_LABEL: Record<SeriesFlag, string> = {
   TEAMS_MISSING: "Equipos por confirmar: el proveedor no los informó",
   REVIEW_PENDING: "Correspondencia entre proveedores pendiente de revisión",
   LIVE_UNCONFIRMED: "Por confirmar: no hay evidencia suficiente de que esté en juego",
+  MAP_INDEX_UNKNOWN: "Número de mapa no informado por la fuente",
 };
 
 export const REVIEW_CODE_LABEL: Record<string, string> = {
@@ -83,8 +84,8 @@ export const PAGE_COPY = {
 export const ORIGIN_COPY = {
   syntheticTitle: "Demostración · datos sintéticos",
   syntheticBody: "Equipos, torneos, jugadores y resultados de esta vista son ficticios. Sirven para mostrar cómo se ve LIVE; ninguna serie es real.",
-  unavailableTitle: "La fuente real de LIVE todavía no está conectada",
-  unavailableBody: "Los datos reales de esports dependen de una fuente certificada que aún no está habilitada. No se muestra nada en su lugar para no presentar un ejemplo como si fuera real.",
+  unavailableTitle: "La fuente real de LIVE no está operativa",
+  unavailableBody: "El collector de Steam está apagado o no tiene la configuración de servidor necesaria. No se muestra nada en su lugar para no presentar un ejemplo como si fuera real.",
 } as const;
 
 export const STATE_COPY = {
@@ -97,6 +98,13 @@ export const STATE_COPY = {
   staleBody: (since: string) => `La última actualización falló. Se muestran los datos leídos el ${since}; pueden estar desactualizados.`,
   emptyTitle: "No hay series para mostrar",
   emptyBody: "La fuente respondió sin series. Vuelve más tarde.",
+} as const;
+
+export const SOURCE_SCOPE_COPY = {
+  live: "Fuente actual: Steam GetLiveLeagueGames, capturada por el collector de D2KIRO. Incluye únicamente partidas profesionales observadas en este momento; no confirma que una partida ausente haya terminado.",
+  upcoming: "Próximas series no disponibles: la fuente actual no publica un calendario verificable. No se muestran horarios estimados.",
+  results: "Resultados finalizados no disponibles: la fuente actual no confirma el cierre de una serie. No se convierte una lectura ausente en resultado.",
+  tournaments: "Los torneos se identifican por la liga de Valve reportada en las partidas disponibles. El nombre editorial del torneo no está configurado.",
 } as const;
 
 export const DETAIL_COPY = {

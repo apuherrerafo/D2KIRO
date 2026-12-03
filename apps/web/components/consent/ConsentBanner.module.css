@@ -1,0 +1,27 @@
+.banner {
+  align-items: end;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-border);
+  bottom: var(--space-4);
+  color: var(--content-primary);
+  display: grid;
+  gap: var(--space-3);
+  left: var(--space-4);
+  max-width: min(100% - var(--space-8), 42rem);
+  padding: var(--space-4);
+  position: fixed;
+  right: var(--space-4);
+  z-index: 20;
+}
+
+.copy { display: grid; gap: var(--space-2); }
+.copy h2 { font: var(--text-heading); margin: 0; }
+.copy p { color: var(--content-secondary); font: var(--text-body); margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.button { background: var(--accent-primary); border: 1px solid var(--accent-primary); border-radius: var(--radius-control); color: var(--surface-base); cursor: pointer; font: var(--text-body); min-height: 2.75rem; padding: var(--space-2) var(--space-4); }
+.buttonSecondary { background: transparent; color: var(--content-primary); }
+.button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: var(--focus-offset); }
+
+@media (min-width: 48rem) {
+  .banner { grid-template-columns: minmax(0, 1fr) auto; }
+}

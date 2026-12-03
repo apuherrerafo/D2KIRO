@@ -112,7 +112,7 @@ describe("estados: carga, error, datos antiguos, vacío y fuente no disponible",
       return { ...SYNTHETIC_SNAPSHOT, series: mode === "ok" ? SYNTHETIC_SNAPSHOT.series : [] };
     };
     const screen = render(<EsportsLivePage loader={spy} mode="ok" source="real-unavailable" tournament={null} view="live" />);
-    expect(screen.getByTestId("live-source-unavailable").textContent).toContain("todavía no está conectada");
+    expect(screen.getByTestId("live-source-unavailable").textContent).toContain("no está operativa");
     expect(screen.queryAllByTestId("series-card")).toHaveLength(0);
     expect(screen.queryByTestId("live-origin-synthetic")).toBeNull();
     await Promise.resolve();

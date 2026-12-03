@@ -73,21 +73,24 @@ export interface GateResult {
   summary: string;
 }
 
-function sh(command: string, cwd: string = ROOT): { code: number; tail: string } {
-  const result = spawnSync(command, { cwd, shell: true, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+function sh(command: string, cwd: string = ROOT, timeout = 30 * 60_000): { code: number; tail: string } {
+  const result = spawnSync(command, { cwd, shell: true, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout });
   const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim();
   // [WebServer] lines are Playwright forwarding the engine/web process's own stdout -- teardown
   // noise (Next.js workspace-root warnings) can print AFTER the real "N passed" summary line,
   // pushing it out of a blind last-N-lines window. Filtered out of the SUMMARY only -- full output
   // still went to this process's own stdout/stderr for a human reading the live run.
   const lines = output.split("\n").filter((line) => line.trim().length > 0 && !line.startsWith("[WebServer]"));
-  const tail = lines.slice(-6).join(" | ").slice(0, 500);
+  const tail = result.error ? `timeout or execution error: ${result.error.message}` : lines.slice(-6).join(" | ").slice(0, 500);
   return { code: result.status ?? 1, tail };
 }
 
-function gate(id: string, klass: GateResult["klass"], command: string, cwd: string = ROOT): GateResult {
-  const { code, tail } = sh(command, cwd);
-  return { id, klass, command, status: code === 0 ? "PASS" : "FAIL", summary: tail };
+export function gate(id: string, klass: GateResult["klass"], command: string, cwd: string = ROOT, timeout?: number): GateResult {
+  console.log(`[RUN] ${id} -- ${command}`);
+  const { code, tail } = sh(command, cwd, timeout);
+  const status = code === 0 ? "PASS" : "FAIL";
+  console.log(`[${status}] ${id} -- ${tail}`);
+  return { id, klass, command, status, summary: tail };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -59,7 +59,7 @@ function MapTab({ map, onSelect, selected }: { map: MapDetail; onSelect: (number
   }
   return (
     <button aria-controls="panel-map" aria-selected={selected} className={EL.mapTab} data-live={map.status === "LIVE" ? "true" : "false"} id={`tab-map-${map.number}`} onClick={handleClick} role="tab" tabIndex={selected ? 0 : -1} type="button">
-      {`Mapa ${map.number}`}
+      {map.numberKnown === false ? "Mapa en curso" : `Mapa ${map.number}`}
     </button>
   );
 }

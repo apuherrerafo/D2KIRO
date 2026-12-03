@@ -245,12 +245,9 @@ test("PowerShell: commit/push por esa vía se bloquea; el resto pasa", async () 
 });
 
 test("fail-closed: python3 roto -> el wrapper devuelve 2", async () => {
-  const fakeBin = join(fam.base, "fakebin-commit");
-  mkdirSync(fakeBin, { recursive: true });
-  await Bun.write(join(fakeBin, "python3"), "#!/bin/sh\nexit 1\n");
-  Bun.spawnSync(["chmod", "+x", join(fakeBin, "python3")]);
-  const sep = process.platform === "win32" ? ";" : ":";
-  expect(await gate(fam.main, "ls", { env: { PATH: `${fakeBin}${sep}${process.env.PATH ?? ""}` } })).toBe(2);
+  const bashEnv = join(fam.base, "broken-python-commit.bash");
+  writeFileSync(bashEnv, "python3() { return 1; }\nexport -f python3\n");
+  expect(await gate(fam.main, "ls", { env: { BASH_ENV: bashEnv } })).toBe(2);
 });
 
 // ---------- rutas Windows dentro del comando Bash ----------

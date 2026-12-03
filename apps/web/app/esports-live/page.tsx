@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EsportsLivePage, parseLiveView, parseSyntheticMode, readRealDataFlag, resolveSourceKind } from "@/features/esports-live";
+import { EsportsLivePage, parseLiveView } from "@/features/esports-live";
 
 // D2KIRO LIVE dentro del producto. La ruta NO es pública: `proxy.ts` exige sesión de Steam y acceso a la beta en el
 // servidor antes de que esta página se renderice (no figura en su lista de rutas públicas). Los datos reales siguen
@@ -19,8 +19,8 @@ export default async function EsportsLiveRoute({ searchParams }: { searchParams:
   const params = await searchParams;
   return (
     <EsportsLivePage
-      mode={parseSyntheticMode(first(params.sim))}
-      source={resolveSourceKind(readRealDataFlag())}
+      mode="ok"
+      source="real"
       tournament={first(params.t)}
       view={parseLiveView(first(params.view))}
     />

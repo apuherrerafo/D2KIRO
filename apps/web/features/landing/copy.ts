@@ -8,6 +8,7 @@ export const CTA_LABEL = "Sign in with Steam";
 
 export const HERO = {
   eyebrow: "Draft coach for Dota 2",
+  availability: "Draft Copilot · Coming Soon",
   headlineLead: "Draft data in.",
   headlineAccent: "Your next call out.",
   sub: "D2KIRO reads your draft and shows one call, with the evidence beside it.",
@@ -17,11 +18,14 @@ export const HERO = {
 } as const;
 
 export const NAV_LINKS = [
-  { href: "#memory", label: "Memory" },
-  { href: "#counterfactual", label: "For you" },
-  { href: "#proposition", label: "What you get" },
-  { href: "#live", label: "LIVE" },
+  { href: "#hero", label: "Home" },
+  { href: "#live", label: "Live" },
+  // Integration routes owned by the editorial and discovery workstreams.
+  { href: "/blog", label: "Blog" },
+  { href: "/discover", label: "Discover" },
 ] as const;
+
+export const NAV_SIGN_IN = "Sign in";
 
 /** The bridge from the Hero's one call to the Memory Strip. The strip's own words stay in its scenes. */
 export const MEMORY = {
@@ -64,19 +68,19 @@ export const PROPOSITION = {
 /** D2KIRO LIVE, the companion product: one block after the Coach story, before the close. It never takes the Coach's
  *  place: no ActionPrimary, a quiet link. The match on its stage is synthetic and says so. */
 export const LIVE_SECTION = {
-  kicker: "Also from D2KIRO",
-  title: "D2KIRO LIVE: pro Dota 2, while it is played.",
-  lede: "Score, maps and the full draft of each pro series in one view, with the source of every figure in sight.",
+  kicker: "Available today",
+  title: "D2 Copilot LIVE",
+  lede: "Follow a live series, the next match or the latest result from the existing LIVE scoreboard.",
 } as const;
 
 export const LIVE_SHOWCASE: ShowcaseCopy = {
-  wordmark: "D2KIRO",
+  wordmark: "D2 Copilot",
   product: "LIVE",
   points: ["Live series with picks and bans", "Schedule and tournaments", "Results with their source"],
-  cta: "Explore D2KIRO LIVE",
+  cta: "Open the LIVE scoreboard",
   demoPill: "DEMO · SYNTHETIC DATA",
   demoNote: "Example series: teams, tournament and score are made up. It shows how LIVE reads a series, not a real match.",
-  availability: "LIVE is part of the private beta: you sign in with your Steam account to open it. It is not public yet.",
+  availability: "LIVE uses the same scoreboard and source projection as the dedicated LIVE experience.",
   loading: "Loading an example series…",
   emptyTitle: "No series to show right now",
   emptyHint: "When a series is live or scheduled it will appear here.",
@@ -108,11 +112,22 @@ export const LIVE_SHOWCASE_LABELS: LiveLabels = {
 
 /** The closing block. The door in is the real one: Steam sign-in. Without an invitation, the waitlist is one link away. */
 export const ENTRY = {
-  kicker: "Private beta",
-  title: "Take it into your next draft.",
-  lede: "D2KIRO sees the draft, remembers how you play and shows why a call moved. You sign in with your Steam account: your pool and your teams are saved to it.",
-  note: "Access is by invitation while the beta lasts.",
-  waitlist: "Not invited yet? Join the waitlist",
+  kicker: "Early access",
+  title: "Draft Copilot is coming soon.",
+  lede: "Join early access to hear when draft guidance opens. LIVE is ready to follow today.",
+  note: "The waitlist form and confirmation flow are owned by the waitlist integration.",
+  waitlist: "Join the Draft Copilot waitlist",
+} as const;
+
+export const LAUNCH_NARRATIVE = {
+  kicker: "What is next",
+  title: "Draft Copilot, built around the game you actually play.",
+  lede: "A concise preview of the product surface arriving after LIVE.",
+  cards: [
+    { title: "Hero pools and team context", body: "Personalize calls around your hero pool, your team, synergies and counters instead of a generic list." },
+    { title: "Patch Analysis and Pro Scene", body: "Read patch changes beside pro drafts, editorial context and the matches shaping the conversation." },
+    { title: "Community Feed", body: "A home for useful community reads and follow-ups, with its own moderation and publishing integration." },
+  ],
 } as const;
 
 export const FOOTER = {

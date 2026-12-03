@@ -29,7 +29,7 @@ test("una SQLite fresca de dev:mvp recibe el esquema real y permite crear una cu
     const accountColumns = sqlite.query<{ name: string }, []>("PRAGMA table_info(accounts)").all().map((column) => column.name);
 
     expect(accounts?.name).toBe("accounts");
-    expect(migrationCount?.count).toBe(15); // 0014_esports_live_presentation extends 0013_esports_live_collector.
+    expect(migrationCount?.count).toBe(16); // 0015_identity_lifecycle extends 0014_esports_live_presentation.
     expect(heroCount?.count).toBeGreaterThan(0);
     expect(accountColumns).toEqual(["steam_account_id", "personal_baseline_winrate", "created_at"]);
   } finally {

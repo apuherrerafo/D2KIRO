@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { AccountAvatar } from "@/components/app-shell/AccountAvatar";
 import { AppLink } from "@/components/app-shell/AppLink";
 import { AppNotice } from "@/components/app-shell/AppNotice";
@@ -142,6 +142,7 @@ function CopiedHint({ show }: { show: boolean }) {
 function AdminBody({ data, busy, failed, onAction }: { data: AdminData; busy: boolean; failed: boolean; onAction: (action: Action, ref: string) => void }) {
   return (
     <>
+      <InvitationEmailForm />
       <ShareLink url={data.shareUrl} />
       <ActionFailed show={failed} />
       <EntryList
@@ -166,6 +167,35 @@ function AdminBody({ data, busy, failed, onAction }: { data: AdminData; busy: bo
       <p className="ap-hint">Además hay {data.fixedCount} cuenta(s) fijas de la beta (la tuya incluida) que no se administran desde esta pantalla.</p>
     </>
   );
+}
+
+function InvitationEmailForm() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "failed">("idle");
+  const [invitations, setInvitations] = useState<Array<{ id: string; email: string; status: string; expiresAt: number }>>([]);
+  const loadInvitations = useCallback(async () => {
+    const response = await fetch("/api/admin/invitaciones", { cache: "no-store" }).catch(() => null);
+    if (!response?.ok) return;
+    const body = await response.json() as { invitations?: Array<{ id: string; email: string; status: string; expiresAt: number }> };
+    setInvitations(body.invitations ?? []);
+  }, []);
+  useEffect(() => {
+    const deferred = window.setTimeout(() => { void loadInvitations(); }, 0);
+    return () => window.clearTimeout(deferred);
+  }, [loadInvitations]);
+  function handleEmail(event: ChangeEvent<HTMLInputElement>) { setEmail(event.target.value); }
+  async function create() {
+    setState("sending");
+    const response = await fetch("/api/admin/invitaciones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", email }) }).catch(() => null);
+    setState(response?.ok ? "done" : "failed");
+    if (response?.ok) await loadInvitations();
+  }
+  async function revoke(invitationId: string) {
+    const response = await fetch("/api/admin/invitaciones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "revoke", invitationId }) }).catch(() => null);
+    if (response?.ok) await loadInvitations();
+  }
+  function handleSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void create(); }
+  return <section className="ap-block" aria-label="Invitar por correo"><h2 className="ap-h2">Invitar por correo</h2><form className="ap-actions" onSubmit={handleSubmit}><input className="ap-input" type="email" value={email} onChange={handleEmail} autoComplete="email" required /><button type="submit" className="ap-btn ap-btn--solid" disabled={state === "sending"}>Enviar invitación</button></form>{state === "done" && <p className="ap-hint">Invitación enviada. El acceso se habilita solo al canjearla.</p>}{state === "failed" && <p className="ap-hint">No se pudo enviar la invitación. No se concedió acceso.</p>}<ul className="ap-list">{invitations.map((invitation) => <li className="ap-row" key={invitation.id}><span className="ap-row-name">{invitation.email} · {invitation.status} · vence {formatDay(invitation.expiresAt)}</span><button type="button" className="ap-btn" disabled={invitation.status === "revoked"} onClick={() => void revoke(invitation.id)}>Revocar</button></li>)}</ul></section>;
 }
 
 function ActionFailed({ show }: { show: boolean }) {

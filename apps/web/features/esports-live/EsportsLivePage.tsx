@@ -5,7 +5,7 @@ import { PageHead } from "@/components/app-shell/PageHead";
 import "./esports-live.css";
 import { COACH_PATH, PAGE_COPY } from "./constants";
 import { LiveTabs } from "./components/LiveTabs";
-import { EmptyNotice, LiveError, LiveLoading, OriginNotice, SourceUnavailableNotice, StaleNotice } from "./components/LiveNotices";
+import { EmptyNotice, LiveError, LiveLoading, OriginNotice, SourceScopeNotice, SourceUnavailableNotice, StaleNotice } from "./components/LiveNotices";
 import { MapLegend } from "./components/MapPips";
 import { SeriesSections } from "./components/SeriesSections";
 import { TrustLegend } from "./components/SeriesBadges";
@@ -36,10 +36,11 @@ function Filter({ data, mode, tournamentId, view }: { data: LiveSnapshot; mode: 
 
 function ReadyBody({ data, mode, staleSince, tournament, view }: { data: LiveSnapshot; mode: SyntheticMode; staleSince: string | null; tournament: string | null; view: LiveView }) {
   const tournamentId = resolveTournamentFilter(tournament, data.tournaments);
-  if (data.series.length === 0) return <EmptyNotice body={STATE_COPY.emptyBody} testId="live-source-empty" title={STATE_COPY.emptyTitle} />;
+  if (data.series.length === 0) return <><SourceScopeNotice view={view} /><EmptyNotice body={STATE_COPY.emptyBody} testId="live-source-empty" title={STATE_COPY.emptyTitle} /></>;
   return (
     <>
       <StaleNotice since={staleSince} />
+      <SourceScopeNotice view={view} />
       <Filter data={data} mode={mode} tournamentId={tournamentId} view={view} />
       <SeriesSections data={data} tournamentId={tournamentId} view={view} />
       <MapLegend />

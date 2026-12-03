@@ -34,6 +34,7 @@ function HeroCopy({ onDemo, onJoin }: { onDemo: () => void; onJoin: () => void }
   return (
     <div className="ld-hero-copy">
       <p className="ld-kicker">{HERO.eyebrow}</p>
+      <p className="ld-coming-soon" data-testid="draft-coming-soon">{HERO.availability}</p>
       <h1 className="ld-h1" id="hero-title">
         <span className="ld-h1-lead">{HERO.headlineLead}</span>
         <span className="ld-h1-accent">{HERO.headlineAccent}</span>

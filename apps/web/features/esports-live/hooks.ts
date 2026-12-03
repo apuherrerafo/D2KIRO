@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { formatDateTime } from "./selectors";
-import { loadRealSnapshot, loadSyntheticSnapshot } from "./source";
+import { LiveSourceUnavailableError, loadRealSnapshot, loadSyntheticSnapshot } from "./source";
 import type { LiveLoadState, LiveSnapshot, LiveSourceKind, MapDetail, SyntheticMode } from "./types";
 
 export type SnapshotLoader = (mode: SyntheticMode) => Promise<LiveSnapshot>;
@@ -37,8 +37,12 @@ export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loa
           return;
         }
         setState({ phase: "ready", data, staleSince: null });
-      } catch {
+      } catch (error) {
         if (cancelled) return;
+        if (error instanceof LiveSourceUnavailableError) {
+          setState({ phase: "unavailable" });
+          return;
+        }
         const previous = lastReady.current;
         if (source === "real" && previous !== null) {
           setState({ phase: "ready", data: previous, staleSince: formatDateTime(previous.generatedAt, previous.generatedAt) });

@@ -2,7 +2,7 @@ import { getCanonicalOrigin } from "./canonical-origin";
 import { createFeedbackAdminHandlers } from "./feedback-admin-handler";
 import { createFeedbackHandlers } from "./feedback-handler";
 import { createObjectStorage, readObjectStorageConfig, type ObjectStorage } from "./object-storage";
-import { isSessionStillAllowed } from "./beta-access";
+import { canAccessBetaSession } from "./beta-session-access";
 import { getSession, renewSessionIfNeeded, displayPersonaName } from "./session";
 
 // Cableado de las rutas de feedback con el entorno real. Las rutas son delgadas; la lógica (y sus pruebas) vive en feedback-handler.ts.
@@ -15,7 +15,7 @@ function storage(): ObjectStorage | null {
 async function validSession(): Promise<{ accountId: number; personaName: string } | null> {
   const session = await getSession();
   if (!(await renewSessionIfNeeded(session))) return null;
-  if (!isSessionStillAllowed(session.accountId)) return null;
+  if (!await canAccessBetaSession(session.accountId)) return null;
   return { accountId: session.accountId, personaName: displayPersonaName(session.personaName) };
 }
 
