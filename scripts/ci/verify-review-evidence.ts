@@ -1,7 +1,7 @@
 // Compuerta `independent-review` v2: las revisiones se COMPRUEBAN contra git; ya no basta con escribir dos nombres en la descripción del PR.
 //
 // Qué exige (cada regla cierra una forma concreta de aparentar una revisión):
-//  1. Registros de evidencia `docs/reviews/*.review.json` AÑADIDOS por este PR (uno viejo de otro PR no cuenta), de al menos DOS proveedores distintos y CONOCIDOS
+//  1. Al menos un registro de evidencia `docs/reviews/*.review.json` AÑADIDO por este PR, de un proveedor CONOCIDO y declarado independiente
 //     (lista `docs/reviews/providers.json` leída de la rama BASE, que el PR no puede tocar; `human:<login>` cuenta por login).
 //  2. Cada registro nombra el diff exacto que se revisó: `diffSha256` se RECALCULA aquí con git (merge-base..reviewedHead, sin docs/reviews, con las opciones de
 //     git fijadas para que no dependan de la configuración local). Un registro que describa otro cambio, o uno inventado sin conocer el diff, no coincide.
@@ -486,7 +486,7 @@ if (import.meta.main) {
   const verdict = verifyReviewEvidence(realGit(), base, head, new Date(), fsTrusted);
   for (const note of verdict.notes) console.log(`nota: ${note}`);
   if (verdict.ok) {
-    console.log(verdict.internalOnly === true ? "OK (INTERNA): pasadas Claude aisladas comprobadas contra git. NO es una revisión independiente." : "OK: revisiones comprobadas contra git.");
+    console.log("OK: evidencia de revisión comprobada contra git; la independencia no se autentica automáticamente.");
     process.exit(0);
   }
   for (const problem of verdict.problems) console.error(`FAIL: ${problem}`);

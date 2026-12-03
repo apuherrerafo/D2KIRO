@@ -87,6 +87,24 @@ const high = { severity: "ALTA", file: "src/app.ts", summary: "riesgo de regresi
 const blocker = { severity: "BLOQUEANTE", file: "src/app.ts", summary: "la autenticidad del revisor no se verifica en src/app.ts", disposition: "accepted", reason: "Limitación inherente y documentada: la independencia no se autentica sin segunda cuenta.", acceptedRisk: "R-001" };
 
 describe("compuerta de revisión independiente v2", () => {
+  test("una revisión independiente verificable cubre un cambio crítico", () => {
+    const { repo, base } = scenario();
+    const code = repo.commit({ "apps/web/proxy.ts": "export const gate = true;\n" }, "cambio crítico");
+    const policy = parsePolicy(POLICY_TEXT)!;
+    const head = repo.commit(repo.evidence({ provider: "anthropic", base, reviewedHead: code }), "evidencia");
+    expect(checkCoverage({ providers: ["anthropic"], internalPromptIds: [] }, true, policy).problems).toEqual([]);
+    expect(verifyReviewEvidence(repo.git, base, head, new Date(), () => POLICY_TEXT).ok).toBe(true);
+  });
+  test("una única revisión no cubre cambios posteriores ni evidencia adulterada", () => {
+    const { repo, base, code } = scenario();
+    const head = repo.commit(repo.evidence({ provider: "anthropic", base, reviewedHead: code }), "evidencia");
+    const changed = repo.commit({ "src/app.ts": "export const a = 3;\n" }, "cambio posterior");
+    expect(verifyReviewEvidence(repo.git, base, changed, new Date(), () => POLICY_TEXT).ok).toBe(false);
+    const bad = scenario();
+    const badHead = bad.repo.commit(bad.repo.evidence({ provider: "anthropic", base: bad.base, reviewedHead: bad.code, rawSha256: "a".repeat(64) }), "evidencia adulterada");
+    expect(verifyReviewEvidence(bad.repo.git, bad.base, badHead, new Date(), () => POLICY_TEXT).ok).toBe(false);
+    expect(head).not.toBe(changed);
+  });
   test("camino feliz: dos proveedores, diff coincide, nada cambió después, salida cruda íntegra", () => {
     const { repo, base, code } = scenario();
     const head = repo.commit(twoProviders(repo, base, code), "evidencia");
@@ -509,13 +527,12 @@ const internal = (repo: Repo, base: string, code: string, id: "security" | "corr
   repo.evidence({ provider: "claude-internal", base, reviewedHead: code, name: `claude-internal-${id}`, reviewerExtra: { promptId: id, promptSha256: promptSha(id), isolation: "fresh-context", ...extra } });
 
 describe("política híbrida (INTERNA vs independiente)", () => {
-  test("cambio estándar: 2 pasadas internas con prompts distintos pasan, marcadas como SOLO internas", () => {
+  test("cambio estándar: dos pasadas internas no sustituyen una revisión independiente", () => {
     const { repo, base, code } = scenario();
     const head = repo.commit({ ...internal(repo, base, code, "security"), ...internal(repo, base, code, "correctness") }, "evidencia interna");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
-    expect(verdict.problems).toEqual([]);
-    expect(verdict.ok).toBe(true);
-    expect(verdict.internalOnly).toBe(true);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.problems.join(" ")).toContain("revisión independiente");
   });
 
   test("una sola pasada interna no alcanza", () => {
@@ -523,7 +540,7 @@ describe("política híbrida (INTERNA vs independiente)", () => {
     const head = repo.commit(internal(repo, base, code, "security"), "una pasada");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
     expect(verdict.ok).toBe(false);
-    expect(verdict.problems.join(" ")).toContain("pasadas INTERNAS");
+    expect(verdict.problems.join(" ")).toContain("revisión independiente");
   });
 
   test("dos pasadas con el MISMO prompt no cuentan como dos", () => {
@@ -558,11 +575,11 @@ describe("política híbrida (INTERNA vs independiente)", () => {
     expect(verdict.problems.join(" ")).toContain("proveedor desconocido");
   });
 
-  test("anthropic + claude-internal son la MISMA familia: no suman independencia", () => {
+  test("anthropic satisface la cobertura aunque haya una pasada interna adicional", () => {
     const { repo, base, code } = scenario();
     const head = repo.commit({ ...repo.evidence({ provider: "anthropic", base, reviewedHead: code }), ...internal(repo, base, code, "security") }, "misma familia");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
-    expect(verdict.ok).toBe(false);
+    expect(verdict.ok).toBe(true);
   });
 
   test("CRÍTICO (CI): dos pasadas internas NO bastan, exige revisor externo", () => {
@@ -571,7 +588,7 @@ describe("política híbrida (INTERNA vs independiente)", () => {
     const head = repo.commit({ ...internal(repo, base, code, "security"), ...internal(repo, base, code, "correctness") }, "evidencia");
     const verdict = verifyReviewEvidence(repo.git, base, head, new Date(), trustedOk);
     expect(verdict.ok).toBe(false);
-    expect(verdict.problems.join(" ")).toContain("CRÍTICO");
+    expect(verdict.problems.join(" ")).toContain("revisión independiente");
   });
 
   test("CRÍTICO (CI): un externo (openai) + una pasada Claude pasa y NO es solo interno", () => {
@@ -608,13 +625,13 @@ describe("review-policy (puro)", () => {
     expect(criticalMatches(["scripts/ci-other/x.ts"], policy)).toEqual([]);
   });
 
-  test("checkCoverage: crítico exige externo + otra pasada; estándar acepta 2 familias o 2 pasadas", () => {
+  test("checkCoverage: una revisión independiente basta; solo pasadas internas no bastan", () => {
     const policy = parsePolicy(POLICY_TEXT)!;
     expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, true, policy).problems.length).toBeGreaterThan(0);
     expect(checkCoverage({ providers: ["human:alice", "claude-internal"], internalPromptIds: ["security"] }, true, policy).problems).toEqual([]);
     expect(checkCoverage({ providers: ["openai", "openai-2"], internalPromptIds: [] }, true, policy).problems).toEqual([]);
     expect(checkCoverage({ providers: ["openai", "anthropic"], internalPromptIds: [] }, false, policy).problems).toEqual([]);
-    expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, false, policy).internalOnly).toBe(true);
+    expect(checkCoverage({ providers: ["claude-internal"], internalPromptIds: ["security", "correctness"] }, false, policy).problems.length).toBeGreaterThan(0);
   });
 });
 

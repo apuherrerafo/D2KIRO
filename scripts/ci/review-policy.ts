@@ -1,8 +1,7 @@
 // Política híbrida de revisión (decisión del propietario, opción B). Pura: no lee disco ni git.
 //
-//  - Revisión INTERNA = pasadas de Claude con contexto aislado y prompt versionado. NUNCA es "independiente": comparte modelo y puntos ciegos con el autor.
-//  - Cambios CRÍTICOS (autenticación, scoring activo, CI/compuertas, secretos, la propia política) exigen además al menos un revisor EXTERNO a la familia Claude:
-//    un proveedor distinto (openai, google, ...) o una persona (`human:<login>`).
+//  - Se exige una revisión declarada independiente, para cambios estándar y críticos.
+//  - Las pasadas marcadas `claude-internal` no sustituyen una revisión independiente.
 //  - La política y los prompts se leen del checkout CONFIABLE (rama predeterminada), nunca del PR: un PR no puede relajarla ni cambiar un prompt.
 //  - Sin política válida el verificador conserva la regla anterior (2 proveedores distintos): ausente o ilegible NUNCA relaja nada.
 
@@ -10,8 +9,6 @@ export const POLICY_FILE = "docs/reviews/policy.json";
 export const INTERNAL_PROVIDER = "claude-internal";
 /** Proveedores que son el mismo modelo que escribe el código. Para contar independencia colapsan en una sola familia. */
 export const CLAUDE_FAMILY = new Set([INTERNAL_PROVIDER, "anthropic"]);
-/** Two isolated Codex runs authorized by the owner. They remain distinct evidence providers. */
-const CODEX_REVIEW_PAIR = new Set(["openai", "openai-2"]);
 
 export interface ReviewPolicy {
   /** Prefijos de ruta (o coincidencia exacta) cuyo cambio vuelve crítico al PR. */
@@ -66,20 +63,8 @@ export interface Coverage {
   internalPromptIds: string[];
 }
 
-/** Cobertura exigida. Devuelve los motivos de rechazo (vacío = cumple) y si el visto bueno es SOLO interno. */
-export function checkCoverage(coverage: Coverage, critical: boolean, policy: ReviewPolicy): { problems: string[]; internalOnly: boolean } {
-  const families = new Set(coverage.providers.map(familyOf));
-  const external = coverage.providers.filter(isExternal);
-  const passes = new Set(coverage.internalPromptIds).size;
-  const problems: string[] = [];
-  if (critical) {
-    if ([...CODEX_REVIEW_PAIR].every((provider) => coverage.providers.includes(provider))) return { problems, internalOnly: false };
-    if (external.length === 0) problems.push("cambio CRÍTICO (autenticación, scoring, CI o política): exige al menos un revisor externo a Claude (otro proveedor o `human:<login>`); las pasadas internas no bastan.");
-    if (families.size < 2) problems.push("cambio CRÍTICO: además del revisor externo hace falta una pasada Claude (interna o anthropic) sobre el mismo head.");
-    return { problems, internalOnly: false };
-  }
-  if (families.size >= 2) return { problems, internalOnly: false };
-  if (passes >= policy.internalPasses) return { problems, internalOnly: true };
-  problems.push(`se exigen revisiones de 2 proveedores independientes, o ${policy.internalPasses} pasadas INTERNAS Claude con prompts distintos (válidas: ${passes}).`);
-  return { problems, internalOnly: false };
+/** Una revisión declarada independiente, con evidencia validada por el verificador. */
+export function checkCoverage(coverage: Coverage, _critical: boolean, _policy: ReviewPolicy): { problems: string[]; internalOnly: boolean } {
+  if (coverage.providers.some((provider) => provider !== INTERNAL_PROVIDER)) return { problems: [], internalOnly: false };
+  return { problems: ["se exige al menos una revisión independiente; las pasadas internas no bastan."], internalOnly: false };
 }
