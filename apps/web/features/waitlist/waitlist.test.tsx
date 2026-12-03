@@ -1,6 +1,6 @@
 import "@/test-support/happy-dom";
 
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { WaitlistConfirmPanel, WaitlistSignupPanel } from ".";
@@ -55,6 +55,38 @@ describe("registro en pantalla", () => {
     await user.click(screen.getByTestId("waitlist-submit"));
     await waitFor(() => expect(screen.getByTestId("waitlist-signup-error").textContent).toContain(SIGNUP_ERRORS.unavailable));
     expect((screen.getByTestId("waitlist-submit") as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("portero en pantalla", () => {
+  it("con clave, no deja enviar hasta resolver la casilla y manda el token", async () => {
+    let solve: (token: string) => void = () => {};
+    window.turnstile = {
+      render: (_container, options) => {
+        solve = options.callback as (token: string) => void;
+        return "widget";
+      },
+      remove: () => {},
+    };
+    reply = () => Response.json({ error: "challenge_failed" }, { status: 403 });
+    const user = userEvent.setup({ document: window.document });
+    const screen = render(<WaitlistSignupPanel siteKey="site" />);
+    const button = screen.getByTestId("waitlist-submit") as HTMLButtonElement;
+    await user.type(screen.getByTestId("waitlist-email"), "fan@example.com");
+    expect(button.disabled).toBe(true);
+    act(() => solve("tok"));
+    expect(button.disabled).toBe(false);
+    await user.click(button);
+    await waitFor(() => expect(screen.getByTestId("waitlist-signup-error").textContent).toContain(SIGNUP_ERRORS.challenge_failed));
+    expect(calls).toEqual([{ url: "/api/waitlist", body: { email: "fan@example.com", website: "", turnstileToken: "tok" } }]);
+    // El token ya se usó: hay que resolver la casilla otra vez.
+    expect((screen.getByTestId("waitlist-submit") as HTMLButtonElement).disabled).toBe(true);
+    delete window.turnstile;
+  });
+
+  it("sin clave no pinta ninguna casilla", () => {
+    const screen = render(<WaitlistSignupPanel />);
+    expect(screen.queryByTestId("waitlist-challenge")).toBeNull();
   });
 });
 

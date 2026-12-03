@@ -22,7 +22,7 @@ let mailFails = false;
 
 function limits(overrides: Partial<SignupLimits> = {}): SignupLimits {
   const open = () => createRateLimiter(1000, 1000);
-  return { client: open(), network: open(), tagged: open(), global: open(), ...overrides };
+  return { client: open(), network: open(), challenge: open(), tagged: open(), global: open(), ...overrides };
 }
 
 function handlers(overrides: Partial<WaitlistDependencies> = {}) {

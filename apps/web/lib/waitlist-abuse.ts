@@ -11,8 +11,9 @@ import { createRateLimiter, type RateLimiter } from "./rate-limit";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-export const CLIENT_PER_HOUR = 3;
-export const CLIENT_PER_DAY = 6;
+export const CLIENT_PER_DAY = 2;
+/** Verificaciones contra Cloudflare por conexión: solo evita que se la bombardee desde aquí. */
+export const CHALLENGES_PER_HOUR = 20;
 export const NETWORK_PER_DAY = 30;
 export const GLOBAL_PER_HOUR = 100;
 export const GLOBAL_PER_DAY = 500;
@@ -75,6 +76,8 @@ export function taggedMailboxKey(email: string): string | null {
 export interface SignupLimits {
   client: RateLimiter;
   network: RateLimiter;
+  /** Intentos de pasar el portero. */
+  challenge: RateLimiter;
   /** Variantes con etiqueta de un mismo buzón. */
   tagged: RateLimiter;
   /** Freno de emergencia del proveedor de correo: se consulta el último, solo con lo que pasó los demás. */
@@ -90,7 +93,8 @@ function allOf(...limiters: RateLimiter[]): RateLimiter {
 
 export function createSignupLimits(): SignupLimits {
   return {
-    client: allOf(createRateLimiter(CLIENT_PER_HOUR, HOUR_MS), createRateLimiter(CLIENT_PER_DAY, DAY_MS)),
+    client: createRateLimiter(CLIENT_PER_DAY, DAY_MS),
+    challenge: createRateLimiter(CHALLENGES_PER_HOUR, HOUR_MS),
     network: createRateLimiter(NETWORK_PER_DAY, DAY_MS),
     tagged: createRateLimiter(TAGGED_PER_MAILBOX_PER_DAY, DAY_MS),
     global: allOf(createRateLimiter(GLOBAL_PER_HOUR, HOUR_MS), createRateLimiter(GLOBAL_PER_DAY, DAY_MS)),

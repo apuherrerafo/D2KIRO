@@ -1,9 +1,11 @@
+import { isDisposableEmail } from "./disposable-email";
 import { createRateLimiter, type RateLimiter } from "./rate-limit";
 import { clientKeys, createSignupLimits, taggedMailboxKey, type SignupLimits } from "./waitlist-abuse";
 import { alreadyListedEmail, verificationEmail, welcomeEmail } from "./waitlist-emails";
 import type { OutgoingEmail, WaitlistMailer } from "./waitlist-mailer";
 import { hasEmailQuota, reserveEmailSend } from "./waitlist-quota";
 import { confirmToken, keepOnlyToken, markWelcomeSent, planSignup, releaseSend, waitlistFilePath, type ConfirmResult, type SignupPlan } from "./waitlist-store";
+import { MAX_TURNSTILE_TOKEN_CHARS, type TurnstileVerifier } from "./waitlist-turnstile";
 
 // Puertas públicas de la waitlist. Ninguna abre sesión, pone cookies ni toca la beta. La respuesta del registro es la misma exista o no
 // el correo (no se puede preguntar quién está en la lista): por eso el correo sale sin que la respuesta lo espere y su resultado no
@@ -14,6 +16,8 @@ export interface WaitlistDependencies {
   publicOrigin: string | null;
   now: () => number;
   mailer: WaitlistMailer | null;
+  /** El portero; null = apagado. */
+  turnstile?: TurnstileVerifier | null;
   /** Trabajo que sigue después de responder (el envío del registro). El servidor es un proceso de vida larga. */
   defer?: (task: () => Promise<void>) => void;
   /** Para pruebas: límites propios en lugar de los del proceso. */
@@ -26,7 +30,8 @@ export interface WaitlistDependencies {
 const sharedSignupLimits = createSignupLimits();
 const sharedConfirmLimiter = createRateLimiter(20, 10 * 60 * 1000);
 
-const MAX_BODY_CHARS = 2000;
+// Cabe el token del portero (hasta 2048) junto al correo.
+const MAX_BODY_CHARS = 4096;
 const MAX_BODY_BYTES = MAX_BODY_CHARS * 4;
 /** Parte local: 1 a 64 caracteres, tramos separados por UN punto (ni al principio, ni al final, ni seguidos). */
 const EMAIL_PATTERN = /^(?=[^@]{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -124,6 +129,31 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
     }
   }
 
+  /** Sin cupo de correo hoy no se acepta nada; si la cuenta no se puede leer, tampoco. */
+  function quotaRefusal(path: string, now: number): Response | null {
+    try {
+      if (hasEmailQuota(path, now, dependencies.maxEmailsPerDay)) return null;
+      console.error("[waitlist] daily email limit reached");
+      return json({ error: "daily_limit" }, 503);
+    } catch {
+      console.error("[waitlist] email quota not readable");
+      return json({ error: "unavailable" }, 503);
+    }
+  }
+
+  /** Va antes de los cupos por conexión y del global: lo que no pasa el portero no le gasta intentos a nadie. */
+  async function challengeRefusal(headers: Headers, token: unknown, origin: string, now: number): Promise<Response | null> {
+    const verifier = dependencies.turnstile ?? null;
+    if (verifier === null) return null;
+    if (typeof token !== "string" || token.length === 0 || token.length > MAX_TURNSTILE_TOKEN_CHARS) return json({ error: "challenge_failed" }, 403);
+    if (!limits.challenge.allow(clientKeys(headers).client, now)) return json({ error: "rate_limited" }, 429);
+    const outcome = await verifier.verify(token, new URL(origin).hostname);
+    if (outcome === "passed") return null;
+    if (outcome === "failed") return json({ error: "challenge_failed" }, 403);
+    console.error("[waitlist] challenge verification unavailable");
+    return json({ error: "unavailable" }, 503);
+  }
+
   /**
    * Por orden: quién pide, su red, las variantes del buzón y, solo para lo que pasó todo eso, el freno global. Ninguna negativa
    * depende de si el correo está inscrito, y ninguna guarda ni envía nada.
@@ -150,19 +180,18 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       if (typeof body.website === "string" && body.website.length > 0) return json({ status: "check_inbox" }, 202);
       const email = normalizeEmail(body.email);
       if (email === null) return json({ error: "invalid_email" }, 400);
+      if (isDisposableEmail(email)) return json({ error: "disposable_email" }, 400);
       const { mailer } = dependencies;
       if (mailer === null || file === null) return json({ error: "not_open" }, 503);
-      const now = dependencies.now();
       // Antes de los demás límites y sin mirar el correo: con el día lleno no se guarda nada ni se gasta el cupo de quien pide.
-      try {
-        if (!hasEmailQuota(file, now, dependencies.maxEmailsPerDay)) {
-          console.error("[waitlist] daily email limit reached");
-          return json({ error: "daily_limit" }, 503);
-        }
-      } catch {
-        console.error("[waitlist] email quota not readable");
-        return json({ error: "unavailable" }, 503);
-      }
+      const closed = quotaRefusal(file, dependencies.now());
+      if (closed !== null) return closed;
+      const challenged = await challengeRefusal(request.headers, body.turnstileToken, origin, dependencies.now());
+      if (challenged !== null) return challenged;
+      // El portero espera a la red: mientras tanto el día pudo llenarse. De aquí a la reserva no puede haber ningún await.
+      const now = dependencies.now();
+      const filled = quotaRefusal(file, now);
+      if (filled !== null) return filled;
       const refusal = limitRefusal(request.headers, email, now);
       if (refusal !== null) return refusal;
 
@@ -178,7 +207,7 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
         return json({ error: "full" }, 503);
       }
       // Gasta cupo también el repetido que no envía nada (`skip`): si no, mirando cuándo se llena el día se sabría qué correo ya
-      // está en la lista. Sin ningún await desde la consulta de arriba: el cupo sigue libre.
+      // está en la lista. Sin ningún await desde la segunda consulta de arriba: el cupo sigue libre.
       try {
         reserveEmailSend(file, now, dependencies.maxEmailsPerDay);
       } catch {
