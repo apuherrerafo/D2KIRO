@@ -18,13 +18,14 @@ const ENFORCED_CSP = ["frame-ancestors 'none'", "base-uri 'self'", "object-src '
 // consola del navegador hasta decidir a dónde enviarlas.
 const REPORT_ONLY_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://cdn.cloudflare.steamstatic.com https://*.steamstatic.com",
   "font-src 'self' data:",
   "connect-src 'self'",
   "form-action 'self'",
-  "frame-src 'none'",
+  // Solo el portero de la waitlist (Cloudflare Turnstile) abre un marco.
+  "frame-src https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
 ].join("; ");

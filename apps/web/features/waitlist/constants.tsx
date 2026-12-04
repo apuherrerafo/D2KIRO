@@ -14,10 +14,13 @@ export const SIGNUP_COPY = {
   doneTitle: "Check your inbox",
   done: "If we can send to that address, an email is on its way. If you are new, open its link to confirm: it works once and expires in 24 hours. Nothing arrived? Check spam, or try again later.",
   failedTitle: "You are not signed up yet",
+  challengeUnavailable: "The verification check did not load. Turn off content blockers for this page and reload.",
 } as const;
 
 export const SIGNUP_ERRORS: Record<SignupFailure, string> = {
   invalid_email: "That does not look like an email address. Check it and try again.",
+  disposable_email: "Temporary email addresses are not accepted. Use your usual email.",
+  challenge_failed: "We could not verify that you are a person. Complete the check and try again.",
   rate_limited: "Too many signup attempts. Nothing was sent. Please try again later.",
   busy: "Signups are paused for a while because of high volume. Nothing was saved or sent. Please try again later.",
   full: "The waitlist cannot take signups right now. Nothing was saved or sent. Please come back later.",

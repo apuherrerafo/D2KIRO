@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
 import { AppNotice } from "@/components/app-shell/AppNotice";
 import { requestSignup } from "./api";
 import { SIGNUP_COPY, SIGNUP_ERRORS } from "./constants";
 import type { SignupFailure, SignupState } from "./types";
+import { WaitlistChallenge } from "./WaitlistChallenge";
 
 // <Dominio><Cosa>: el registro por correo. Tres estados visibles: formulario (con su error si lo hubo), enviando y «revisa tu correo».
 
@@ -27,18 +28,27 @@ function submitLabel(sending: boolean): string {
   return SIGNUP_COPY.submit;
 }
 
-export function WaitlistSignupPanel() {
+export function WaitlistSignupPanel({ siteKey = null }: { siteKey?: string | null }) {
   const [state, setState] = useState<SignupState>({ kind: "form", failure: null });
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  // El token sirve una vez: cada envío monta una casilla nueva.
+  const [attempt, setAttempt] = useState(0);
+  const handleToken = useCallback((value: string | null) => setToken(value), []);
+  const waitingForCheck = siteKey !== null && token === null;
   const sending = state.kind === "sending";
 
   async function send() {
     setState({ kind: "sending" });
-    setState(await requestSignup(email, website));
+    const next = await requestSignup(email, website, token);
+    setToken(null);
+    setAttempt((value) => value + 1);
+    setState(next);
   }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (waitingForCheck) return;
     void send();
   }
   function handleEmail(event: ChangeEvent<HTMLInputElement>) {
@@ -80,8 +90,9 @@ export function WaitlistSignupPanel() {
           <input type="text" name="d2k-extra" tabIndex={-1} autoComplete="off" value={website} onChange={handleWebsite} />
         </label>
       </div>
+      <WaitlistChallenge key={attempt} siteKey={siteKey} onToken={handleToken} />
       <SignupFailed failure={failureOf(state)} />
-      <button type="submit" className="ap-btn ap-btn--solid" disabled={sending || email.trim().length === 0} aria-busy={sending} data-testid="waitlist-submit">
+      <button type="submit" className="ap-btn ap-btn--solid" disabled={sending || waitingForCheck || email.trim().length === 0} aria-busy={sending} data-testid="waitlist-submit">
         {submitLabel(sending)}
       </button>
       <p className="ap-hint">{SIGNUP_COPY.access}</p>

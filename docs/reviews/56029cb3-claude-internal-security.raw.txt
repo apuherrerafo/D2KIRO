@@ -1,0 +1,16 @@
+Revisión INTERNA de seguridad (prompt v1). No soy independiente del autor: comparto modelo (Claude) con quien escribió el código.
+
+Head revisado: 56029cb318b66cdbd2e62ef557b29731561e9a88
+Base: 5d70ef94388a8c13bc3d108bb1b6b6b8159630f7
+Alcance: solo el diff, en solo lectura; no se ejecutó código ni pruebas. La lista disposable-domains.json se revisó por muestreo.
+
+Hallazgos:
+1. BAJA — apps/web/features/waitlist/WaitlistChallenge.tsx: el script de Cloudflare corre en el origen propio sin SRI y sigue cargado al navegar; la CSP aplicada no limita script-src.
+2. BAJA — apps/web/lib/waitlist-turnstile.ts: Siteverify no recibe remoteip: un token resuelto en otra máquina sirve desde cualquier IP.
+3. BAJA — apps/web/app/waitlist/page.tsx: se carga un tercero y no hay página de privacidad; tenerla antes de poner claves en producción.
+4. BAJA — apps/web/lib/disposable-email.ts: la comparación por sufijo bloquea subdominios de servicios que reparten subdominios gratis.
+5. BAJA — apps/web/lib/waitlist-abuse.ts: sin x-real-ip todos comparten el cupo: 2 registros al día en total (falla cerrado).
+
+Comprobado sin hallazgo: sin secretos; clave secreta fuera del navegador; URL fija sin SSRF ni inyección; token acotado; hostname, acción y timeout; cupo diario reconsultado tras el await; sin enumeración ni PII en logs; sin cambios de CI.
+
+Veredicto: APROBADO CON OBSERVACIONES

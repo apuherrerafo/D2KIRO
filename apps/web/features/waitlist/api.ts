@@ -17,8 +17,9 @@ function knownFailure<T extends string>(code: unknown, known: Record<T, string>,
   return fallback;
 }
 
-export async function requestSignup(email: string, website: string): Promise<SignupState> {
-  const result = await postJson("/api/waitlist", { email, website });
+export async function requestSignup(email: string, website: string, turnstileToken: string | null = null): Promise<SignupState> {
+  const body = turnstileToken === null ? { email, website } : { email, website, turnstileToken };
+  const result = await postJson("/api/waitlist", body);
   if (result === null) return { kind: "form", failure: "network" };
   if (result.ok && result.data.status === "check_inbox") return { kind: "done" };
   return { kind: "form", failure: knownFailure<SignupFailure>(result.data.error, SIGNUP_ERRORS, "unavailable") };

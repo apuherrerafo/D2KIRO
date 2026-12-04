@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CLIENT_PER_DAY, CLIENT_PER_HOUR, GLOBAL_PER_DAY, GLOBAL_PER_HOUR, NETWORK_PER_DAY, TAGGED_PER_MAILBOX_PER_DAY, clientKeys, createSignupLimits, taggedMailboxKey, type SignupLimits } from "./waitlist-abuse";
+import { CLIENT_PER_DAY, GLOBAL_PER_DAY, GLOBAL_PER_HOUR, NETWORK_PER_DAY, TAGGED_PER_MAILBOX_PER_DAY, clientKeys, createSignupLimits, taggedMailboxKey, type SignupLimits } from "./waitlist-abuse";
 import { createWaitlistHandlers, normalizeEmail } from "./waitlist-handler";
 import type { OutgoingEmail } from "./waitlist-mailer";
 import { MAX_ENTRIES, TOKEN_TTL_MS, confirmToken, hashToken, planSignup } from "./waitlist-store";
@@ -56,7 +56,7 @@ async function signup(ip: string, email?: string, extra: Record<string, string> 
 async function flood(count: number, offset = 0) {
   let accepted = 0;
   for (let index = offset; index < offset + count; index += 1) {
-    const network = Math.floor(index / CLIENT_PER_HOUR);
+    const network = Math.floor(index / CLIENT_PER_DAY);
     if ((await signup(`10.${Math.floor(network / 250)}.${network % 250}.1`)).status === 202) accepted += 1;
   }
   return accepted;
@@ -79,12 +79,12 @@ describe("hallazgo 1: un solo origen no puede cerrar el registro", () => {
   test("rotar x-forwarded-for no crea clientes nuevos", async () => {
     const results = [];
     for (let index = 0; index < 10; index += 1) results.push((await signup("203.0.113.9", undefined, { "x-forwarded-for": `10.9.${index}.1` })).status);
-    expect(results.filter((status) => status === 202)).toHaveLength(CLIENT_PER_HOUR);
+    expect(results.filter((status) => status === 202)).toHaveLength(CLIENT_PER_DAY);
   });
 
   test("cuatro IP insistiendo no dejan fuera a una persona legítima", async () => {
     for (let index = 0; index < 100; index += 1) await signup(`198.51.${index % 4}.5`);
-    expect(outbox).toHaveLength(4 * CLIENT_PER_HOUR);
+    expect(outbox).toHaveLength(4 * CLIENT_PER_DAY);
     expect((await signup("192.0.2.44", "legit@example.com")).status).toBe(202);
   });
 
@@ -94,17 +94,21 @@ describe("hallazgo 1: un solo origen no puede cerrar el registro", () => {
     expect((await signup("192.0.2.44")).status).toBe(202);
   });
 
-  test("cada cliente tiene además un tope diario", async () => {
+  test("una conexión tiene dos intentos por día, no por hora", async () => {
+    expect(CLIENT_PER_DAY).toBe(2);
     for (let hour = 0; hour < 6; hour += 1) {
       clock = START + hour * (HOUR + 1);
-      for (let index = 0; index < CLIENT_PER_HOUR; index += 1) await signup("203.0.113.9");
+      await signup("203.0.113.9");
+      await signup("203.0.113.9");
     }
-    expect(outbox).toHaveLength(CLIENT_PER_DAY);
+    expect(outbox).toHaveLength(2);
+    clock = START + 24 * HOUR + 1;
+    expect((await signup("203.0.113.9")).status).toBe(202);
   });
 
   test("en IPv6 todo un /64 es un cliente y todo un /48 es una red", async () => {
     for (let index = 1; index <= 20; index += 1) await signup(`2001:db8:1:1::${index.toString(16)}`);
-    expect(outbox).toHaveLength(CLIENT_PER_HOUR);
+    expect(outbox).toHaveLength(CLIENT_PER_DAY);
     for (let index = 2; index <= 60; index += 1) await signup(`2001:db8:1:${index.toString(16)}::1`);
     expect(outbox).toHaveLength(NETWORK_PER_DAY);
   });
