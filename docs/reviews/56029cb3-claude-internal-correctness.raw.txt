@@ -1,0 +1,16 @@
+Revisión INTERNA de correctitud y contratos (prompt v1). No soy independiente del autor: comparto modelo (Claude) con quien escribió el código.
+
+Head revisado: 56029cb318b66cdbd2e62ef557b29731561e9a88
+Base: 5d70ef94388a8c13bc3d108bb1b6b6b8159630f7
+Alcance: solo el diff, en solo lectura; no se ejecutó código ni pruebas. La lista disposable-domains.json se revisó por muestreo.
+
+Hallazgos:
+1. BAJA — apps/web/features/waitlist/WaitlistChallenge.tsx: si el script carga después de 10 s, el aviso sigue visible hasta resolver la casilla.
+2. BAJA — apps/web/features/waitlist/WaitlistChallenge.tsx: error-callback muestra el texto de «no cargó» aunque la casilla esté pintada.
+3. BAJA — apps/web/features/waitlist/waitlist.test.tsx: sin prueba para timeout, error del script, script vacío ni remontaje.
+4. BAJA — apps/web/features/waitlist/waitlist.test.tsx: el window.turnstile falso se borra al final de cada prueba y no en afterEach.
+5. BAJA — apps/web/features/waitlist/constants.tsx: el texto de privacidad no menciona Cloudflare.
+
+Comprobado sin hallazgo: orden de controles sin await entre la segunda consulta de cupo y la reserva; fallo cerrado; contrato cliente/servidor; estados silenciosos corregidos (por lectura); remontaje por key.
+
+Veredicto: APROBADO CON OBSERVACIONES

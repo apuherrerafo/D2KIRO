@@ -1,0 +1,56 @@
+{
+  "schema": "review-evidence/v1",
+  "reviewer": {
+    "provider": "claude-internal",
+    "tool": "claude-code",
+    "model": "claude-sonnet-5-5",
+    "promptId": "security",
+    "promptSha256": "c5100f75db4dc63494f333cb82962bb06d90a36deedba962d406a980256b07ea",
+    "isolation": "fresh-context"
+  },
+  "reviewedBase": "5d70ef94388a8c13bc3d108bb1b6b6b8159630f7",
+  "reviewedHead": "56029cb318b66cdbd2e62ef557b29731561e9a88",
+  "diffSha256": "01f52cb12dcf36a34e9c3dd1324abfa1be5d45afbdd9a3add3c6f31cbe42f546",
+  "rawOutput": {
+    "file": "docs/reviews/56029cb3-claude-internal-security.raw.txt",
+    "sha256": "5f87aa65a7068e224018fb9c6f14435887758048a4d336f21c547ea5b1cef82f"
+  },
+  "findings": [
+    {
+      "severity": "BAJA",
+      "file": "apps/web/features/waitlist/WaitlistChallenge.tsx",
+      "summary": "el script de Cloudflare corre en el origen propio sin SRI y sigue cargado al navegar; la CSP aplicada no limita script-src.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-turnstile.ts",
+      "summary": "Siteverify no recibe remoteip: un token resuelto en otra máquina sirve desde cualquier IP.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/app/waitlist/page.tsx",
+      "summary": "se carga un tercero y no hay página de privacidad; tenerla antes de poner claves en producción.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/disposable-email.ts",
+      "summary": "la comparación por sufijo bloquea subdominios de servicios que reparten subdominios gratis.",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    },
+    {
+      "severity": "BAJA",
+      "file": "apps/web/lib/waitlist-abuse.ts",
+      "summary": "sin x-real-ip todos comparten el cupo: 2 registros al día en total (falla cerrado).",
+      "disposition": "accepted",
+      "reason": "Anotado por el autor; el propietario no revisó cada hallazgo."
+    }
+  ],
+  "verdict": "APROBADO CON OBSERVACIONES"
+}
