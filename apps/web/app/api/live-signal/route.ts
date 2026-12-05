@@ -1,15 +1,16 @@
 import { UNKNOWN_SIGNAL, parseLiveSignal } from "@/features/landing/components/public-live-signal";
+import { isLivePreviewEnabled } from "@/lib/live-preview";
 
 export const dynamic = "force-dynamic";
 
 function endpoint(): URL | null {
   const configured = process.env.LIVE_SIGNAL_ORIGIN;
-  const value = configured || (process.env.NODE_ENV === "development" ? "http://127.0.0.1:3219" : "");
+  const value = configured || (isLivePreviewEnabled() ? "http://127.0.0.1:3219" : "");
   if (!value) return null;
   try {
     const url = new URL(value);
     if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    if (url.protocol !== "https:" && !(process.env.NODE_ENV === "development" && url.protocol === "http:" && url.hostname === "127.0.0.1")) return null;
+    if (url.protocol !== "https:" && !(isLivePreviewEnabled() && url.protocol === "http:" && url.hostname === "127.0.0.1" && url.port === "3219")) return null;
     return new URL("/live-signal", url);
   } catch { return null; }
 }

@@ -1,3 +1,4 @@
+import { twitchImageCache } from "@/lib/twitch-image-cache";
 import { isLivePreviewEnabled } from "@/lib/live-preview";
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
     if (data.state !== "reported" || matches.length !== 1 || typeof matches[0].image !== "string") throw new Error("profile not found");
     const url = new URL(matches[0].image);
     if (url.protocol !== "https:" || url.host !== "static-cdn.jtvnw.net" || url.username || url.password || url.search || url.hash || !/^\/jtv_user_pictures\/[a-zA-Z0-9_-]+-profile_image-\d+x\d+\.(?:png|jpe?g)$/i.test(url.pathname)) throw new Error("invalid image");
+    const cached = await twitchImageCache.get(`logo:${url.href}`, 3_600_000, async () => {
     const image = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000) });
     const type = image.headers.get("content-type")?.toLowerCase().split(";")[0];
     if (!image.ok || !image.body || (type !== "image/png" && type !== "image/jpeg")) throw new Error("invalid image");
@@ -24,6 +26,8 @@ export async function GET(request: Request) {
     const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
     if (size < 4 || (type === "image/jpeg" ? !jpeg : !png)) throw new Error("invalid image");
-    return new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+    return { bytes, type };
+    });
+    return new Response(cached.bytes, { headers: { "Content-Type": cached.type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
   } catch { return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } }); }
 }

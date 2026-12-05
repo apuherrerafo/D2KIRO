@@ -31,4 +31,27 @@ jobs:
         run: node scripts/qa/prepare-staging.mjs "${RUNNER_TEMP}/ggcopilot-staging"
       - name: Build staging image
         if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
-        run: docker build "${RUNNER_TEMP}/ggcopilot-staging"
+        run: docker build -t ggcopilot-staging-check "${RUNNER_TEMP}/ggcopilot-staging"
+      - name: Check staging noindex and LIVE routes
+        if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
+        run: |
+          docker run -d --name gg-smoke -p 3397:3000 -e RAILWAY_ENVIRONMENT_NAME=staging -e GGCOPILOT_STAGING_LIVE=1 --entrypoint bun ggcopilot-staging-check run start --hostname 0.0.0.0 --port 3000
+          trap 'docker rm -f gg-smoke >/dev/null' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:3397/api/local-live >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3397/api/local-live >/dev/null
+          curl -fsSI http://127.0.0.1:3397/matches | grep -qi 'x-robots-tag: noindex, nofollow'
+      - name: Package the tested staging source
+        if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
+        run: |
+          tar -C "${RUNNER_TEMP}/ggcopilot-staging" -cf "${RUNNER_TEMP}/ggcopilot-staging.tar" .
+          cd "$RUNNER_TEMP"
+          sha256sum ggcopilot-staging.tar > ggcopilot-staging.sha256
+      - name: Preserve tested staging source
+        if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ggcopilot-staging
+          path: |
+            ${{ runner.temp }}/ggcopilot-staging.tar
+            ${{ runner.temp }}/ggcopilot-staging.sha256
+          if-no-files-found: error

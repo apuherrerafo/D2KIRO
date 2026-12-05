@@ -11,8 +11,21 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar GitHub.' }
   $check = @($result.check_runs | Where-Object { $_.name -eq 'release-input-integrity' -and $_.app.slug -eq 'github-actions' -and $_.status -eq 'completed' -and $_.conclusion -eq 'success' })
   if ($check.Count -eq 0) { throw 'Falta la verificación exitosa de este commit en GitHub.' }
-  & node (Join-Path $PSScriptRoot 'prepare-staging.mjs') $Package
-  if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el paquete verificado.' }
+  $url = [string]$check[0].details_url
+  if ($url -notmatch '^https://github\.com/apuherrerafo/D2KIRO/actions/runs/([0-9]+)/job/[0-9]+$') { throw 'La verificación no identifica una ejecución confiable.' }
+  $runId = $Matches[1]
+  $download = Join-Path ([IO.Path]::GetTempPath()) ("gg-stage-artifact-" + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $download | Out-Null
+  & gh run download $runId --repo apuherrerafo/D2KIRO --name ggcopilot-staging --dir $download
+  if ($LASTEXITCODE -ne 0) { throw 'No se pudo descargar el paquete comprobado por GitHub.' }
+  $archive = Join-Path $download 'ggcopilot-staging.tar'
+  $expected = (Get-Content -LiteralPath (Join-Path $download 'ggcopilot-staging.sha256') -Raw).Trim()
+  if ($expected -notmatch '^([a-f0-9]{64})  ggcopilot-staging\.tar$') { throw 'Archivo de integridad inválido.' }
+  if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Matches[1]) { throw 'El paquete descargado no coincide con GitHub.' }
+  if (Test-Path -LiteralPath $Package) { throw 'La carpeta de destino ya existe; no se sobrescribirá.' }
+  New-Item -ItemType Directory -Path $Package | Out-Null
+  & tar -xf $archive -C $Package
+  if ($LASTEXITCODE -ne 0 -or (Get-Content -LiteralPath (Join-Path $Package 'RELEASE_COMMIT') -Raw).Trim() -ne $revision) { throw 'El paquete no corresponde al commit verificado.' }
   & railway up $Package --path-as-root --project 'd498d1ec-0c4f-4913-8408-3dceb2d658ae' --environment staging --service ggcopilot-live-isolated
   if ($LASTEXITCODE -ne 0) { throw 'El pase a pruebas falló.' }
 } finally { Pop-Location }

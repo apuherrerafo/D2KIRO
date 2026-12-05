@@ -82,7 +82,9 @@ const nextConfig: NextConfig = {
   // SECURITY-001: no anunciar el framework y mandar las cabeceras de seguridad en toda ruta.
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: buildSecurityHeaders(process.env.NODE_ENV === "production") }];
+    const headers = buildSecurityHeaders(process.env.NODE_ENV === "production");
+    if (process.env.GGCOPILOT_STAGING_BUILD === "1") headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+    return [{ source: "/:path*", headers }];
   },
   // SECURITY-001: ninguna pantalla usa `next/image`, así que el optimizador no tiene razón de existir. Con `unoptimized: true` el
   // servidor de Next (`next start`, verificado en next-server.js de 16.4.6) responde 404 a todo `/_next/image*` ANTES de decodificar
