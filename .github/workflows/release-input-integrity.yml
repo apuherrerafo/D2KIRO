@@ -1,0 +1,19 @@
+name: Release input integrity
+on:
+  push:
+    branches: [master, release/mvp-beta, staging/private-beta-1]
+  pull_request:
+    branches: [master, release/mvp-beta, staging/private-beta-1]
+permissions:
+  contents: read
+jobs:
+  release-input-integrity:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test integrity checker
+        run: node --test scripts/qa/release-input-integrity.test.mjs
+      - name: Check committed web and radar against Git archive
+        run: node scripts/qa/release-input-integrity.mjs
