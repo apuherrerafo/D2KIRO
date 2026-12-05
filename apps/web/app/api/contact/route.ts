@@ -2,7 +2,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { normalizeEmail } from "@/lib/waitlist-handler";
 import { createResendMailer } from "@/lib/waitlist-mailer";
 import { isLivePreviewEnabled } from "@/lib/live-preview";
-import { isContactOriginAllowed } from "@/lib/contact-access";
+import { isContactOriginAllowed } from "./contact-access";
 import { clientKeys } from "@/lib/waitlist-abuse";
 
 const limiter = createRateLimiter(5, 60 * 60 * 1000);
