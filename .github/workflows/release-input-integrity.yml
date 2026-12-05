@@ -40,7 +40,9 @@ jobs:
           for n in $(seq 1 30); do curl -fsS http://127.0.0.1:3397/api/local-live >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:3397/api/local-live >/dev/null
           curl -fsSI http://127.0.0.1:3397/matches | grep -qi 'x-robots-tag: noindex, nofollow'
-          docker exec gg-smoke bun -e 'for (const url of ["http://127.0.0.1:3219/live-signal", "http://127.0.0.1:3223/live"]) { const r = await fetch(url); if (!r.ok) process.exit(1); }'
+          probe='for (const url of ["http://127.0.0.1:3219/live-signal", "http://127.0.0.1:3223/live"]) { const r = await fetch(url); if (!r.ok) process.exit(1); }'
+          for n in $(seq 1 30); do docker exec gg-smoke bun -e "$probe" && break; sleep 1; done
+          docker exec gg-smoke bun -e "$probe"
       - name: Package the tested staging source
         if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
         run: |
