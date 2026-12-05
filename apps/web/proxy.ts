@@ -25,8 +25,7 @@ const SEO_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/api/live-signal", "/api
 const CONTENT_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/about", "/blog", "/how-it-works", "/faq", "/methodology", "/contact", "/privacy", "/terms"]);
 
 function isPublicPath(pathname: string): boolean {
-  if (isLivePreviewEnabled() && ["/api/local-calendar", "/api/local-live", "/api/local-broadcast", "/api/local-twitch-preview", "/api/local-twitch-logo", "/api/local-team-logo", "/matches"].includes(pathname)) return true;
-  if (process.env.NODE_ENV === "development" && pathname === "/api/contact") return true;
+  if (isLivePreviewEnabled() && ["/api/local-calendar", "/api/local-live", "/api/local-broadcast", "/api/local-twitch-preview", "/api/local-twitch-logo", "/api/local-team-logo", "/api/contact", "/matches"].includes(pathname)) return true;
   return WAITLIST_PUBLIC_PATHS.has(pathname) || CONTENT_PUBLIC_PATHS.has(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || SEO_PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
 }
 

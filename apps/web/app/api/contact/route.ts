@@ -1,6 +1,8 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { normalizeEmail } from "@/lib/waitlist-handler";
 import { createResendMailer } from "@/lib/waitlist-mailer";
+import { isLivePreviewEnabled } from "@/lib/live-preview";
+import { isContactOriginAllowed } from "@/lib/contact-access";
 
 const limiter = createRateLimiter(5, 60 * 60 * 1000);
 const MAX_BYTES = 8192;
@@ -10,11 +12,11 @@ function result(error: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV !== "development") return result("unavailable", 404);
+  if (!isLivePreviewEnabled()) return result("unavailable", 404);
   const origin = request.headers.get("origin");
   let originUrl: URL;
   try { originUrl = new URL(origin ?? ""); } catch { return result("forbidden", 403); }
-  if (!["http://localhost:3216", "http://127.0.0.1:3216"].includes(originUrl.origin)) return result("forbidden", 403);
+  if (!isContactOriginAllowed(originUrl.origin)) return result("forbidden", 403);
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return result("invalid", 400);
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES || !request.body) return result("invalid", 400);
   const reader = request.body.getReader();
