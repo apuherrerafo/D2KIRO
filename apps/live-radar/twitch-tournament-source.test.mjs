@@ -26,7 +26,7 @@ describe('Twitch tournament observation', () => {
   });
   test('rate limiting returns unknown and applies backoff without replaying stale data', async () => {
     let calls = 0, now = NOW;
-    const fetchImpl = async url => { calls++; return String(url).includes('oauth2/token') ? Response.json({ access_token: 'fixture-only', expires_in: 3600 }) : new Response(null, { status: 429 }); };
+    const fetchImpl = async url => { calls++; return String(url).includes('oauth2/token') ? Response.json({ access_token: 'mock', expires_in: 3600 }) : new Response(null, { status: 429 }); };
     const source = createTwitchTournamentSource({ channels, clientId: 'fixture', clientSecret: 'fixture', clock: () => now, fetchImpl });
     expect((await source.observe()).state).toBe('unknown');
     now += 30_000;
@@ -43,7 +43,7 @@ describe('Twitch tournament observation', () => {
     let calls = 0, fail = false;
     const fetchImpl = async url => {
       calls++;
-      if (String(url).includes('oauth2/token')) return Response.json({ access_token: 'fixture-only', expires_in: 3600 });
+      if (String(url).includes('oauth2/token')) return Response.json({ access_token: 'mock', expires_in: 3600 });
       if (fail) return new Response(null, { status: 503 });
       return Response.json({ data: [stream()] });
     };
@@ -52,7 +52,7 @@ describe('Twitch tournament observation', () => {
     const [a,b] = await Promise.all([source.observe(), source.observe()]);
     expect(a).toEqual(b);
     expect(a.state).toBe('reported');
-    expect(JSON.stringify(a)).not.toContain('fixture-only');
+    expect(JSON.stringify(a)).not.toContain('mock');
     expect(calls).toBe(2);
     now += 31_000; fail = true;
     expect((await source.observe()).state).toBe('unknown');
@@ -61,7 +61,7 @@ describe('Twitch tournament observation', () => {
     let profileCalls = 0;
     const fetchImpl = async url => {
       const name = String(url);
-      if (name.includes('oauth2/token')) return Response.json({ access_token: 'fixture-only', expires_in: 3600 });
+      if (name.includes('oauth2/token')) return Response.json({ access_token: 'mock', expires_in: 3600 });
       if (name.includes('/helix/users')) { profileCalls++; return Response.json({ data: [{ login: 'esl_dota2ember', profile_image_url: 'https://static-cdn.jtvnw.net/jtv_user_pictures/example-profile_image-300x300.png' }] }); }
       return Response.json({ data: [stream()] });
     };
@@ -72,7 +72,7 @@ describe('Twitch tournament observation', () => {
     expect((await source.observe()).state).toBe('reported');
   });
   test('profile requests reject untrusted image hosts', async () => {
-    const fetchImpl = async url => String(url).includes('oauth2/token') ? Response.json({ access_token: 'fixture-only', expires_in: 3600 }) : String(url).includes('/helix/users') ? Response.json({ data: [{ login: 'esl_dota2ember', profile_image_url: 'https://example.com/logo.png' }] }) : Response.json({ data: [stream()] });
+    const fetchImpl = async url => String(url).includes('oauth2/token') ? Response.json({ access_token: 'mock', expires_in: 3600 }) : String(url).includes('/helix/users') ? Response.json({ data: [{ login: 'esl_dota2ember', profile_image_url: 'https://example.com/logo.png' }] }) : Response.json({ data: [stream()] });
     const source = createTwitchTournamentSource({ channels, clientId: 'fixture', clientSecret: 'fixture', clock: () => NOW, fetchImpl });
     expect((await source.profiles()).state).toBe('unknown');
     expect((await source.observe()).state).toBe('reported');

@@ -1,6 +1,6 @@
 /** JSON-LD uses only the page's own verified content; escape HTML delimiters before embedding. */
 export function StructuredData({ data }: { data: object }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+  return <script type="application/ld+json">{JSON.stringify(data).replace(/</g, "\\u003c")}</script>;
 }
 
 export function websiteData(origin: string) {

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("landing and waitlist dialog remain accessible by keyboard", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("http://127.0.0.1:3216/");
+  await page.goto("/");
   const open = page.getByRole("button", { name: "Join the waitlist" }).first();
   await open.focus();
   await page.keyboard.press("Enter");
@@ -19,7 +19,7 @@ test("landing and waitlist dialog remain accessible by keyboard", async ({ page 
 
 test("landing has no automated accessibility violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("http://127.0.0.1:3216/");
+  await page.goto("/");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) }))).toEqual([]);
 });
@@ -27,7 +27,7 @@ test("landing has no automated accessibility violations", async ({ page }) => {
 test("mobile navigation opens with the keyboard and exposes section links", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("http://127.0.0.1:3216/");
+  await page.goto("/");
   const menu = page.getByLabel("Section navigation");
   await menu.focus();
   await page.keyboard.press("Enter");
@@ -40,7 +40,7 @@ test("mobile navigation opens with the keyboard and exposes section links", asyn
 });
 
 test("document language follows public pages and the Spanish login", async ({ page }) => {
-  await page.goto("http://127.0.0.1:3216/faq");
+  await page.goto("/faq");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.getByRole("button", { name: "Sign in with Steam" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -52,7 +52,7 @@ test("document language follows public pages and the Spanish login", async ({ pa
 test("public content and forms have no automated accessibility violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of ["/how-it-works", "/waitlist", "/waitlist/confirm", "/login"]) {
-    await page.goto(`http://127.0.0.1:3216${path}`);
+    await page.goto(path);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map(({ id }) => id), path).toEqual([]);
   }
