@@ -3,7 +3,7 @@ import type { WaitlistEmail } from "./waitlist-mailer";
 // Texto de los tres correos de la waitlist (en inglés, como la portada). Solo texto plano: nada que escapar.
 // Regla de producto: ggcopilot LIVE se anuncia como beneficio PRÓXIMO; ningún correo promete acceso ni fecha.
 
-export function verificationEmail(link: string): WaitlistEmail {
+export function verificationEmail(link: string, removalLink?: string): WaitlistEmail {
   return {
     subject: "Confirm your email for the ggcopilot waitlist",
     text: [
@@ -13,21 +13,22 @@ export function verificationEmail(link: string): WaitlistEmail {
       link,
       "",
       "If it was not you, ignore this email: nobody joins the waitlist without confirming.",
+      ...(removalLink ? ["", "Remove your email from the waitlist:", removalLink] : []),
     ].join("\n"),
   };
 }
 
-const LIVE_AHEAD = "Coming later for people on the waitlist: ggcopilot LIVE. It is not available yet, and we have no date to announce.";
-const NO_ACCESS_YET = "Being on the waitlist does not open the draft coach. The beta is private and by invitation; admission is a separate step.";
+const LIVE_AHEAD = "ggcopilot LIVE is planned as a match-following experience. It is not publicly available yet.";
+const NO_ACCESS_YET = "The personalized draft coach is in development. Being on the waitlist does not give immediate access.";
 
-export function welcomeEmail(): WaitlistEmail {
+export function welcomeEmail(removalLink?: string): WaitlistEmail {
   return {
     subject: "You are on the ggcopilot waitlist",
-    text: ["Your email is confirmed: you are on the ggcopilot waitlist.", "", LIVE_AHEAD, "", NO_ACCESS_YET].join("\n"),
+    text: ["Your email is confirmed: you are on the ggcopilot waitlist.", "", LIVE_AHEAD, "", NO_ACCESS_YET, ...(removalLink ? ["", "Remove your email from the waitlist:", removalLink] : [])].join("\n"),
   };
 }
 
-export function alreadyListedEmail(): WaitlistEmail {
+export function alreadyListedEmail(removalLink?: string): WaitlistEmail {
   return {
     subject: "You are already on the ggcopilot waitlist",
     text: [
@@ -36,6 +37,7 @@ export function alreadyListedEmail(): WaitlistEmail {
       LIVE_AHEAD,
       "",
       NO_ACCESS_YET,
+      ...(removalLink ? ["", "Remove your email from the waitlist:", removalLink] : []),
     ].join("\n"),
   };
 }

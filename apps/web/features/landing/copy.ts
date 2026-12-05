@@ -4,24 +4,19 @@
 
 import type { LiveLabels, ShowcaseCopy } from "@/features/esports-live";
 
-export const CTA_LABEL = "Sign in with Steam";
+export const CTA_LABEL = "Are you a beta tester?";
 
 export const HERO = {
   eyebrow: "Draft coach for Dota 2",
   headlineLead: "Draft data in.",
   headlineAccent: "Your next call out.",
-  sub: "ggcopilot reads your draft and shows one call, with the evidence beside it.",
+  sub: "A personalized Dota 2 draft coach is in development. Explore the example and join the waitlist.",
   secondary: "Watch a draft play out",
-  reassurance: "Private beta: you sign in with your Steam account.",
+  reassurance: "The personalized draft coach is in development.",
   illustrative: "Illustrative draft",
 } as const;
 
-export const NAV_LINKS = [
-  { href: "#memory", label: "Memory" },
-  { href: "#counterfactual", label: "For you" },
-  { href: "#proposition", label: "What you get" },
-  { href: "#live", label: "LIVE" },
-] as const;
+export const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [];
 
 /** The bridge from the Hero's one call to the Memory Strip. The strip's own words stay in its scenes. */
 export const MEMORY = {
@@ -65,8 +60,8 @@ export const PROPOSITION = {
  *  place: no ActionPrimary, a quiet link. The match on its stage is synthetic and says so. */
 export const LIVE_SECTION = {
   kicker: "Also from ggcopilot",
-  title: "ggcopilot LIVE: pro Dota 2, while it is played.",
-  lede: "Score, maps and the full draft of each pro series in one view, with the source of every figure in sight.",
+  title: "Follow pro Dota 2 with ggcopilot LIVE.",
+  lede: "A match-following experience is planned next. Explore an illustrative preview of series scores, maps and drafts.",
 } as const;
 
 export const LIVE_SHOWCASE: ShowcaseCopy = {
@@ -76,7 +71,7 @@ export const LIVE_SHOWCASE: ShowcaseCopy = {
   cta: "Explore ggcopilot LIVE",
   demoPill: "DEMO · SYNTHETIC DATA",
   demoNote: "Example series: teams, tournament and score are made up. It shows how LIVE reads a series, not a real match.",
-  availability: "LIVE is part of the private beta: you sign in with your Steam account to open it. It is not public yet.",
+  availability: "This is an illustrative preview. ggcopilot LIVE is not publicly available yet.",
   loading: "Loading an example series…",
   emptyTitle: "No series to show right now",
   emptyHint: "When a series is live or scheduled it will appear here.",
@@ -108,11 +103,11 @@ export const LIVE_SHOWCASE_LABELS: LiveLabels = {
 
 /** The closing block. The door in is the real one: Steam sign-in. Without an invitation, the waitlist is one link away. */
 export const ENTRY = {
-  kicker: "Private beta",
-  title: "Take it into your next draft.",
-  lede: "ggcopilot sees the draft, remembers how you play and shows why a call moved. You sign in with your Steam account: your pool and your teams are saved to it.",
-  note: "Access is by invitation while the beta lasts.",
-  waitlist: "Not invited yet? Join the waitlist",
+  kicker: "Coming later",
+  title: "Get ready for your next draft.",
+  lede: "The personalized draft coach is in development. Join the waitlist for updates as ggcopilot grows.",
+  note: "Joining the waitlist does not grant immediate access.",
+  waitlist: "Already have beta access? Sign in",
 } as const;
 
 export const FOOTER = {

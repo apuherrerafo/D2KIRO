@@ -97,7 +97,8 @@
 
 /* ───────── carga: superficies sin desplazamiento; opacidad una sola vez, nunca en bucle ───────── */
 .el-skeleton { display: grid; gap: 8px; }
-.el-skeleton-line { background: var(--r3-raise); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--r3-line); display: block; height: 16px; }
+.el-skeleton-line { animation: ap-skeleton-pulse 1.6s ease-in-out infinite; background: var(--r3-raise); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--r3-line); display: block; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .el-skeleton-line { animation: none; } }
 .el-skeleton-line:nth-child(3) { width: 80%; }
 .el-skeleton-line:nth-child(4) { width: 60%; }
 

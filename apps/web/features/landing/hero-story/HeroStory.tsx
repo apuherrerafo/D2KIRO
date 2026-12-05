@@ -10,7 +10,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { HeroIcon } from "@/design/canonical/hero-media";
-import { ActionQuiet, Delta, Glass } from "@/design/canonical/primitives";
+import { Delta, Glass } from "@/design/canonical/primitives";
 import { useSettleFlip } from "@/design/canonical/motion/flip";
 import { D2Icon } from "@/design/round-3b/icons";
 import { SkinStage } from "@/design/canonical/motion/skin";
@@ -27,6 +27,7 @@ import {
   type StorySignalId,
 } from "../product-state/fake-scenario-hero";
 import { flagsFor, momentOf, useCountTo, useHeroStory, type HeroStoryStep, type StoryFlags, type StoryStep } from "./use-hero-story";
+import { DraftCompanion } from "./DraftCompanion";
 import "./hero-story.css";
 
 const MOMENTS = ["Picks", "Reveal", "Analysis", "Call", "Lock"] as const;
@@ -72,8 +73,8 @@ function StoryProgress({ moment }: { moment: number }) {
 }
 
 function StoryControl({ finished, onReplay, onToggle, paused }: { finished: boolean; onReplay: () => void; onToggle: () => void; paused: boolean }) {
-  if (finished) return <ActionQuiet onPress={onReplay}>Replay</ActionQuiet>;
-  return <ActionQuiet onPress={onToggle}>{paused ? "Resume" : "Pause"}</ActionQuiet>;
+  const label = finished ? "Replay" : paused ? "Resume" : "Pause";
+  return <button type="button" className="hs-control-button" aria-label={label} onClick={finished ? onReplay : onToggle}><span aria-hidden="true">{finished ? "↻" : paused ? "▶" : "Ⅱ"}</span></button>;
 }
 
 function metaFor(step: StoryStep): string {
@@ -237,8 +238,9 @@ function noteFor(step: StoryStep, scenario: StoryScenario): string {
 
 function Bus({ scenario, step }: { scenario: StoryScenario; step: StoryStep }) {
   const note = noteFor(step, scenario);
+  const analyzing = step === "counterA" || step === "counterB" || step === "synergy" || step === "pool";
   return (
-    <div aria-hidden="true" className="hs-bus">
+    <div aria-hidden="true" className="hs-bus" data-analyzing={analyzing ? "true" : "false"}>
       <span className="hs-bus-note" key={note}>{note}</span>
       <i className="hs-bus-line"><i className="hs-beam hs-beam--x" /></i>
       <i className="hs-bus-drop"><i className="hs-beam" /></i>
@@ -394,8 +396,9 @@ export function HeroStory({ onStep, reviewStep, settle }: HeroStoryProps) {
           <Glass className="hs-panel" surfaceLevel="3">
             <span aria-hidden="true" className="hs-ambient" />
             <div className="hs-inner" ref={inner}>
-              <div className="hs-head" aria-hidden="true">
-                <StoryProgress moment={momentOf(story.step)} />
+              <div className="hs-head">
+                <div aria-hidden="true" className="hs-head-progress"><StoryProgress moment={momentOf(story.step)} /></div>
+                {reviewStep === undefined && <StoryControl finished={story.finished} onReplay={story.replay} onToggle={story.toggle} paused={story.paused} />}
               </div>
               <div className="hs-grid" aria-hidden="true">
                 <div className="hs-area-draft"><DraftBlock cycle={story.cycle} flags={flags} scenario={scenario} step={story.step} winner={winner} /></div>
@@ -406,7 +409,7 @@ export function HeroStory({ onStep, reviewStep, settle }: HeroStoryProps) {
                 </ul>
                 <div className="hs-feed" data-lit={flags.applied >= 4 ? "true" : "false"} data-live={flags.stage === "pool" ? "true" : "false"}><i className="hs-beam" /></div>
                 <div className="hs-area-bus"><Bus scenario={scenario} step={story.step} /></div>
-                <div className="hs-area-top"><TopThree flags={flags} reduced={reduced} scenario={scenario} /></div>
+                <div className="hs-area-top"><TopThree flags={flags} reduced={reduced} scenario={scenario} /><DraftCompanion reduced={reduced} step={story.step} /></div>
                 <div className="hs-area-why"><Call flags={flags} scenario={scenario} winner={winner} /></div>
               </div>
               {flags.placing && !reduced && <Flight hero={winner} host={inner} />}
@@ -415,9 +418,6 @@ export function HeroStory({ onStep, reviewStep, settle }: HeroStoryProps) {
         </div>
         <p className="ld-sr">{scenario.summary}</p>
       </SkinStage>
-      {reviewStep === undefined && <div className="hs-control">
-        <StoryControl finished={story.finished} onReplay={story.replay} onToggle={story.toggle} paused={story.paused} />
-      </div>}
     </div>
   );
 }

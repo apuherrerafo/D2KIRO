@@ -1,0 +1,22 @@
+.companion-gallery { padding-block: 16px; position: relative; }
+.ld-ad-preview--hero + .companion-gallery { padding-top: 16px; }
+.companion-gallery__top, .companion-gallery__bottom { align-items: center; color: var(--r3-muted); display: flex; font: 500 13px/1.4 var(--f-plex); justify-content: space-between; }
+.companion-gallery__top { border-top: 1px solid rgba(255,255,255,.14); padding-top: 20px; }
+.companion-gallery__top span:first-child { color: var(--r3-ink); font-size: 15px; font-weight: 600; }
+.companion-gallery__viewport { height: clamp(240px, 29vw, 350px); margin: 0; outline-offset: 5px; overflow: hidden; position: relative; }
+.companion-gallery__controls { align-items: center; bottom: 24px; display: flex; gap: 8px; opacity: 1; position: absolute; right: clamp(16px, 4vw, 48px); transition: opacity 180ms ease; z-index: 1; }
+.companion-gallery:is(:hover, :focus-within) .companion-gallery__controls { opacity: 1; }
+.companion-gallery__controls button { background: var(--r3-panel); border: 1px solid var(--r3-line-strong); border-radius: 999px; color: var(--r3-ink); cursor: pointer; min-height: 40px; min-width: 40px; padding: 0 12px; }
+.companion-gallery__controls button:focus-visible { outline: 2px solid var(--r3-focus); outline-offset: 3px; }
+@media (hover: none) { .companion-gallery__controls { opacity: 1; } }
+.companion-gallery__viewport:focus-visible { outline: 2px solid #6be9ff; }
+.companion-gallery canvas { cursor: grab; display: block; height: 100%; position: relative; touch-action: pan-y; width: 100%; }
+.companion-gallery canvas:active { cursor: grabbing; }
+.companion-gallery__fallback { display: flex; gap: 16px; height: 100%; inset: 0; justify-content: center; overflow: hidden; position: absolute; }
+.companion-gallery__fallback img { flex: 0 0 min(66%, 340px); object-fit: cover; width: min(66%, 340px); }
+.companion-gallery__bottom div { display: flex; gap: 8px; }
+.companion-gallery__bottom button { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.24); border-radius: 50%; color: var(--r3-ink); cursor: pointer; font-size: 20px; height: 40px; width: 40px; }
+.companion-gallery__bottom button:hover { background: rgba(255,255,255,.14); }
+.companion-gallery__bottom .companion-gallery__pause { border-radius: 20px; font: 500 12px var(--f-plex); padding-inline: 14px; width: auto; }
+.companion-gallery__bottom button:focus-visible { outline: 2px solid #6be9ff; outline-offset: 3px; }
+@media (max-width: 600px) { .companion-gallery { padding-block: 12px; } .companion-gallery__viewport { height: 280px; } }

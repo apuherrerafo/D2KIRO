@@ -3,6 +3,7 @@ import { mintAccountToken } from "./lib/account-token";
 import { getCanonicalOrigin } from "./lib/canonical-origin";
 import { isAccountAllowedNow, isBetaAccessEnforced } from "./lib/beta-access";
 import { getSession, renewSessionIfNeeded, type SessionCookieStore } from "./lib/session";
+import { isLivePreviewEnabled } from "./lib/live-preview";
 
 // TSK-219: Dota's Game State Integration has no session cookie -- its ingest path is public here and
 // authenticated by the link token in the engine (app/api/live/gsi/[liveId]/route.ts). Exactly this
@@ -17,13 +18,15 @@ const COMPANION_INGEST_PREFIX = "/api/live/companion/";
 
 // Waitlist: las dos pantallas y las dos rutas que cualquiera puede usar sin cuenta. Lista exacta (no prefijo): lo que se agregue debajo de
 // ellas exige sesión. Ninguna crea sesión, así que estar en la waitlist no abre nada de lo demás.
-const WAITLIST_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/waitlist", "/waitlist/confirm", "/api/waitlist", "/api/waitlist/confirm"]);
+const WAITLIST_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/waitlist", "/waitlist/confirm", "/waitlist/remove", "/api/waitlist", "/api/waitlist/confirm", "/api/waitlist/remove"]);
 
 // Buscadores y vistas previas de enlaces no tienen sesión. Rutas exactas, nunca prefijo.
-const SEO_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/robots.txt", "/sitemap.xml", "/opengraph-image"]);
+const SEO_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/api/live-signal", "/api/twitch-status", "/robots.txt", "/sitemap.xml", "/opengraph-image"]);
+const CONTENT_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/about", "/blog", "/how-it-works", "/faq", "/methodology", "/contact", "/privacy", "/terms"]);
 
 function isPublicPath(pathname: string): boolean {
-  return WAITLIST_PUBLIC_PATHS.has(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || SEO_PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
+  if (isLivePreviewEnabled() && ["/api/local-calendar", "/api/local-live", "/api/local-broadcast", "/api/local-twitch-preview", "/api/local-twitch-logo", "/api/local-team-logo", "/api/contact", "/matches"].includes(pathname)) return true;
+  return WAITLIST_PUBLIC_PATHS.has(pathname) || CONTENT_PUBLIC_PATHS.has(pathname) || pathname === "/" || pathname === "/login" || pathname === "/access-denied" || pathname === "/healthz" || SEO_PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith(GSI_INGEST_PREFIX) || pathname.startsWith(VISUAL_INGEST_PREFIX) || pathname.startsWith(COMPANION_INGEST_PREFIX);
 }
 
 function isEngineRewrite(pathname: string): boolean {
@@ -63,14 +66,16 @@ function isImageOptimizerPath(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   if (isImageOptimizerPath(request.nextUrl.pathname)) return new NextResponse(null, { status: 404 });
 
-  if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  // Set by the server, never trusted from the incoming request.
+  requestHeaders.set("x-gg-pathname", request.nextUrl.pathname);
+  if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next({ request: { headers: requestHeaders } });
 
   const internalSecret = process.env.INTERNAL_AUTH_SECRET;
   if (!internalSecret || internalSecret.length < 32) {
     return new NextResponse("Authentication unavailable", { status: 503 });
   }
 
-  const requestHeaders = new Headers(request.headers);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   const session = await getSession(cookieStoreFor(request, response));
   if (!await renewSessionIfNeeded(session)) return loginRedirect();
@@ -90,5 +95,5 @@ export const config = {
   // Las dos rutas de la waitlist que reciben cuerpo quedan fuera: por el proxy, Next copia en memoria hasta 10 MB y no entrega la
   // petición hasta recibirla entera, antes del tope de 8 KB del handler. Son públicas y se protegen solas, así que aquí no pierden
   // ningún control; cualquier control nuevo de este archivo NO corre para ellas. El `$` deja la exclusión exacta.
-  matcher: ["/((?!_next/static|favicon.ico|api/waitlist$|api/waitlist/confirm$).*)"],
+  matcher: ["/((?!_next/static|favicon.ico|api/contact$|api/waitlist$|api/waitlist/confirm$|api/waitlist/remove$).*)"],
 };

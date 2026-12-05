@@ -7,9 +7,17 @@
 @property --hs-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
 .hs-host { min-width: 0; position: relative; }
-.hs-field.cm-skin-stage { padding: clamp(12px, 2vw, 20px); }
+@media (min-width: 960px) {
+  .hs .hs-seat .chm-icon[data-size] { --chm-icon-size: 48px; }
+  .hs .hs-card .chm-icon[data-size] { --chm-icon-size: 56px; }
+  .hs .hs-fly .chm-icon[data-size] { --chm-icon-size: 56px; }
+}
+.hs-field.cm-skin-stage { background: transparent; border-radius: 20px; padding: 0; }
+.hs-field .cm-light, .hs-field .hs-spectrum { display: none; }
 .hs { font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; position: relative; }
 .hs-panel.cx-glass { overflow: hidden; z-index: 1; }
+.hs-panel.cx-glass[data-glass-level="b"] { border-radius: 20px; }
+.ld-root .hs-panel.cx-glass[data-glass-level] { border-color: color-mix(in srgb, var(--r3-ink) 32%, transparent); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--r3-ink) 36%, transparent), inset 0 -1px 2px color-mix(in srgb, var(--r3-ink) 16%, transparent), 0 12px 36px color-mix(in srgb, var(--r3-bg) 45%, transparent); }
 
 /* ───────── spectral atmosphere: slow bands of pink → cyan → lime sliding behind the glass, which refracts them.
    Transform-only (compositor), one element, no blur filter. ───────── */
@@ -24,14 +32,14 @@
 .hs-inner { display: grid; gap: 12px; padding: 12px 16px 16px; position: relative; z-index: 1; }
 
 /* ───────── ambient: a fine data field with a slow band of light crossing it ───────── */
-.hs-ambient {
-  animation: hs-sweep 11s linear infinite; background-image: radial-gradient(circle at center, var(--r3-ink) 0 1px, transparent 1.4px); background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(112deg, transparent 0 38%, black 50%, transparent 62%); mask-image: linear-gradient(112deg, transparent 0 38%, black 50%, transparent 62%);
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 260% 100%; mask-size: 260% 100%; inset: 0; opacity: .16; pointer-events: none; position: absolute; z-index: 0;
-}
-@keyframes hs-sweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
+.hs-ambient { display: none; }
 
 /* ───────── progress: which moment of the story this is ───────── */
+.hs-head { align-items: start; display: flex; gap: 12px; }
+.hs-head-progress { flex: 1; min-width: 0; }
+.hs-control-button { align-items: center; background: transparent; border: 0; border-radius: 4px; color: var(--r3-ink); cursor: pointer; display: flex; flex: none; font: 600 14px/1 var(--f-bric); height: 28px; justify-content: center; margin-top: -6px; width: 28px; }
+.hs-control-button:hover { background: color-mix(in srgb, var(--r3-ink) 12%, transparent); }
+.hs-control-button:focus-visible { outline: 2px solid var(--r3-focus); outline-offset: 2px; }
 .hs-progress { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .hs-progress li { display: grid; flex: 1 1 0; gap: 4px; min-width: 0; }
 .hs-progress-bar { background: var(--r3-line-strong); border-radius: 1px; display: block; height: 2px; overflow: hidden; transition: background var(--m-slow) var(--m-ease-out); }
@@ -52,7 +60,7 @@
 .hs-nodes { display: grid; gap: 8px; grid-area: nodes; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
 .hs-feed { display: none; }
 .hs-area-bus { grid-area: bus; padding-top: 12px; }
-.hs-area-top { grid-area: top; }
+.hs-area-top { align-items: center; column-gap: clamp(16px, 3vw, 40px); display: grid; grid-area: top; grid-template-columns: minmax(0, 3fr) minmax(140px, 1fr); }
 .hs-area-why { grid-area: why; padding-top: 12px; }
 
 /* ───────── blocks ───────── */
@@ -62,6 +70,23 @@
 .hs-block-meta { animation: hs-fade var(--m-slow) var(--m-ease-out) both; color: var(--r3-muted); font: 500 11px/1 var(--f-bric); transition: color var(--m-slow) var(--m-ease-out); }
 .hs-block-meta[data-turn="true"] { color: var(--r3-id); }
 .hs-draft[data-on="true"] { border-color: var(--r3-line); border-style: solid; }
+.hs-draft { position: relative; }
+.hs-companion { justify-self: center; max-width: 100%; pointer-events: none; position: relative; translate: 0 14px; width: clamp(120px, 17vw, 220px); }
+.hs-thought { align-items: center; animation: hs-fade 300ms ease-out both; background: color-mix(in srgb, var(--r3-panel) 90%, var(--r3-spec-cyan) 10%); border: 1px solid color-mix(in srgb, var(--r3-spec-cyan) 38%, transparent); border-radius: 16px; box-shadow: 0 4px 20px color-mix(in srgb, var(--r3-spec-cyan) 12%, transparent), inset 0 1px color-mix(in srgb, var(--r3-ink) 12%, transparent); color: var(--r3-ink); display: inline-flex; font: 600 12px/1 var(--f-plex); gap: 8px; left: 50%; padding: 10px 14px; position: absolute; top: 0; transform: translate(-50%, -85%); white-space: nowrap; z-index: 2; }
+.hs-thought::after { background: color-mix(in srgb, var(--r3-panel) 90%, var(--r3-spec-cyan) 10%); border-bottom: 1px solid color-mix(in srgb, var(--r3-spec-cyan) 38%, transparent); border-right: 1px solid color-mix(in srgb, var(--r3-spec-cyan) 38%, transparent); bottom: -5px; content: ""; height: 9px; left: 50%; position: absolute; transform: translateX(-50%) rotate(45deg); width: 9px; }
+.hs-thought .hs-thinking-grid { gap: 2px; grid-template-columns: repeat(3, 5px); }
+.hs-thought .hs-thinking-grid i { height: 5px; width: 5px; }
+.hs[data-motion="reduced"] .hs-thought { animation: none; }
+.hs-companion-figure { position: relative; }
+.hs[data-motion="full"] .hs-companion-figure { animation: hs-companion-float 4s ease-in-out infinite alternate; }
+@keyframes hs-companion-float { from { transform: translateY(5px); } to { transform: translateY(-7px); } }
+.hs-companion-figure > img { display: block; filter: saturate(.86) brightness(.84); height: auto; width: 100%; }
+.metallic-paint.hs-companion-metal { inset: 0; mix-blend-mode: screen; opacity: .10; pointer-events: none; position: absolute; }
+.hs-companion-eyes { display: flex; height: 15%; justify-content: space-between; left: 34%; position: absolute; top: 30%; transition: transform 450ms ease-out; width: 32%; }
+.hs-companion-eyes i { background: var(--r3-ink); border-radius: 999px; box-shadow: 0 0 6px color-mix(in srgb, var(--r3-ink) 80%, transparent), 0 0 14px color-mix(in srgb, var(--r3-spec-pink) 60%, transparent); height: 100%; width: 23%; }
+@media (min-width: 600px) and (max-width: 959px) { .hs-companion { width: 150px; } }
+.hs[data-motion="full"] .hs-companion-eyes i { animation: hs-blink 7s ease-in-out infinite; }
+@keyframes hs-blink { 0%, 45%, 49%, 100% { scale: 1 1; } 47% { scale: 1 .08; } }
 .hs-bans { align-items: center; display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .hs-bans li { display: inline-flex; }
 .hs-row { align-items: center; display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
@@ -151,7 +176,13 @@
 .hs-bus-line .hs-beam { background: none; height: 100%; inset: 0; position: absolute; width: 100%; }
 .hs-bus-line .hs-beam::before, .hs-bus-line .hs-beam::after { background: linear-gradient(90deg, transparent, var(--r3-spec-cyan) 60%, transparent); content: ""; height: 100%; inset: 0 auto 0 0; opacity: 0; position: absolute; translate: -100% 0; width: 30%; }
 .hs-bus-line .hs-beam::after { background: linear-gradient(270deg, transparent, var(--r3-spec-pink) 60%, transparent); inset: 0 0 0 auto; translate: 100% 0; }
-.hs-bus-note { animation: hs-fade var(--m-slow) var(--m-ease-out) both; background: var(--r3-panel); border-radius: 2px; color: var(--r3-id); font: 600 10px/1 var(--f-bric); left: 50%; padding: 4px 8px; position: absolute; top: 12px; translate: -50% -50%; white-space: nowrap; z-index: 1; }
+.hs-bus-note { align-items: center; animation: hs-fade var(--m-slow) var(--m-ease-out) both; background: var(--r3-panel); border-radius: 2px; color: var(--r3-id); display: inline-flex; font: 600 10px/1 var(--f-bric); gap: 5px; left: 50%; padding: 4px 8px; position: absolute; top: 12px; translate: -50% -50%; white-space: nowrap; z-index: 1; }
+.hs-thinking-grid { display: grid; flex: none; gap: 1px; grid-template-columns: repeat(3, 3px); }
+.hs-thinking-grid i { background: color-mix(in srgb, var(--r3-ink) 75%, var(--r3-spec-cyan)); border-radius: 1px; height: 3px; opacity: .45; width: 3px; }
+.hs[data-motion="full"] .hs-thinking-grid i { animation: hs-think 1.35s ease-in-out calc(var(--hs-cell) * -150ms) infinite; }
+.hs-thinking-label { color: var(--r3-ink); }
+.hs-thinking-separator { color: var(--r3-muted); }
+@keyframes hs-think { 0%, 100% { box-shadow: none; opacity: .16; transform: scale(.7); } 28% { box-shadow: 0 0 8px var(--r3-spec-cyan); opacity: 1; transform: scale(1.08); } 55% { opacity: .35; transform: scale(.85); } }
 .hs-bus-drop { background: var(--r3-line-strong); display: block; height: 12px; margin-top: 0; transition: background var(--m-slow) var(--m-ease-out); width: 2px; }
 .hs[data-revealed="true"] .hs-bus-line, .hs[data-revealed="true"] .hs-bus-drop { background: color-mix(in srgb, var(--r3-spec-cyan) 34%, var(--r3-line)); }
 .hs[data-flow="true"] .hs-bus-line .hs-beam::before { animation: hs-bus-l 1600ms linear infinite; opacity: 1; }
@@ -225,6 +256,8 @@
 
 /* ───────── narrow: the same story with fewer simultaneous effects ───────── */
 @media (max-width: 599px) {
+  .hs-area-top { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
+  .hs-companion { translate: 0 8px; width: 120px; }
   .hs-inner { padding: 12px; }
   .hs-grid { grid-template-areas: "draft draft draft draft draft" "lanes lanes lanes lanes lanes" "nodes nodes nodes nodes nodes" "feed feed feed feed feed" "you you you you you" "bus bus bus bus bus" "top top top top top" "why why why why why"; }
   .hs-lane[data-lane="history"] { visibility: hidden; }
@@ -244,6 +277,7 @@
   .hs-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hs-card { column-gap: 8px; grid-template-columns: 20px 40px minmax(0, 1fr) auto 40px; padding-inline: 8px; }
   .hs .hs-card .chm-icon[data-size] { --chm-icon-size: 40px; }
+  .hs .hs-fly .chm-icon[data-size] { --chm-icon-size: 40px; }
   .hs-card-name { font-size: 14px; }
   .hs-card-score { font-size: 20px; }
   .hs-why { flex-direction: column; min-height: 72px; }

@@ -23,6 +23,7 @@ describe("retención del detalle", () => {
     const retained = loadRetained(LIVE.id, NOW + 60_000);
     expect(retained).not.toBeNull();
     expect(retained?.series.maps.some((map) => map.status === "LIVE")).toBe(false);
+    expect(retained?.series.status).toBe("UNCONFIRMED");
     expect(retained?.series.maps.find((map) => map.number === 2)?.status).toBe("UNCONFIRMED");
     expect(retained?.series.flags).toContain("STALE_LIVE");
     expect(retained?.series.streamUrl).toBeNull();

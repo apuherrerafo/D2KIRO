@@ -79,6 +79,7 @@ export function HeroIcon({
   const showImage = isUrlAllowed && !loadFailed && sourceUrl;
 
   const accessibleLabel = alt ?? (showImage ? `${displayName} icon` : `${displayName} (No image)`);
+  const decorative = alt === "";
   const initial = displayName.trim().charAt(0) || "?";
 
   // Determine size in pixels / preset
@@ -97,8 +98,9 @@ export function HeroIcon({
 
   return (
     <span
-      role="img"
-      aria-label={accessibleLabel}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : accessibleLabel}
+      aria-hidden={decorative ? true : undefined}
       className={`chm-icon ${className}`.trim()}
       data-size={isPreset ? size : undefined}
       data-attr={resolvedAttr}

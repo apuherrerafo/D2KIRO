@@ -2,12 +2,12 @@
 import type { Metadata } from "next";
 
 const TITLE = "ggcopilot — Draft coach for Dota 2";
-const DESCRIPTION = "ggcopilot reads your Dota 2 draft and shows one call with the evidence beside it, read against how you play. Private beta, sign in with Steam.";
+const DESCRIPTION = "Discover ggcopilot: a personalized Dota 2 draft coach in development and a preview of the upcoming professional match experience.";
 
 export const LANDING_METADATA: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { title: TITLE, description: DESCRIPTION, type: "website", siteName: "ggcopilot" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, type: "website", siteName: "ggcopilot", images: ["/opengraph-image"] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/opengraph-image"] },
 };

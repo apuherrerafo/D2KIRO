@@ -1,0 +1,44 @@
+.ld-offer-step { animation: ld-offer-step-arrive 420ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes ld-offer-step-arrive { from { opacity: .82; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.ld-offer-step > p { color: var(--r3-muted); font: 400 15px/1.5 var(--f-plex); margin: 0 0 18px; }
+.ld-offer-card { background: linear-gradient(145deg, color-mix(in srgb, var(--r3-spec-lime) 12%, var(--r3-panel)), var(--r3-panel) 65%); border: 1px solid var(--cx-glass-line); border-radius: 18px; max-width: 420px; padding: clamp(20px, 2vw, 28px); }
+.ld-offer-card-label { color: var(--r3-id); font: 700 12px/1.3 var(--f-plex); letter-spacing: .04em; margin: 0; }
+.ld-offer-comparison { align-items: end; display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 20px 0 16px; }
+.ld-offer-regular { display: grid; gap: 4px; }
+.ld-offer-regular span { color: var(--r3-muted); font: 500 12px/1.4 var(--f-plex); }
+.ld-offer-regular del { color: var(--r3-ink); font: 700 25px/1 var(--f-syne); text-decoration-thickness: 2px; }
+.ld-offer-card-intro, .ld-offer-card-foot { color: var(--r3-muted); font: 400 13px/1.5 var(--f-plex); margin: 0; }
+.ld-offer-card-foot { margin-top: 14px; }
+.ld-offer-card ul { border-top: 1px solid var(--cx-glass-line); display: grid; gap: 10px; list-style: none; margin: 16px 0 24px; padding: 18px 0 0; }
+.ld-offer-card li { color: var(--r3-ink); font: 400 14px/1.5 var(--f-plex); padding-left: 22px; position: relative; }
+.ld-offer-card li::before { color: var(--r3-spec-lime); content: "✓"; font-weight: 700; left: 0; position: absolute; }
+.ld-offer-price { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px; }
+.ld-offer-price strong { color: var(--r3-spec-lime); font: 700 clamp(36px, 4vw, 48px)/1 var(--f-syne); }
+.ld-offer-price span { font: 500 13px/1.4 var(--f-plex); }
+.ld-offer-start { color: var(--r3-ink); font: 600 13px/1.5 var(--f-plex); margin: 0 0 18px; }
+.ld-offer-reminder { background: color-mix(in srgb, var(--r3-spec-lime) 9%, var(--r3-panel)); border: 1px solid var(--cx-glass-line); border-radius: 12px; margin-top: 20px; padding: 16px; }
+.ld-offer-reminder strong { font: 700 14px/1.4 var(--f-syne); }
+.ld-offer-reminder p { color: var(--r3-muted); font: 400 13px/1.5 var(--f-plex); margin: 8px 0 0; }
+.ld-offer-reminder .ld-offer-link { margin-top: 4px; }
+.ld-offer-preview form { display: grid; gap: 10px; }
+.ld-offer-preview label { font: 600 14px/1.4 var(--f-plex); }
+.ld-offer-preview input { min-height: 48px; width: 100%; }
+.ld-offer-primary { background: var(--r3-spec-fill); border: 0; border-radius: 12px; color: var(--r3-on-spec); cursor: pointer; font: 700 14px/1.2 var(--f-syne); min-height: 48px; padding: 12px 18px; width: 100%; }
+.ld-offer-white, .ld-offer-outline { border: 1px solid var(--r3-ink); border-radius: 12px; cursor: pointer; font: 700 14px/1.2 var(--f-syne); min-height: 48px; padding: 12px 18px; width: 100%; }
+.ld-offer-white { background: var(--r3-ink); color: var(--r3-bg); }
+.ld-offer-outline { background: transparent; color: var(--r3-ink); margin-top: 10px; }
+.ld-offer-link { background: none; border: 0; color: var(--r3-ink); cursor: pointer; font: 600 14px/1.4 var(--f-plex); margin-top: 16px; min-height: 40px; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+.ld-offer-preview .ld-offer-note { font-size: 13px; margin-top: 14px; }
+.ld-offer-primary:focus-visible, .ld-offer-outline:focus-visible, .ld-offer-link:focus-visible, .ld-offer-preview input:focus-visible { outline: 2px solid var(--r3-spec-cyan); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .ld-hero-waitlist-panel:has(.ld-offer-preview) .ld-waitlist-dialog-content { padding-block: 16px 0; }
+  .ld-offer-preview h2 { font-size: 29px; margin: 6px 0 10px; }
+  .ld-offer-step > p { margin-bottom: 12px; }
+  .ld-offer-card { padding: 16px; }
+  .ld-offer-comparison { gap: 12px; margin: 12px 0; }
+  .ld-offer-card ul { gap: 5px; margin: 12px 0; padding-top: 12px; }
+  .ld-offer-start { margin-bottom: 12px; }
+  .ld-offer-card-foot { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .ld-offer-step { animation: none; } }
+[data-motion="reduced"] .ld-offer-step { animation: none; }

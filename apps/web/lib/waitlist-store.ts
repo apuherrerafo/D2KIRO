@@ -33,6 +33,8 @@ export interface WaitlistEntry {
   /** Envíos de las últimas 24 h: de aquí salen el enfriamiento y el tope diario por correo. */
   sentAt: number[];
   welcomeSentAt?: number;
+  /** Hashes de enlaces de baja enviados al buzón; los tokens nunca se guardan. */
+  removalTokens?: string[];
 }
 
 interface WaitlistFile {
@@ -68,6 +70,7 @@ function isEntry(value: unknown): value is WaitlistEntry {
     && typeof entry.createdAt === "number" && Number.isFinite(entry.createdAt)
     && Array.isArray(entry.tokens) && entry.tokens.every(isToken)
     && isOptionalNumber(entry.verifiedAt) && isOptionalNumber(entry.welcomeSentAt)
+    && (entry.removalTokens === undefined || (Array.isArray(entry.removalTokens) && entry.removalTokens.every((hash) => typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash))))
     && Array.isArray(entry.sentAt) && entry.sentAt.every((at) => typeof at === "number" && Number.isFinite(at));
 }
 
@@ -107,6 +110,15 @@ function lastActivity(entry: WaitlistEntry): number {
 
 function isAbandoned(entry: WaitlistEntry, now: number): boolean {
   return entry.status === "pending_verification" && now - lastActivity(entry) > UNVERIFIED_RETENTION_MS;
+}
+
+/** Single-process maintenance: only expired unverified entries, using the same synchronous writer as signup. */
+export function purgeAbandonedWaitlistEntries(path: string, now: number): number {
+  const entries = load(path);
+  const kept = entries.filter((entry) => !isAbandoned(entry, now));
+  const removed = entries.length - kept.length;
+  if (removed > 0) save(path, kept);
+  return removed;
 }
 
 /** Se puede soltar para hacer sitio: nunca confirmó y ya no le queda ningún enlace vigente. */
@@ -196,13 +208,34 @@ export function confirmToken(path: string, token: string, now: number): ConfirmR
   const match = target?.tokens.find((item) => item.hash === hash);
   if (target === undefined || match === undefined) return { kind: "invalid" };
   if (now >= match.expiresAt) return { kind: "expired" };
-  const verified: WaitlistEntry = { id: target.id, email: target.email, status: "waitlisted", createdAt: target.createdAt, verifiedAt: now, tokens: [], sentAt: [] };
+  const verified: WaitlistEntry = { id: target.id, email: target.email, status: "waitlisted", createdAt: target.createdAt, verifiedAt: now, tokens: [], sentAt: [], removalTokens: target.removalTokens };
   save(path, entries.map((entry) => (entry === target ? verified : entry)));
   return { kind: "verified", id: target.id, email: target.email };
 }
 
 export function markWelcomeSent(path: string, id: string, now: number): void {
   save(path, load(path).map((entry) => (entry.id === id ? { ...entry, welcomeSentAt: now } : entry)));
+}
+
+/** Emite una capacidad independiente para retirar todos los datos de este registro. */
+export function createRemovalToken(path: string, id: string): string | null {
+  const entries = load(path);
+  const target = entries.find((entry) => entry.id === id);
+  if (!target) return null;
+  const token = randomBytes(32).toString("base64url");
+  const hashes = [...(target.removalTokens ?? []), hashToken(token)].slice(-20);
+  save(path, entries.map((entry) => entry === target ? { ...entry, removalTokens: hashes } : entry));
+  return token;
+}
+
+/** E/S síncrona bajo el mismo modelo de proceso único que registro y purga. */
+export function removeByToken(path: string, token: string): boolean {
+  const entries = load(path);
+  const hash = hashToken(token);
+  const remaining = entries.filter((entry) => !(entry.removalTokens ?? []).includes(hash));
+  if (remaining.length === entries.length) return false;
+  save(path, remaining);
+  return true;
 }
 
 export interface VerifiedMember {

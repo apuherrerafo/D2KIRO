@@ -132,6 +132,16 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: bun test ${{ matrix.test_args }}
 
+      - name: Install browser for LIVE regression guard
+        if: matrix.target == 'web'
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+
+      - name: LIVE and draft smoke guard
+        if: matrix.target == 'web'
+        working-directory: apps/web
+        run: bun run guard:live
+
   verify-simplicity:
     name: verify-simplicity
     runs-on: ubuntu-latest

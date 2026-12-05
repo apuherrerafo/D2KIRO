@@ -46,13 +46,21 @@ export async function loadSyntheticSnapshot(mode: SyntheticMode): Promise<LiveSn
 }
 
 /** Authenticated collector projection. Empty is a real, explicit state -- never a fixture fallback. */
-export async function loadRealSnapshot(): Promise<LiveSnapshot> {
-  const response = await fetch("/engine/api/esports/live", { cache: "no-store" });
+export const REAL_MAX_AGE_MS = 90_000;
+export async function loadRealSnapshot(fetchImpl: typeof fetch = fetch, now = Date.now()): Promise<LiveSnapshot> {
+  const response = await fetchImpl("/engine/api/esports/live", { cache: "no-store", signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error("live_projection_unavailable");
   const payload: unknown = await response.json();
   if (!isRecord(payload) || !Array.isArray(payload.matches)) throw new Error("live_projection_invalid");
-  const matches = payload.matches.flatMap(toSeries);
-  return { generatedAt: new Date().toISOString(), origin: "real", tournaments: [], series: matches };
+  const fresh = payload.matches.filter((item) => {
+    if (!isRecord(item) || item.dataStatus !== "available" || !isRecord(item.latest) || !validTime(item.latest.acquiredAt)) return false;
+    const age = now - Date.parse(item.latest.acquiredAt);
+    return age >= 0 && age < REAL_MAX_AGE_MS;
+  });
+  const matches = fresh.flatMap(toSeries);
+  const observed = fresh.flatMap((item) => isRecord(item) && isRecord(item.latest) && validTime(item.latest.acquiredAt) ? [item.latest.acquiredAt] : []);
+  const oldest = observed.sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  return { generatedAt: oldest ?? new Date(now).toISOString(), origin: "real", tournaments: [], series: matches };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -60,7 +68,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function toSeries(value: unknown): import("./types").Series[] {
-  if (!isRecord(value) || typeof value.steamMatchId !== "string" || !isRecord(value.latest)) return [];
+  if (!isRecord(value) || typeof value.steamMatchId !== "string" || !/^[1-9]\d{0,19}$/.test(value.steamMatchId) || !isRecord(value.latest)) return [];
   const latest = value.latest;
   const presentation = isRecord(latest.presentation) ? latest.presentation : {};
   const teams = isRecord(presentation.teams) ? presentation.teams : {};
@@ -69,13 +77,19 @@ function toSeries(value: unknown): import("./types").Series[] {
     if (!isRecord(team) || typeof team.name !== "string") return null;
     return { id: typeof team.externalId === "string" ? team.externalId : `${value.steamMatchId}-${index}`, name: team.name, tag: "" };
   };
-  const score = numberPair(latest.radiantScore, latest.direScore);
-  const netWorth = numberPair(latest.radiantNetWorth, latest.direNetWorth);
   const seriesScore = isRecord(presentation.seriesWins) ? numberPair(presentation.seriesWins.radiant, presentation.seriesWins.dire) : null;
   const bestOf = presentation.bestOf === 3 || presentation.bestOf === 5 ? presentation.bestOf : null;
-  return [{ id: value.steamMatchId, status: "LIVE", tournamentId: null, teams: [side("radiant", 0), side("dire", 1)], bestOf, scheduledAt: null, startedAt: null, score: seriesScore, currentMap: null, mapClockSec: typeof latest.gameTimeSeconds === "number" ? latest.gameTimeSeconds : null, verification: "PROVIDER_REPORTED", sources: [{ provider: "steam", originalId: value.steamMatchId }], review: [], flags: value.dataStatus === "stale" ? ["STALE_LIVE"] : [], maps: [], streamUrl: null, sidesKnown: true }];
+  return [{ id: value.steamMatchId, status: "LIVE", tournamentId: null, teams: [side("radiant", 0), side("dire", 1)], bestOf, scheduledAt: null, startedAt: null, score: seriesScore, currentMap: null, mapClockSec: finiteInteger(latest.gameTimeSeconds) ? latest.gameTimeSeconds : null, verification: "PROVIDER_REPORTED", sources: [{ provider: "steam", originalId: value.steamMatchId }], review: [], flags: ["LIVE_UNCONFIRMED"], maps: [], streamUrl: null, sidesKnown: true }];
+}
+
+function validTime(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+function finiteInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value);
 }
 
 function numberPair(left: unknown, right: unknown): [number, number] | null {
-  return typeof left === "number" && typeof right === "number" ? [left, right] : null;
+  return finiteInteger(left) && left >= 0 && finiteInteger(right) && right >= 0 ? [left, right] : null;
 }

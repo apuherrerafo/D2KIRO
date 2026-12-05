@@ -162,6 +162,7 @@ export const MAP_STATUS_TEXT = {
 
 export const STATUS_TEXT = {
   LIVE: "En vivo",
+  UNCONFIRMED: "Dato desactualizado",
   SCHEDULED: "Programada",
   FINISHED: "Terminada",
   POSTPONED: "Aplazada",
