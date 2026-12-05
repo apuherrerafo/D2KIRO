@@ -30,7 +30,7 @@ const eslintConfig = defineConfig([
     // `bun run dev` del desarrollador -- ese build generado quedaba fuera de la lista de arriba y
     // eslint lo lintaba entero (780 errores / 10831 warnings sobre código generado, no escrito a
     // mano). Hallazgo real: bloqueó un push tras la primera corrida local del E2E.
-    ".next-e2e/**",
+    ".next-*/**",
     "storybook-static/**",
     "design/enforcement/fixtures/**",
   ]),

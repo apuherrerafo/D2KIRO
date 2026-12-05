@@ -4,7 +4,7 @@ import { clientKeys, createSignupLimits, taggedMailboxKey, type SignupLimits } f
 import { alreadyListedEmail, verificationEmail, welcomeEmail } from "./waitlist-emails";
 import type { OutgoingEmail, WaitlistMailer } from "./waitlist-mailer";
 import { hasEmailQuota, reserveEmailSend } from "./waitlist-quota";
-import { confirmToken, keepOnlyToken, markWelcomeSent, planSignup, releaseSend, waitlistFilePath, type ConfirmResult, type SignupPlan } from "./waitlist-store";
+import { confirmToken, createRemovalToken, keepOnlyToken, markWelcomeSent, planSignup, releaseSend, removeByToken, waitlistFilePath, type ConfirmResult, type SignupPlan } from "./waitlist-store";
 import { MAX_TURNSTILE_TOKEN_CHARS, type TurnstileVerifier } from "./waitlist-turnstile";
 
 // Puertas públicas de la waitlist. Ninguna abre sesión, pone cookies ni toca la beta. La respuesta del registro es la misma exista o no
@@ -85,11 +85,14 @@ async function readBody(request: Request, publicOrigin: string): Promise<Record<
   return json({ error: "bad_request" }, 400);
 }
 
-function emailFor(plan: Extract<SignupPlan, { id: string }>, to: string, origin: string): OutgoingEmail {
+function emailFor(plan: Extract<SignupPlan, { id: string }>, to: string, origin: string, path: string): OutgoingEmail {
+  const removalToken = createRemovalToken(path, plan.id);
+  if (removalToken === null) throw new Error("waitlist_entry_missing");
+  const removalLink = `${new URL(origin).origin}/waitlist/remove#token=${removalToken}`;
   // El token va en el fragmento: el navegador no lo envía al servidor, así que no queda en logs ni en el Referer.
-  if (plan.kind === "verify") return { to, ...verificationEmail(`${new URL(origin).origin}/waitlist/confirm#token=${plan.token}`) };
-  if (plan.kind === "welcome") return { to, ...welcomeEmail(), idempotencyKey: `waitlist-welcome/${plan.id}` };
-  return { to, ...alreadyListedEmail() };
+  if (plan.kind === "verify") return { to, ...verificationEmail(`${new URL(origin).origin}/waitlist/confirm#token=${plan.token}`, removalLink) };
+  if (plan.kind === "welcome") return { to, ...welcomeEmail(removalLink), idempotencyKey: `waitlist-welcome/${plan.id}` };
+  return { to, ...alreadyListedEmail(removalLink) };
 }
 
 export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
@@ -105,7 +108,7 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
         console.error("[waitlist] daily email limit reached, welcome email pending");
         return false;
       }
-      await dependencies.mailer.send(emailFor({ kind: "welcome", id }, to, dependencies.publicOrigin as string));
+      await dependencies.mailer.send(emailFor({ kind: "welcome", id }, to, dependencies.publicOrigin as string, path));
       markWelcomeSent(path, id, dependencies.now());
       return true;
     } catch {
@@ -230,7 +233,13 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       }
       if (plan.kind !== "skip") {
         const pending = plan;
-        const outgoing = emailFor(pending, email, origin);
+        let outgoing: OutgoingEmail;
+        try { outgoing = emailFor(pending, email, origin, file); }
+        catch {
+          console.error("[waitlist] removal link not created");
+          try { releaseSend(file, pending.id, now); } catch { /* la reserva caduca */ }
+          return json({ status: "check_inbox" }, 202);
+        }
         (dependencies.defer ?? runDetached)(() => deliver(file, mailer, pending, outgoing, now));
       }
       return json({ status: "check_inbox" }, 202);
@@ -256,6 +265,22 @@ export function createWaitlistHandlers(dependencies: WaitlistDependencies) {
       if (result.kind === "invalid") return json({ error: "invalid_link" }, 400);
       const sent = await sendWelcome(file, result.id, result.email);
       return json({ status: "waitlisted", welcomeEmail: sent ? "sent" : "pending" });
+    },
+
+    async remove(request: Request): Promise<Response> {
+      const origin = dependencies.publicOrigin;
+      if (origin === null || file === null) return json({ error: "unavailable" }, 503);
+      const body = await readBody(request, origin);
+      if (body instanceof Response) return body;
+      if (!confirmLimiter.allow(clientKeys(request.headers).client, dependencies.now())) return json({ error: "rate_limited" }, 429);
+      if (typeof body.token !== "string" || !TOKEN_PATTERN.test(body.token)) return json({ error: "invalid_link" }, 400);
+      try {
+        if (!removeByToken(file, body.token)) return json({ error: "invalid_link" }, 400);
+        return json({ status: "removed" });
+      } catch {
+        console.error("[waitlist] removal failed");
+        return json({ error: "unavailable" }, 503);
+      }
     },
   };
 }

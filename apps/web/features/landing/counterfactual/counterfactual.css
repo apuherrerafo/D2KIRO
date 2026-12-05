@@ -21,7 +21,7 @@
 
 /* ───────── copy: editorial, one line per stage ───────── */
 .cf-copy { animation: cf-copy-in var(--m-medium) var(--m-ease-out) both; display: grid; gap: 8px; max-width: 340px; min-height: 132px; width: 100%; }
-.cf-copy-kicker { color: var(--r3-muted); font: 700 12px/1.3 var(--f-pmono); letter-spacing: .04em; margin: 0; }
+.cf-copy-kicker { color: var(--r3-muted); font: 700 12px/1.3 var(--f-plex); letter-spacing: .04em; margin: 0; }
 .cf-copy[data-stage="personal"] .cf-copy-kicker { color: var(--cf-lime); }
 .cf-copy[data-stage="reinterpret"] .cf-copy-kicker { color: var(--cf-pink); }
 .cf-copy[data-stage="context"] .cf-copy-kicker { color: var(--cf-cyan); }
@@ -31,14 +31,14 @@
 /* ───────── the object ───────── */
 .cf-object { container-type: inline-size; display: grid; gap: 12px; padding: 12px; width: 100%; }
 .cf-draft { display: grid; gap: 8px; }
-.cf-draft-context { color: var(--r3-muted); font: 500 11px/1.2 var(--f-pmono); letter-spacing: .04em; margin: 0; }
+.cf-draft-context { color: var(--r3-muted); font: 500 11px/1.2 var(--f-plex); letter-spacing: .04em; margin: 0; }
 .cf-roster { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .cf-roster-side { align-items: center; display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .cf-roster-side li { display: inline-flex; }
 .cf-you span { align-items: center; border: 1px dashed var(--r3-line-strong); border-radius: 4px; display: inline-flex; font: 500 11px/1 var(--f-plex); height: 36px; padding-inline: 8px; }
-.cf-vs { color: var(--r3-muted); font: 700 11px/1 var(--f-pmono); }
+.cf-vs { color: var(--r3-muted); font: 700 11px/1 var(--f-plex); }
 
-.cf-mode { align-items: center; color: var(--r3-muted); display: flex; font: 700 11px/1 var(--f-pmono); gap: 8px; letter-spacing: .08em; margin: 0; text-transform: uppercase; transition: color var(--m-medium) var(--m-ease-out); }
+.cf-mode { align-items: center; color: var(--r3-muted); display: flex; font: 700 11px/1 var(--f-plex); gap: 8px; letter-spacing: .08em; margin: 0; text-transform: uppercase; transition: color var(--m-medium) var(--m-ease-out); }
 .cf-mode-dot { border: 1px solid var(--r3-line-strong); border-radius: 50%; height: 8px; transition: background-color var(--m-medium) var(--m-ease-out), border-color var(--m-medium) var(--m-ease-out); width: 8px; }
 .cf-mode[data-mode="personal"] { color: var(--cf-lime); }
 .cf-mode[data-mode="personal"] .cf-mode-dot { background: var(--cf-lime); border-color: var(--cf-lime); }
@@ -63,7 +63,7 @@
 }
 /* No evidence of the player's own behind a call: it thins as the reading is re-read, and says so with a dashed tag — never as "bad". */
 .cf-row[data-evidence="missing"] { opacity: calc(1 - .3 * var(--cf-rein)); }
-.cf-rank-no { color: var(--r3-muted); font: 700 12px/1 var(--f-pmono); text-align: center; transition: color var(--m-medium) var(--m-ease-out); width: 16px; }
+.cf-rank-no { color: var(--r3-muted); font: 700 12px/1 var(--f-plex); text-align: center; transition: color var(--m-medium) var(--m-ease-out); width: 16px; }
 .cf[data-stage="personal"] .cf-row[data-role="rises"] .cf-rank-no { color: var(--cf-lime); }
 .cf-row-icon { align-items: center; display: flex; gap: 12px; position: relative; }
 .cf-row-body { min-width: 0; }
@@ -115,7 +115,7 @@
 .cf-contour-node[data-tone="lime"] { fill: var(--cf-lime); }
 .cf-contour-cut { fill: var(--cf-pink); }
 .cf-model-head { align-items: baseline; display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; }
-.cf-model-kicker { font: 700 11px/1.2 var(--f-pmono); letter-spacing: .08em; text-transform: uppercase; }
+.cf-model-kicker { font: 700 11px/1.2 var(--f-plex); letter-spacing: .08em; text-transform: uppercase; }
 .cf-model-state { color: var(--r3-muted); font: 500 12px/1.2 var(--f-plex); transition: color var(--m-medium) var(--m-ease-out); }
 .cf-model[data-state="active"] .cf-model-state { color: var(--cf-cyan); }
 .cf-facts { display: grid; gap: 4px; list-style: none; margin: 6px 0 0; padding: 0; }

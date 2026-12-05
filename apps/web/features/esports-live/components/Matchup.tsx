@@ -20,7 +20,7 @@ function Score({ series }: { series: Series }) {
 }
 
 export function clockText(series: Series, mapWord: string, scheduleTbc: string): string {
-  if (series.status === "LIVE") {
+  if (series.status === "LIVE" && !series.flags.includes("STALE_LIVE")) {
     const map = series.currentMap === null ? `${mapWord} ?` : `${mapWord} ${series.currentMap}`;
     return `${map} · ${formatClock(series.mapClockSec)}`;
   }
@@ -38,7 +38,7 @@ export function SeriesMatchup({ series, size = "md" }: { series: Series; size?: 
       </div>
       <div className={EL.mid}>
         <Score series={series} />
-        <span className={EL.clock} data-live={series.status === "LIVE" ? "true" : "false"}>
+        <span className={EL.clock} data-live={series.status === "LIVE" && !series.flags.includes("STALE_LIVE") ? "true" : "false"}>
           {clockText(series, labels.mapWord, labels.scheduleTbc)}
         </span>
       </div>

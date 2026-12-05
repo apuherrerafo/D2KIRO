@@ -30,20 +30,20 @@ afterEach(() => {
 
 describe("superficie pública para buscadores", () => {
   test("robots, sitemap e imagen para compartir no piden sesión", async () => {
-    for (const path of ["/robots.txt", "/sitemap.xml", "/opengraph-image"]) {
+    for (const path of ["/api/twitch-status", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/about", "/blog", "/how-it-works", "/faq", "/methodology", "/contact", "/privacy", "/terms"]) {
       expect((await request(path)).status).toBe(200);
     }
   });
 
   test("la apertura es exacta: nada colgado de esas rutas queda público", async () => {
-    for (const path of ["/robots.txt/x", "/sitemap.xml/x", "/opengraph-image/x", "/meta"]) {
+    for (const path of ["/api/twitch-status/x", "/robots.txt/x", "/sitemap.xml/x", "/opengraph-image/x", "/about/x", "/blog/x", "/how-it-works/x", "/faq/x", "/methodology/x", "/contact/x", "/privacy/x", "/terms/x", "/meta"]) {
       expect((await request(path)).status).toBe(307);
     }
   });
 
   test("el sitemap lista solo páginas públicas y robots lo anuncia", () => {
     process.env.PUBLIC_BASE_URL = "https://example.test";
-    expect(sitemap().map((entry) => entry.url)).toEqual(["https://example.test/", "https://example.test/waitlist"]);
+    expect(sitemap().map((entry) => entry.url)).toEqual(["https://example.test/", "https://example.test/waitlist", "https://example.test/about", "https://example.test/blog", "https://example.test/how-it-works", "https://example.test/faq", "https://example.test/methodology"]);
     expect(robots().sitemap).toBe("https://example.test/sitemap.xml");
   });
 });

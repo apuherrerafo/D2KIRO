@@ -1,0 +1,80 @@
+.pc-page { min-height: 100vh; background: radial-gradient(ellipse 75% 400px at 12% 0%, color-mix(in srgb, var(--r3-spec-lime) 12%, transparent), transparent), radial-gradient(ellipse 60% 420px at 78% 0%, color-mix(in srgb, var(--r3-spec-cyan) 10%, transparent), transparent), var(--r3-bg); color: var(--r3-ink); font-family: var(--f-plex); position: relative; isolation: isolate; }
+.pc-background { position: absolute; inset: 0 0 auto; height: min(850px, 100vh); overflow: hidden; pointer-events: none; z-index: -1; mask-image: linear-gradient(to bottom, black 20%, transparent 100%); }
+.pc-background .ap-loading-ascii { opacity: .6; }
+.pc-background .gradient-ascii-container { animation: pc-background-arrive 1100ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes pc-background-arrive { from { opacity: 0; } to { opacity: 1; } }
+[data-motion="reduced"] .pc-background .gradient-ascii-container { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pc-background .gradient-ascii-container { animation: none; } }
+.pc-hero-copy > *, .pc-mascot, .pc-article, .pc-next, .pc-form > * { animation: pc-soft-arrive 800ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes pc-soft-arrive { from { opacity: .94; } to { opacity: 1; } }
+:is(.pc-hero-copy > *, .pc-mascot, .pc-article, .pc-next, .pc-form > *):focus-within { animation: none; }
+[data-motion="reduced"] :is(.pc-hero-copy > *, .pc-mascot, .pc-article, .pc-next, .pc-form > *) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.pc-hero-copy > *, .pc-mascot, .pc-article, .pc-next, .pc-form > *) { animation: none; } }
+.pc-loading-shapes { display: grid; gap: 16px; max-width: 760px; padding-top: 40px; }
+.pc-loading .ap-skeleton-shape { background: color-mix(in srgb, var(--r3-ink) 12%, var(--r3-bg)); }
+.pc-header, .pc-content, .pc-footer { width: min(100% - 32px, 1344px); margin-inline: auto; }
+.pc-header { align-items: center; background: linear-gradient(135deg, color-mix(in srgb, var(--r3-ink) 14%, transparent), color-mix(in srgb, var(--r3-bg) 28%, transparent) 55%, color-mix(in srgb, var(--r3-spec-cyan) 10%, transparent)); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); border: 1px solid var(--cx-glass-line); border-radius: 999px; box-shadow: 0 10px 32px color-mix(in srgb, var(--r3-bg) 65%, transparent), inset 0 2px 2px var(--cx-glass-hi); display: flex; gap: 32px; min-height: 56px; padding: 8px 12px 8px 24px; }
+.pc-header nav { display: flex; flex-wrap: wrap; gap: 24px; margin-right: auto; }
+.pc-header nav a { color: var(--r3-ink); font-size: 13px; font-weight: 500; padding-block: 8px; }
+.pc-header nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--r3-spec-cyan); text-underline-offset: 6px; }
+.pc-page a { color: inherit; text-decoration: none; }
+.pc-page a:hover:not(.ld-brand-lockup):not(.ld-nav-link) { text-decoration: underline; }
+.pc-page a:focus-visible { outline: 2px solid var(--r3-focus); outline-offset: 4px; }
+.pc-brand { align-items: center; color: var(--r3-ink); display: inline-flex; font: 700 19px/1 var(--f-bric); gap: 8px; letter-spacing: -.035em; white-space: nowrap; }
+.pc-brand .gg-brand-mark { display: block; flex: none; height: 30px; width: 39px; }
+.pc-brand .gg-brand-wordmark { display: block; flex: none; font: 500 21px/1 "GG Outfit", sans-serif; letter-spacing: -.005em; }
+.pc-header-action { background: var(--r3-panel); border: 1px solid var(--r3-line); border-radius: 999px; font-size: 13px; font-weight: 600; padding: 12px 16px; white-space: nowrap; }
+.pc-content { max-width: 800px; padding-block: clamp(64px, 9vw, 112px); }
+.pc-content h1 { font: 700 clamp(36px, 5vw, 56px)/1.04 var(--f-syne); letter-spacing: -.035em; margin: 12px 0 24px; text-wrap: balance; }
+.pc-eyebrow { color: var(--r3-id); font: 700 12px/1.3 var(--f-plex); margin: 0; }
+.pc-intro { color: var(--r3-ink); font-size: 19px; line-height: 1.6; max-width: 62ch; }
+.pc-content section { border-top: 1px solid var(--r3-line); margin-top: 40px; padding-top: 32px; }
+.pc-content h2 { font: 600 24px/1.2 var(--f-plex); margin: 0 0 12px; }
+.pc-content section p, .pc-content li, .pc-next p { color: color-mix(in srgb, var(--r3-ink) 84%, var(--r3-bg)); font-size: 16px; line-height: 1.7; margin: 0; }
+.pc-content section a { color: var(--r3-id); text-decoration: underline; text-underline-offset: 3px; }
+.pc-content li + li { margin-top: 8px; }
+.pc-next { margin-top: 64px; padding: clamp(24px, 4vw, 40px); border: 1px solid var(--cx-glass-line); border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--r3-ink) 8%, transparent), color-mix(in srgb, var(--r3-spec-cyan) 6%, transparent)), var(--r3-panel); }
+.pc-next a { display: inline-flex; align-items: center; gap: 12px; border: 1px solid var(--r3-line-strong); border-radius: 999px; color: var(--r3-ink); font-weight: 700; margin-top: 24px; padding: 12px 18px; }
+.pc-footer { align-items: center; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; border-top: 1px solid var(--r3-line); padding-block: 28px; }
+.pc-footer p { color: var(--r3-muted); font-size: 13px; margin: 0; }
+@media (prefers-reduced-transparency: reduce) { .pc-header { background: var(--r3-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (max-width: 600px) { .pc-header { border-radius: 24px; gap: 8px 12px; flex-wrap: wrap; padding: 12px 16px; } .pc-header nav { column-gap: 18px; row-gap: 4px; order: 3; width: 100%; } .pc-header-action { font-size: 12px; margin-left: auto; } .pc-content { padding-top: 104px; } }
+
+/* The public pages share the landing's dark canvas, character and glass language. */
+.pc-content { max-width: 1240px; padding-block: clamp(104px, 10vw, 144px) clamp(64px, 7vw, 96px); }
+.pc-hero { align-items: center; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr) minmax(180px, 400px); min-height: 300px; }
+.pc-hero-copy { max-width: 760px; }
+.pc-hero h1 { font-size: clamp(40px, 5vw, 64px); }
+.pc-mascot { display: block; height: auto; max-width: 100%; width: 400px; filter: drop-shadow(0 16px 40px color-mix(in srgb, var(--r3-spec-cyan) 14%, transparent)); }
+.pc-article { background: color-mix(in srgb, var(--r3-panel) 86%, transparent); border: 1px solid var(--cx-glass-line); border-radius: 24px; margin-top: 40px; padding: clamp(24px, 5vw, 64px); }
+.pc-article section { margin-top: 32px; padding-top: 32px; }
+.pc-article section:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.pc-article section p, .pc-article section ul { max-width: 74ch; }
+.pc-next { align-items: center; display: flex; gap: 24px; justify-content: space-between; }
+.pc-next h2 { margin-top: 12px; }
+.pc-next a { flex: none; margin-top: 0; min-height: 48px; }
+@media (max-width: 600px) {
+  .pc-content { padding-top: 104px; }
+  .pc-hero { gap: 8px; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .pc-hero h1 { font-size: clamp(36px, 10vw, 48px); }
+  .pc-mascot { justify-self: end; margin-top: -8px; width: 200px; }
+  .pc-article { margin-top: 12px; padding: 24px; }
+  .pc-next { align-items: flex-start; flex-direction: column; }
+}
+.pc-form-page { display: flex; flex-direction: column; }
+.pc-form { align-content: center; flex: 1; gap: 16px; justify-items: stretch; max-width: 640px; min-height: 75vh; padding: 120px 16px 80px; }
+.pc-form .ap-title { font-size: clamp(36px, 5vw, 56px); }
+.pc-form > .ap-hint { font-size: 16px; line-height: 1.6; }
+.pc-form .ap-block, .pc-form .ap-section { background: color-mix(in srgb, var(--r3-panel) 88%, transparent); border: 1px solid var(--cx-glass-line); border-radius: 24px; box-shadow: none; padding: clamp(24px, 4vw, 40px); }
+.pc-form .ap-input { min-height: 48px; }
+.pc-form .ap-hint { font-size: 14px; line-height: 1.55; }
+.pc-form .ap-btn { min-height: 44px; }
+.pc-mascot { position: relative; }
+.pc-mascot-frame { position: relative; }
+.pc-mascot img { display: block; height: auto; width: 100%; }
+.pc-mascot .pc-mascot-metal { inset: 0; mix-blend-mode: screen; opacity: .17; pointer-events: none; position: absolute; }
+.pc-mascot-blink { inset: 0; position: absolute; visibility: hidden; animation: pc-eyes-closed 7s step-end infinite; }
+.pc-mascot-open { animation: pc-eyes-open 7s step-end infinite; }
+@keyframes pc-eyes-open { 0%, 49% { visibility: visible; } 49.1%, 50.8% { visibility: hidden; } 50.9%, 100% { visibility: visible; } }
+@keyframes pc-eyes-closed { 0%, 49% { visibility: hidden; } 49.1%, 50.8% { visibility: visible; } 50.9%, 100% { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .pc-mascot-open, .pc-mascot-blink { animation: none; } .pc-mascot .pc-mascot-metal { display: none; } }

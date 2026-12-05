@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { formatDateTime } from "./selectors";
-import { loadRealSnapshot, loadSyntheticSnapshot } from "./source";
+import { loadRealSnapshot, loadSyntheticSnapshot, REAL_MAX_AGE_MS } from "./source";
 import type { LiveLoadState, LiveSnapshot, LiveSourceKind, MapDetail, SyntheticMode } from "./types";
 
 export type SnapshotLoader = (mode: SyntheticMode) => Promise<LiveSnapshot>;
@@ -40,7 +40,7 @@ export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loa
       } catch {
         if (cancelled) return;
         const previous = lastReady.current;
-        if (source === "real" && previous !== null) {
+        if (source !== "real" && previous !== null) {
           setState({ phase: "ready", data: previous, staleSince: formatDateTime(previous.generatedAt, previous.generatedAt) });
           return;
         }
@@ -54,6 +54,16 @@ export function useLiveSnapshot(source: LiveSourceKind, mode: SyntheticMode, loa
       if (refresh !== null) window.clearInterval(refresh);
     };
   }, [source, mode, loader, attempt]);
+
+  useEffect(() => {
+    if (source !== "real" || state.phase !== "ready" || state.data.series.length === 0) return;
+    const remaining = Math.max(0, Date.parse(state.data.generatedAt) + REAL_MAX_AGE_MS - Date.now());
+    const expire = () => setState({ phase: "error", attempts: attempts.current });
+    const timer = window.setTimeout(expire, remaining);
+    const visibility = () => { if (document.hidden || Date.now() >= Date.parse(state.data.generatedAt) + REAL_MAX_AGE_MS) expire(); };
+    document.addEventListener("visibilitychange", visibility);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); };
+  }, [source, state]);
 
   const retry = useCallback(() => {
     setState({ phase: "loading" });

@@ -44,7 +44,8 @@ describe("en vivo", () => {
   test("una serie en vivo con avisos o sin verificar nunca cuenta como confirmada", () => {
     const { confirmed, unconfirmed } = liveSeries(ALL);
     expect(ids(confirmed)).toEqual(["s-live-1"]);
-    expect(ids(unconfirmed).sort()).toEqual(["s-live-2", "s-live-3", "s-live-4", "s-live-5"]);
+    expect(ids(unconfirmed).sort()).toEqual(["s-live-2", "s-live-3", "s-live-5"]);
+    expect(ids([...confirmed, ...unconfirmed])).not.toContain("s-live-4"); // Dato desactualizado.
   });
 });
 

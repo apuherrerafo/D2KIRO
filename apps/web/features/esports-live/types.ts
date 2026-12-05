@@ -6,7 +6,7 @@
 // sintético (fixtures.ts), siempre rotulado como tal.
 
 export type Provider = "steam" | "opendota" | "pandascore" | "manual";
-export type SeriesStatus = "LIVE" | "SCHEDULED" | "FINISHED" | "POSTPONED";
+export type SeriesStatus = "LIVE" | "UNCONFIRMED" | "SCHEDULED" | "FINISHED" | "POSTPONED";
 export type BestOf = 1 | 3 | 5;
 
 /** CROSS_CONFIRMED: 2+ proveedores independientes coinciden. MANUAL_VERIFIED: lo verificó una persona.

@@ -4,9 +4,9 @@ import type { ConfirmFailure, SignupFailure } from "./types";
 
 export const SIGNUP_COPY = {
   title: "Join the ggcopilot waitlist",
-  lede: "Leave your email and confirm it. ggcopilot LIVE is coming later for people on the waitlist; it is not available yet.",
-  access: "The waitlist does not open the draft coach. The beta is private and by invitation.",
-  privacy: "We keep your email only to run this waitlist and to send you news about the beta and ggcopilot LIVE.",
+  lede: "Leave your email and confirm it for updates about the personalized draft coach and ggcopilot LIVE.",
+  access: "The draft coach is in development. Joining the waitlist does not give immediate access.",
+  privacy: "We keep your email only to run this waitlist and to send you news about ggcopilot.",
   label: "Email",
   trap: "Leave this field empty",
   submit: "Join the waitlist",
@@ -38,7 +38,7 @@ export const CONFIRM_COPY = {
   doneTitle: "You are on the waitlist",
   doneSent: "Your email is confirmed. We sent you a welcome email.",
   donePending: "Your email is confirmed, but the welcome email could not be sent. Enter your email on the waitlist page again later to receive it.",
-  doneAccess: "This does not open the draft coach: admission to the private beta is a separate step. ggcopilot LIVE is coming later.",
+  doneAccess: "The draft coach is in development. Joining the waitlist does not give immediate access; ggcopilot LIVE is planned separately.",
   failedTitle: "Your email is not confirmed",
   signupAgain: "Go to the waitlist page",
 } as const;

@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LandingPage } from "@/features/landing";
-import { ENTRY_PATH } from "@/features/landing/components/EntrySection";
-import { FORBIDDEN_CLAIMS, NAV_LINKS } from "@/features/landing/copy";
+import { ENTRY_PATH, WAITLIST_PATH } from "@/features/landing/components/EntrySection";
+import { FORBIDDEN_CLAIMS } from "@/features/landing/copy";
 import { LANDING_METADATA } from "@/features/landing/metadata";
 import { isHiddenForVisitor } from "@/components/nav-bar/NavBar";
 
@@ -19,17 +19,16 @@ const pageSource = readFileSync(join(webRoot, "app", "page.tsx"), "utf8");
 describe("Landing route `/`", () => {
   it("serves the same LandingPage Storybook renders, with no sign-up form", () => {
     expect(pageSource).toContain('import { LandingPage } from "@/features/landing"');
-    expect(pageSource).toContain("<LandingPage />");
+    expect(pageSource).toContain("<LandingPage siteKey=");
     expect(pageSource).toContain("LANDING_METADATA");
     expect(pageSource).not.toContain("onJoinWaitlist");
   });
 
-  it("renders without a Coach, and every in-page link targets an existing section", () => {
+  it("renders the current hero and links to the public information pages", () => {
     const screen = render(<LandingPage motionMode="reduced" />);
     const page = screen.getByTestId("landing-01b");
-    for (const link of NAV_LINKS) expect(page.querySelector(link.href)).not.toBeNull();
-    expect(page.querySelector("#proposition")).not.toBeNull();
-    expect(page.querySelector("#entry")).not.toBeNull();
+    expect(page.querySelector("#hero")).not.toBeNull();
+    for (const path of ["/how-it-works", "/about", "/faq"]) expect(page.querySelector(`nav a[href="${path}"]`)).not.toBeNull();
     expect(page.querySelectorAll("h1")).toHaveLength(1);
   });
 
@@ -41,7 +40,7 @@ describe("Landing route `/`", () => {
   it("keeps the sticky-nav offset on every anchor target", () => {
     const landing = readFileSync(join(webRoot, "features", "landing", "landing.css"), "utf8");
     const counterfactual = readFileSync(join(webRoot, "features", "landing", "counterfactual", "counterfactual.css"), "utf8");
-    expect(landing).toMatch(/\.ld-section\s*\{[^}]*scroll-margin-top: 56px/);
+    expect(landing).toMatch(/\.ld-section\s*\{[^}]*scroll-margin-top: 88px/);
     expect(landing).toMatch(/\.ld-memory\s*\{[^}]*scroll-margin-top: 56px/);
     expect(counterfactual).toMatch(/\.ld-cf\s*\{[^}]*scroll-margin-top: 56px/);
   });
@@ -66,9 +65,10 @@ describe("Landing metadata", () => {
 });
 
 describe("Landing entry", () => {
-  it("every call to action goes to the real Steam sign-in; the only other door is one link to the real waitlist", () => {
+  it("offers the waitlist for the upcoming coach and keeps Steam sign-in for existing participants", () => {
     expect(ENTRY_PATH).toBe("/login");
-    for (const file of ["components/LandingHero.tsx", "components/LandingNav.tsx", "components/EntrySection.tsx"]) {
+    expect(WAITLIST_PATH).toBe("/waitlist");
+    for (const file of ["components/LandingNav.tsx", "components/EntrySection.tsx"]) {
       expect(readFileSync(join(webRoot, "features", "landing", file), "utf8")).toContain("ENTRY_PATH");
     }
     const screen = render(<LandingPage motionMode="reduced" />);
@@ -76,8 +76,8 @@ describe("Landing entry", () => {
     expect(/nothing you type here/i.test(text)).toBe(false);
     expect(text).toContain("Sign in with Steam");
     // No muerto: el enlace apunta a una ruta que existe, y la portada sigue sin pedir ningún dato.
-    const links = screen.getByTestId("landing-01b").querySelectorAll('a[href="/waitlist"]');
-    expect(links).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Sign in with Steam" })).toBeDefined();
     expect(existsSync(join(webRoot, "app", "waitlist", "page.tsx"))).toBe(true);
     expect(screen.getByTestId("landing-01b").querySelectorAll("form, input")).toHaveLength(0);
   });

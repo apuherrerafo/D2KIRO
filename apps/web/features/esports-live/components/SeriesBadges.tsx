@@ -18,6 +18,7 @@ export function VerificationBadge({ value }: { value: Verification }) {
 
 /** En vivo: el indicador propio (demo si los datos son sintéticos). Cualquier otro estado: una etiqueta neutra. */
 export function StatusBadge({ origin, series }: { origin: DataOrigin; series: Series }) {
+  if (series.flags.includes("STALE_LIVE")) return <span className="ap-tag" data-testid="live-stale-status" data-tone="pending">Dato desactualizado</span>;
   if (series.status !== "LIVE") return <span className="ap-tag" data-tone="empty">{STATUS_TEXT[series.status]}</span>;
   if (origin === "synthetic") return <LiveIndicator tone="demo" />;
   if (series.flags.includes("LIVE_UNCONFIRMED")) return <LiveIndicator tone="unconfirmed" />;

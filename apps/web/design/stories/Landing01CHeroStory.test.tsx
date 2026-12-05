@@ -127,7 +127,7 @@ describe("Landing 01C hero story: the CSS", () => {
 
   it("loops only what is ambient or travelling, and every loop has a reduced-motion substitute", () => {
     const looping = [...css.matchAll(/animation:\s*(hs-[a-z-]+)[^;]*infinite/g)].map((match) => match[1]);
-    expect(new Set(looping)).toEqual(new Set(["hs-sweep", "hs-drift", "hs-shimmer", "hs-lane", "hs-stub", "hs-spin", "hs-bus-l", "hs-bus-r", "hs-drop", "hs-foil"]));
+    expect(new Set(looping)).toEqual(new Set(["hs-drift", "hs-shimmer", "hs-lane", "hs-stub", "hs-spin", "hs-bus-l", "hs-bus-r", "hs-drop", "hs-foil"]));
     expect(css.includes('.hs[data-motion="reduced"] .hs-ambient')).toBe(true);
     expect(css.includes('.hs[data-motion="reduced"] .hs-spectrum::before')).toBe(true);
     expect(css.includes('.hs[data-motion="reduced"] .hs-beam::after')).toBe(true);

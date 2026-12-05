@@ -17,3 +17,18 @@ jobs:
         run: node --test scripts/qa/release-input-integrity.test.mjs
       - name: Check committed web and radar against Git archive
         run: node scripts/qa/release-input-integrity.mjs
+      - uses: oven-sh/setup-bun@v2
+      - name: Test live radar
+        run: |
+          if test -d apps/live-radar; then
+            cd apps/live-radar
+            bun test
+          else
+            echo 'No LIVE radar is present in this revision.'
+          fi
+      - name: Prepare staging package from this exact commit
+        if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
+        run: node scripts/qa/prepare-staging.mjs "${RUNNER_TEMP}/ggcopilot-staging"
+      - name: Build staging image
+        if: ${{ hashFiles('apps/live-radar/server.mjs') != '' }}
+        run: docker build "${RUNNER_TEMP}/ggcopilot-staging"

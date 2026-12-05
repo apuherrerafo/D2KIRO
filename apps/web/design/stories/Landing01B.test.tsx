@@ -27,11 +27,11 @@ function renderPage(props: Parameters<typeof LandingPage>[0] = {}) {
 }
 
 describe("Landing 01B structure", () => {
-  it("ends the story in two blocks after the Counterfactual: the proposition, then the close; one h1", () => {
+  it("shows the hero, proposition, LIVE and entry in order", () => {
     const { page } = renderPage();
     const ids = [...page.querySelectorAll("[data-section]")].map((node) => node.getAttribute("data-section"));
     // D2KIRO LIVE (the companion product) sits between the Coach proposition and the close; it never opens the page.
-    expect(ids).toEqual(["hero", "memory", "counterfactual", "proposition", "live", "entry"]);
+    expect(ids).toEqual(["hero", "proposition", "live", "entry"]);
     expect(page.querySelectorAll("h1")).toHaveLength(1);
   });
 
@@ -48,7 +48,7 @@ describe("Landing 01B structure", () => {
     levels.forEach((level, index) => {
       if (index > 0) expect(level - levels[index - 1]).toBeLessThanOrEqual(1);
     });
-    for (const id of ["counterfactual", "proposition", "live", "entry"]) expect(page.querySelectorAll(`[data-section="${id}"] h2`)).toHaveLength(1);
+    for (const id of ["proposition", "live", "entry"]) expect(page.querySelectorAll(`[data-section="${id}"] h2`)).toHaveLength(1);
   });
 
   it("makes no forbidden claim in the rendered text", () => {
@@ -63,10 +63,10 @@ describe("Landing 01B structure", () => {
     expect(page.querySelector("input")).toBeNull();
   });
 
-  it("paints in Canonical Light, like the rest of the product", () => {
+  it("paints in Canonical Dark", () => {
     const { page } = renderPage();
-    expect(page.querySelector('[data-theme="light"]')).not.toBeNull();
-    expect(page.querySelector('[data-theme="dark"]')).toBeNull();
+    expect(page.querySelector('[data-theme="dark"]')).not.toBeNull();
+    expect(page.querySelector('[data-theme="light"]')).toBeNull();
   });
 });
 
@@ -171,7 +171,7 @@ describe("Landing 01B Coach integration point", () => {
       return <i data-probe={props.placement} />;
     }
     const screen = render(<LandingPage coach={Probe} motionMode="reduced" />);
-    expect([...screen.container.querySelectorAll("[data-probe]")].map((node) => node.getAttribute("data-probe"))).toEqual(["hero", "memory", "counterfactual", "demo"]);
+    expect([...screen.container.querySelectorAll("[data-probe]")].map((node) => node.getAttribute("data-probe"))).toEqual(["hero", "demo"]);
     expect(seen.every((props) => props.reducedMotion)).toBe(true);
   });
 

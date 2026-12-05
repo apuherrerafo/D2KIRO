@@ -95,7 +95,7 @@ export function loadRetained(id: string, now = Date.now()): Retained | null {
   const teams: Series["teams"] = [cleanTeam(series.teams[0]), cleanTeam(series.teams[1])];
   const flags = series.status === "LIVE" && !series.flags.includes("STALE_LIVE") ? [...series.flags, "STALE_LIVE" as const] : series.flags;
   return {
-    series: { ...series, teams, maps: series.maps.map(degradeMap), flags, streamUrl: null },
+    series: { ...series, status: series.status === "LIVE" ? "UNCONFIRMED" : series.status, teams, maps: series.maps.map(degradeMap), flags, streamUrl: null },
     tournaments: entry.tournaments,
     savedAtMs: entry.savedAtMs,
   };

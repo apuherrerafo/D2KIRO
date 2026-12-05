@@ -3,21 +3,14 @@
    Palette literals are allowed in this lab file only. Fonts: local WOFF2 only (Round 2 assets).
    Motion values come from round-3a/motion-tokens.ts as --m-* custom properties (all PROPOSAL). */
 
-@font-face { font-family: "R3 Bricolage"; font-display: swap; font-stretch: 75% 100%; font-weight: 200 800; src: url("./assets/fonts/bricolage-grotesque/200-800.woff2") format("woff2"); }
 @font-face { font-family: "R3 Syne"; font-display: swap; font-weight: 400 800; src: url("./assets/fonts/syne/400-800.woff2") format("woff2"); }
-@font-face { font-family: "R3 Archivo"; font-display: swap; font-stretch: 62% 125%; font-weight: 100 900; src: url("./assets/fonts/archivo/100-900.woff2") format("woff2"); }
-@font-face { font-family: "R3 Plex Sans"; font-display: swap; font-stretch: 75% 100%; font-weight: 100 700; src: url("./assets/fonts/ibm-plex-sans/100-700.woff2") format("woff2"); }
-@font-face { font-family: "R3 Plex Mono"; font-display: swap; font-weight: 400; src: url("./assets/fonts/ibm-plex-mono/400.woff2") format("woff2"); }
-@font-face { font-family: "R3 Plex Mono"; font-display: swap; font-weight: 700; src: url("./assets/fonts/ibm-plex-mono/700.woff2") format("woff2"); }
-@font-face { font-family: "R3 Space Mono"; font-display: swap; font-weight: 400; src: url("./assets/fonts/space-mono/400.woff2") format("woff2"); }
-@font-face { font-family: "R3 Space Mono"; font-display: swap; font-weight: 700; src: url("./assets/fonts/space-mono/700.woff2") format("woff2"); }
-@font-face { font-family: "R3 Pixelify"; font-display: swap; font-weight: 400 700; src: url("./assets/fonts/pixelify-sans/400-700.woff2") format("woff2"); }
+@font-face { font-family: "GG Outfit"; font-display: swap; font-weight: 100 900; src: url("./assets/fonts/outfit/Outfit-Variable.ttf") format("truetype"); }
 
 /* ───────── page + theme ───────── */
 .r3-page {
-  --f-bric: "R3 Bricolage", sans-serif; --f-syne: "R3 Syne", sans-serif; --f-arch: "R3 Archivo", sans-serif;
-  --f-plex: "R3 Plex Sans", sans-serif; --f-pmono: "R3 Plex Mono", monospace; --f-smono: "R3 Space Mono", monospace;
-  --f-pixel: "R3 Pixelify", monospace;
+  --f-bric: "R3 Syne", sans-serif; --f-syne: "R3 Syne", sans-serif; --f-arch: "GG Outfit", sans-serif;
+  --f-plex: "GG Outfit", sans-serif; --f-pmono: "GG Outfit", sans-serif; --f-smono: "GG Outfit", sans-serif;
+  --f-pixel: "GG Outfit", sans-serif;
   --r3-spec-fill: linear-gradient(110deg, #ff8fc7 0%, #6be9ff 52%, #d9ff4d 100%);
   --r3-spec-fill-v: linear-gradient(180deg, #ff8fc7 0%, #6be9ff 52%, #d9ff4d 100%);
   --r3-on-spec: #121010;

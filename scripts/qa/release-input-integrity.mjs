@@ -26,6 +26,7 @@ export async function validateFiles(repo, extracted, files) {
 export async function verifyArchive(repo) {
   const listing = execFileSync('git', ['ls-files', '-z', '--', 'apps/web', 'apps/live-radar'], { cwd: repo }).toString().split('\0').filter(Boolean);
   if (!listing.some(p => p.startsWith('apps/web/'))) throw new Error('No hay archivos web versionados.');
+  if (listing.includes('apps/web/features/landing/components/LiveWidget.tsx') && !listing.includes('apps/live-radar/server.mjs')) throw new Error('El widget LIVE está incluido, pero falta el radar versionado.');
   const temp = await mkdtemp(join(tmpdir(), 'gg-release-input-'));
   try {
     const args = ['archive', '--format=tar', 'HEAD', '--', 'apps/web'];

@@ -78,7 +78,7 @@ export function tournamentName(list: readonly Tournament[], id: string | null): 
 
 /** Una serie en vivo solo es «en vivo confirmada» si está verificada y no trae avisos. */
 export function liveSeries(all: readonly Series[]): { confirmed: Series[]; unconfirmed: Series[] } {
-  const live = all.filter((series) => series.status === "LIVE").sort(byScheduledAsc);
+  const live = all.filter((series) => series.status === "LIVE" && !series.flags.includes("STALE_LIVE")).sort(byScheduledAsc);
   const confirmed = live.filter((series) => isConfirmed(series.verification) && series.flags.length === 0);
   const unconfirmed = live.filter((series) => !confirmed.includes(series));
   return { confirmed, unconfirmed };
@@ -125,7 +125,7 @@ export function tournamentSummaries(all: readonly Series[], tournaments: readonl
       const own = all.filter((series) => series.tournamentId === tournament.id);
       return {
         tournament,
-        live: own.filter((series) => series.status === "LIVE").length,
+        live: own.filter((series) => series.status === "LIVE" && !series.flags.includes("STALE_LIVE")).length,
         upcoming: own.filter((series) => series.status === "SCHEDULED" || series.status === "POSTPONED").length,
         finished: own.filter((series) => series.status === "FINISHED").length,
       };

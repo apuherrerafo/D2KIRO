@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
+import { LiveWidget } from "@/features/landing/components/LiveWidget";
 import { getCanonicalOrigin } from "@/lib/canonical-origin";
 import { hasActiveSession } from "@/lib/session";
 import { Providers } from "./providers";
+import { DocumentLanguage } from "./document-language";
+import { languageForPath } from "@/lib/document-language";
+import { isLivePreviewEnabled } from "@/lib/live-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +26,15 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const signedIn = await hasActiveSession();
+  const pathname = (await headers()).get("x-gg-pathname") ?? "";
+  const language = languageForPath(pathname, signedIn);
   return (
-    <html lang="es" className="h-full antialiased">
+    <html lang={language} className="h-full antialiased">
       <body className="min-h-full flex flex-col">
+        <DocumentLanguage signedIn={signedIn} />
         <Providers>
           <AppShell signedIn={signedIn}>{children}</AppShell>
+          <LiveWidget fullCalendar={isLivePreviewEnabled()} />
         </Providers>
       </body>
     </html>

@@ -11,3 +11,19 @@
 body {
   margin: 0;
 }
+
+/* Loading shapes appear only while the corresponding route or data is pending. */
+.ap-route-skeleton { isolation: isolate; margin: 0 auto; max-width: 1200px; min-height: 60vh; overflow: hidden; padding: 48px clamp(16px, 4vw, 48px); position: relative; width: 100%; }
+.ap-loading-ascii { inset: 0; opacity: .38; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
+.ap-skeleton-status { color: var(--content-muted, #666); font: 400 14px/1.5 sans-serif; margin: 0 0 24px; }
+.ap-skeleton-status-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.ap-route-skeleton-shapes { display: grid; gap: 16px; }
+.ap-skeleton-shape { animation: ap-skeleton-pulse 1.6s ease-in-out infinite; background: var(--surface-raised, #e6e3dc); border-radius: 4px; display: block; }
+.ap-skeleton-eyebrow { height: 14px; width: 120px; }
+.ap-skeleton-heading { height: 40px; max-width: 480px; width: 70%; }
+.ap-skeleton-description { height: 18px; max-width: 600px; width: 85%; }
+.ap-skeleton-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); margin-top: 24px; }
+.ap-skeleton-cards .ap-skeleton-shape { height: 144px; }
+.ap-loading::after, .ld-live-status[data-live-state="loading"]::after { animation: ap-skeleton-pulse 1.6s ease-in-out infinite; background: var(--r3-raise, #e6e3dc); border-radius: 4px; content: ""; display: block; height: 16px; margin-top: 12px; max-width: 320px; width: 75%; }
+@keyframes ap-skeleton-pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ap-skeleton-shape, .ap-loading::after, .ld-live-status[data-live-state="loading"]::after { animation: none; } }

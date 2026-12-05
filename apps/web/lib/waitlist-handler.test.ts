@@ -77,6 +77,7 @@ describe("registro", () => {
     expect(await response.json()).toEqual({ status: "check_inbox" });
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(outbox.map((email) => email.to)).toEqual([EMAIL]);
+    expect(outbox[0].text).toContain("/waitlist/remove#token=");
     expect(stored()).toHaveLength(1);
     expect(stored()[0]).toMatchObject({ email: EMAIL, status: "pending_verification", tokens: [{ expiresAt: clock + TOKEN_TTL_MS }] });
     expect(readFileSync(file, "utf8")).not.toContain(tokenIn(outbox[0]));
@@ -186,7 +187,8 @@ describe("duplicados", () => {
     const again = await signup();
     expect([again.status, await again.json()]).toEqual([202, { status: "check_inbox" }]);
     expect(outbox.at(-1)?.subject).toBe("You are already on the ggcopilot waitlist");
-    expect(outbox.at(-1)?.text).not.toContain("token=");
+    expect(outbox.at(-1)?.text).not.toContain("/waitlist/confirm#token=");
+    expect(outbox.at(-1)?.text).toContain("/waitlist/remove#token=");
     expect(stored()).toHaveLength(1);
     expect(stored()[0].status).toBe("waitlisted");
   });
@@ -255,10 +257,10 @@ describe("verificación", () => {
     expect(welcome.to).toBe(EMAIL);
     expect(welcome.text).toContain("you are on the ggcopilot waitlist");
     expect(welcome.text).toContain("ggcopilot LIVE");
-    expect(welcome.text).toContain("not available yet");
-    expect(welcome.text).toContain("does not open the draft coach");
+    expect(welcome.text).toContain("not publicly available yet");
+    expect(welcome.text).toContain("does not give immediate access");
     expect(welcome.text).not.toMatch(/you (now )?have access|available now|log in now|start using/i);
-    expect(welcome.text).not.toContain("http");
+    expect(welcome.text).toContain("/waitlist/remove#token=");
   });
 
   test("sirve una sola vez: el segundo uso falla y no repite la bienvenida", async () => {

@@ -108,6 +108,7 @@ function MemberBar({ pathname }: { pathname: string | null }) {
 // (vive dentro del alcance de <AppShell>). Muestra al jugador por su nombre de Steam, nunca por su identificador.
 export function NavBar({ signedIn = true }: { signedIn?: boolean }) {
   const pathname = usePathname();
+  if (pathname === "/matches" || pathname === "/about" || pathname === "/blog" || pathname === "/how-it-works" || pathname === "/faq" || pathname === "/methodology" || pathname === "/contact" || pathname === "/privacy" || pathname === "/terms" || pathname === "/waitlist" || pathname === "/waitlist/confirm" || pathname === "/login") return null;
   if (isHiddenForVisitor(signedIn, pathname)) return null;
   if (!signedIn) return <VisitorBar />;
   return <MemberBar pathname={pathname} />;

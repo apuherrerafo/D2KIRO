@@ -6,6 +6,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { ActionQuiet } from "@/design/canonical/primitives";
 import { SkinStage } from "@/design/canonical/motion/skin";
 import { useReducedMotion } from "@/design/round-3a/lab-context";
@@ -77,6 +78,7 @@ export function PropositionSection({ character, productState, reducedMotion, sho
         <IllustrativeNote show={productState.illustrative} />
       </div>
       <Points />
+      <Link className="ld-method-link" href="/methodology">How recommendations work <span aria-hidden="true">→</span></Link>
     </LandingSection>
   );
 }

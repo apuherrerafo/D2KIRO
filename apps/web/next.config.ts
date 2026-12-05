@@ -72,6 +72,8 @@ const ENGINE_REWRITE_SOURCES = [
 ] as const;
 
 const nextConfig: NextConfig = {
+  // Allow the local network preview to load Next development resources.
+  allowedDevOrigins: ["127.0.0.1", "192.168.18.3"],
   // TSK-217: el E2E levanta su propio servidor de desarrollo. Next sólo admite UNO a la vez por
   // directorio de build, así que sin esto la prueba choca con el `bun run dev` que el
   // desarrollador tenga abierto — y peor, le pisaría su `.next`. Con un `distDir` propio, ambos
