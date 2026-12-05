@@ -11,10 +11,10 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar GitHub.' }
   $required = @('release-input-integrity', 'test (engine)', 'test (web)', 'test (root)', 'verify-simplicity', 'intelligence-ci (eval --enforce)', 'r1-certification (verify:r1)')
   foreach ($name in $required) {
-    $last = @($result.check_runs | Where-Object { $_.name -eq $name -and $_.app.slug -eq 'github-actions' } | Sort-Object started_at -Descending | Select-Object -First 1)
+    $last = @($result.check_runs | Where-Object { $_.name -eq $name -and $_.app.slug -eq 'github-actions' } | Sort-Object { [long]$_.id } -Descending | Select-Object -First 1)
     if ($last.Count -ne 1 -or $last[0].status -ne 'completed' -or $last[0].conclusion -ne 'success') { throw "Falta una verificación vigente y exitosa: $name" }
   }
-  $check = @($result.check_runs | Where-Object { $_.name -eq 'release-input-integrity' -and $_.app.slug -eq 'github-actions' } | Sort-Object started_at -Descending | Select-Object -First 1)
+  $check = @($result.check_runs | Where-Object { $_.name -eq 'release-input-integrity' -and $_.app.slug -eq 'github-actions' } | Sort-Object { [long]$_.id } -Descending | Select-Object -First 1)
   $url = [string]$check[0].details_url
   if ($url -notmatch '^https://github\.com/apuherrerafo/D2KIRO/actions/runs/([0-9]+)/job/[0-9]+$') { throw 'La verificación no identifica una ejecución confiable.' }
   $runId = $Matches[1]
