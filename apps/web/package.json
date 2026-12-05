@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "guard:live": "playwright test --config features/landing/live-guard.config.ts",
+    "guard:live": "playwright test --config live-guard.config.ts",
     "typecheck": "tsc --noEmit",
     "storybook": "storybook dev --config-dir .storybook --port 6006 --no-open",
     "storybook:build": "storybook build --config-dir .storybook --output-dir storybook-static",
