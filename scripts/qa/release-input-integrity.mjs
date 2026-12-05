@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 export async function validateFiles(repo, extracted, files) {
   const errors = [];
   for (const path of files) {
-    if (!path.startsWith('apps/web/') && !path.startsWith('apps/live-radar/')) throw new Error(`Ruta fuera del alcance: ${path}`);
+    if (!['apps/web/', 'apps/live-radar/', 'apps/live-signal/', 'deploy/staging/'].some(prefix => path.startsWith(prefix))) throw new Error(`Ruta fuera del alcance: ${path}`);
     if (path.split('/').some(part => part === '..' || part.startsWith('.env'))) throw new Error(`Ruta no permitida: ${path}`);
     const a = resolve(repo, path), b = resolve(extracted, path);
     if (!a.startsWith(resolve(repo) + sep) || !b.startsWith(resolve(extracted) + sep)) throw new Error('Ruta inválida');
@@ -24,13 +24,16 @@ export async function validateFiles(repo, extracted, files) {
 }
 
 export async function verifyArchive(repo) {
-  const listing = execFileSync('git', ['ls-files', '-z', '--', 'apps/web', 'apps/live-radar'], { cwd: repo }).toString().split('\0').filter(Boolean);
+  const listing = execFileSync('git', ['ls-files', '-z', '--', 'apps/web', 'apps/live-radar', 'apps/live-signal', 'deploy/staging'], { cwd: repo }).toString().split('\0').filter(Boolean);
   if (!listing.some(p => p.startsWith('apps/web/'))) throw new Error('No hay archivos web versionados.');
   if (listing.includes('apps/web/features/landing/components/LiveWidget.tsx') && !listing.includes('apps/live-radar/server.mjs')) throw new Error('El widget LIVE está incluido, pero falta el radar versionado.');
+  if (listing.includes('apps/web/features/landing/components/LiveWidget.tsx') && !['apps/live-signal/server.mjs', 'deploy/staging/Dockerfile', 'deploy/staging/start-isolated.sh', 'deploy/staging/.dockerignore', 'deploy/staging/.railwayignore'].every(path => listing.includes(path))) throw new Error('Faltan la señal o archivos del paquete de staging.');
   const temp = await mkdtemp(join(tmpdir(), 'gg-release-input-'));
   try {
     const args = ['archive', '--format=tar', 'HEAD', '--', 'apps/web'];
     if (listing.some(p => p.startsWith('apps/live-radar/'))) args.push('apps/live-radar');
+    if (listing.some(p => p.startsWith('apps/live-signal/'))) args.push('apps/live-signal');
+    if (listing.some(p => p.startsWith('deploy/staging/'))) args.push('deploy/staging');
     const archive = execFileSync('git', args, { cwd: repo, maxBuffer: 200 * 1024 * 1024 });
     await mkdir(temp, { recursive: true });
     execFileSync('tar', ['-xf', '-', '-C', temp], { input: archive });
