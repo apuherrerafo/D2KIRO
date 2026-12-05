@@ -22,7 +22,7 @@ test("one client cannot consume another client's contact quota", async () => {
   process.env.RESEND_API_KEY = "mock";
   process.env.WAITLIST_EMAIL_FROM = "sender@example.test";
   process.env.CONTACT_EMAIL_TO = "recipient@example.test";
-  globalThis.fetch = (async () => Response.json({ id: "mock" })) as typeof fetch;
+  globalThis.fetch = (async () => Response.json({ id: "mock" })) as unknown as typeof fetch;
   const request = (ip: string) => new Request("http://test/api/contact", { method: "POST", headers: { origin: "https://ggcopilot-live-isolated-staging.up.railway.app", "content-type": "application/json", "x-real-ip": ip }, body: JSON.stringify({ name: "Tester", email: "person@example.test", message: "hello" }) });
   for (let i = 0; i < 5; i++) expect((await POST(request("192.0.2.1"))).status).toBe(200);
   expect((await POST(request("192.0.2.1"))).status).toBe(429);
